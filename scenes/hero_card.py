@@ -4,6 +4,7 @@ from engine.data import load
 from engine.units import ROLE_NAMES, hero_stats, playable
 
 from .game import Screen
+from .sprites import hero_portrait
 from .widgets import (ACCENT, DIM, GOLD, PANEL, TEXT, Bar, Button, frame,
                       label, paragraph)
 
@@ -15,6 +16,9 @@ STAT_ROWS = [
     ('Effect Hit', 'ehit', True), ('Effect Resist', 'eres', True),
     ('Healing Bonus', 'heal_bonus', True),
 ]
+PORTRAIT_TOP = 80        # points from the top of the screen to the portrait
+PORTRAIT_SHARE = 0.30    # portrait side as a share of the screen height
+PORTRAIT_BORDER = 4      # rarity-coloured frame around the portrait
 
 
 class HeroCardScreen(Screen):
@@ -41,14 +45,25 @@ class HeroCardScreen(Screen):
         # ---- left column: identity
         lx, lw = 40, w * 0.30
         mid = lx + lw / 2
-        self.figure(g, hid, (mid, h - 186), 124)
-        label(hero['name'], (mid, h - 205), g, small + 10, TEXT, bold=True)
-        label(hero['epithet'], (mid, h - 232), g, small + 1, DIM)
+        side = min(lw * 0.8, h * PORTRAIT_SHARE)
+        center = (mid, h - PORTRAIT_TOP - side / 2)
+        b = PORTRAIT_BORDER
+        border = frame(center, (side + 2 * b, side + 2 * b), rarity['color'],
+                       PANEL, g, width=b)
+        if hero_portrait(g, hid, center, side):
+            y = h - PORTRAIT_TOP - side - 30
+        else:                       # no portrait art yet: animated figure
+            for node in border:
+                node.remove_from_parent()
+            self.figure(g, hid, (mid, h - 186), 124)
+            y = h - 205
+        label(hero['name'], (mid, y), g, small + 10, TEXT, bold=True)
+        label(hero['epithet'], (mid, y - 27), g, small + 1, DIM)
         label('{} · {}'.format(cls['name'], ROLE_NAMES[cls['role']]),
-              (mid, h - 262), g, small + 3, ACCENT, bold=True)
-        label(rarity['name'], (mid, h - 286), g, small + 1, rarity['color'],
+              (mid, y - 57), g, small + 3, ACCENT, bold=True)
+        label(rarity['name'], (mid, y - 81), g, small + 1, rarity['color'],
               bold=True)
-        y = paragraph(hero['bio'], lx, h - 320, lw, g, small, TEXT)
+        y = paragraph(hero['bio'], lx, y - 115, lw, g, small, TEXT)
         y = paragraph('Class: ' + cls['desc'], lx, y - 8, lw, g, small - 1,
                       DIM)
         cap = g.profile.level_cap()

@@ -52,6 +52,11 @@ Heroes with art show animated sprites; the rest use an emoji until their art
 arrives. No hero has animations right now: they are being redone from a
 consistent template.
 
+- **Portraits:** square character art shown on the hero's profile. Keep the
+  original in `art/<hero>_portrait.jpg`, put a 512x512 copy at
+  `assets/heroes/<hero>/portrait.jpg` and add `"portrait": "<hero>/portrait.jpg"`
+  to the hero in `data/heroes.json`. Without one, the profile shows the
+  animated figure.
 - **Requesting sheets:** use `docs/master_prompts.md` (one template
   for every animation: 30 frames, 6x5 grid, transparent, same scale).
 - **Adding a sheet:** put it in `art/`, write a spec in `tools/sprite_specs/`

@@ -59,7 +59,8 @@
           "set": "darric",
           "idle": "idle",
           "scale": 0.9
-      }
+      },
+      "portrait": "darric/portrait.jpg"
   },
   "ysolde": {
       "name": "Ysolde Ash",

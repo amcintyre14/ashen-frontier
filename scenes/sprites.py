@@ -267,3 +267,17 @@ def hero_figure(parent, hero_id, feet, height):
     node.anchor_point = (0.5, 0.0)
     node.size = (fw * scale, fh * scale)
     return node, Animator(hero_id, node, k=scale)
+
+
+def hero_portrait(parent, hero_id, center, side):
+    """Draw a hero's square portrait art, if it has one. Returns the node,
+    or None so the caller can fall back to the animated figure."""
+    rel = load('heroes')[hero_id].get('portrait')
+    if not rel:
+        return None
+    path = os.path.join(ROOT, 'assets', 'heroes', rel)
+    if not os.path.exists(path):
+        return None
+    node = SpriteNode(load_texture(path), position=center, parent=parent)
+    node.size = (side, side)
+    return node
