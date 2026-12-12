@@ -135,7 +135,7 @@ class BattleScreen(Screen):
         icon_size = 52 if u.boss else 40
         nodes['icon'] = label(u.icon, (cx - bw / 2 + 36, cy), layer, icon_size)
         x = cx - bw / 2 + 72
-        name = u.name + ('  Lv {}'.format(u.level) if not u.is_hero else '')
+        name = '{}  Lv {}'.format(u.name, u.level)
         nodes['name'] = label(name, (x, cy + 18), layer, self.small + 2,
                               GOLD if u.boss else TEXT, bold=True,
                               anchor=(0, 0.5))
