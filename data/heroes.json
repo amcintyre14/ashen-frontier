@@ -116,7 +116,12 @@
               "phoenix_ember",
               45
           ]
-      ]
+      ],
+      "sprites": {
+          "set": "ysolde",
+          "idle": "idle",
+          "scale": 0.8
+      }
   },
   "fenn": {
       "name": "Fenn Lark",

@@ -313,8 +313,9 @@ def main(sheet_path, hero, spec_path, out_root='assets/heroes'):
         low, high = spec['clear_below']
         arr = np.array(im).astype(float)
         al = arr[..., 3]
-        arr[..., 3] = np.clip((al - low) / float(high - low), 0, 1) * \
-            np.where(al >= high, al, 255)
+        # Below low: gone. Between low and high: faded in proportion.
+        # Above high: unchanged. (Never makes a pixel more opaque.)
+        arr[..., 3] = al * np.clip((al - low) / float(high - low), 0, 1)
         im = Image.fromarray(arr.astype(np.uint8))
     if isinstance(spec, dict) and 'grid' in spec:
         frames, sizes, hits = grid_frames(im, spec)
