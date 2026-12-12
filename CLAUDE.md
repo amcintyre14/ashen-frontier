@@ -18,4 +18,8 @@
 - Hero art: source sheets in `art/`, sliced frames in `assets/heroes/<set>/`
   via `tools/slice_sprites.py`, and a `sprites` entry per hero in
   `data/heroes.json`. Heroes without one fall back to their emoji.
+- ChatGPT art prompts: generic masters in `docs/master_prompts.md`. When the
+  user pastes one and names a hero, fill every [SLOT] from the hero's data
+  and the standards there (women always get the standard BODY block); leave
+  all other text unchanged.
 - Saves live in Pythonista's `~/Documents/ashen_frontier_saves/`, never in the repo.
