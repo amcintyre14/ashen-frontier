@@ -49,8 +49,8 @@ World 2.
 ## Hero art
 
 Heroes with art show an animated sprite; the rest still use an emoji until
-their sheet arrives. So far: Darric's idle animation (24 frames, a 2-second
-loop) in battle and on his cards. Other animations come one at a time.
+their sheet arrives. So far: Darric's idle animation (30 frames, played forward
+then backward as a ~4-second breathing loop) in battle and on his cards. Other animations come one at a time.
 
 To add an animation (transparent background):
 

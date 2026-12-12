@@ -16,6 +16,10 @@ SPEC.json is either
     {"grid": [cols, rows], "anims": [{"name": "idle", "frames": 24}]}
     Frames keep their position inside their cell, so a smooth sway drawn by
     the artist stays smooth; only the feet are pinned to one baseline.
+    An anim may set "mode": "pingpong" to play forward then backward, for
+    sheets whose last frame doesn't flow back into the first.
+    Optional "clear_below": [low, high] removes a faint background haze:
+    alpha under low becomes transparent, low..high fades in, above stays.
 See tools/sprite_specs/ for examples.
 """
 import hashlib
@@ -138,7 +142,7 @@ def grid_frames(im, spec):
     return frames, (width, height)
 
 
-def write_set(hero, frames, size, out_root, tag=''):
+def write_set(hero, frames, size, out_root, tag='', modes=None):
     """tag (from the sheet's contents) goes in every file name, so a new
     sheet never reuses an old file name that Pythonista may have cached."""
     w, h = int(size[0]), int(size[1])
@@ -154,6 +158,8 @@ def write_set(hero, frames, size, out_root, tag=''):
         for i, img in enumerate(imgs):
             img.save(os.path.join(out_dir, pattern.format(i)))
         manifest['anims'][name] = {'frames': len(imgs), 'file': pattern}
+        if modes and modes.get(name):
+            manifest['anims'][name]['mode'] = modes[name]
     with open(os.path.join(out_dir, 'sprites.json'), 'w') as fh:
         json.dump(manifest, fh, indent=2)
     print('{}: {} animations, {} frames, canvas {}x{}'.format(
@@ -166,9 +172,17 @@ def main(sheet_path, hero, spec_path, out_root='assets/heroes'):
     im = Image.open(sheet_path).convert('RGBA')
     with open(sheet_path, 'rb') as fh:
         tag = hashlib.sha1(fh.read()).hexdigest()[:6]
+    if isinstance(spec, dict) and spec.get('clear_below'):
+        low, high = spec['clear_below']
+        arr = np.array(im).astype(float)
+        al = arr[..., 3]
+        arr[..., 3] = np.clip((al - low) / float(high - low), 0, 1) * \
+            np.where(al >= high, al, 255)
+        im = Image.fromarray(arr.astype(np.uint8))
     if isinstance(spec, dict) and 'grid' in spec:
         frames, size = grid_frames(im, spec)
-        write_set(hero, frames, size, out_root, tag)
+        modes = {a['name']: a.get('mode') for a in spec['anims']}
+        write_set(hero, frames, size, out_root, tag, modes)
         return
     a = np.asarray(im)
     alpha = a[..., 3] > ALPHA_MIN

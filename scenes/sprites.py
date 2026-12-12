@@ -13,7 +13,7 @@ from engine.data import load
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEFAULT_FPS = 15
-FPS = {'idle': 12}                 # 24-frame idle = a 2-second breath
+FPS = {'idle': 15}                 # 30 frames forward, 30 back: ~4 s
 
 _sets = {}
 
@@ -40,6 +40,7 @@ class SpriteSet:
         self.counts = {k: v['frames'] for k, v in meta['anims'].items()}
         self.files = {k: v.get('file', k + '_{:02d}.png')
                       for k, v in meta['anims'].items()}
+        self.modes = {k: v.get('mode') for k, v in meta['anims'].items()}
         self._textures = {}
 
     def preload(self):
@@ -48,10 +49,12 @@ class SpriteSet:
 
     def frames(self, anim):
         if anim not in self._textures:
-            self._textures[anim] = [
-                load_texture(os.path.join(self.dir,
-                                          self.files[anim].format(i)))
-                for i in range(self.counts.get(anim, 0))]
+            frames = [load_texture(os.path.join(self.dir,
+                                                self.files[anim].format(i)))
+                      for i in range(self.counts.get(anim, 0))]
+            if self.modes.get(anim) == 'pingpong' and len(frames) > 2:
+                frames = frames + frames[-2:0:-1]   # 0..n-1, then back to 1
+            self._textures[anim] = frames
         return self._textures[anim]
 
 

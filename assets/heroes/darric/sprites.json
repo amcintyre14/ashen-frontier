@@ -1,12 +1,13 @@
 {
   "frame_size": [
-    184,
-    237
+    170,
+    227
   ],
   "anims": {
     "idle": {
-      "frames": 24,
-      "file": "idle_dc9824_{:02d}.png"
+      "frames": 30,
+      "file": "idle_d57957_{:02d}.png",
+      "mode": "pingpong"
     }
   }
 }

@@ -1,1 +1,1 @@
-{"grid": [8, 3], "anims": [{"name": "idle", "frames": 24}]}
+{"grid": [6, 5], "clear_below": [140, 220], "anims": [{"name": "idle", "frames": 30, "mode": "pingpong"}]}
