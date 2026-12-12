@@ -240,7 +240,12 @@
               "miracle",
               45
           ]
-      ]
+      ],
+      "sprites": {
+          "set": "mira",
+          "idle": "idle",
+          "scale": 0.76
+      }
   },
   "garrick": {
       "name": "Garrick Dunmore",
