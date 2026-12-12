@@ -107,17 +107,49 @@ def body_centre(alpha_crop):
     return float((cols * np.arange(len(cols))).sum() / max(1.0, cols.sum()))
 
 
+def _centres(profile, n):
+    """Centres of the n widest runs of non-empty columns (or rows)."""
+    on = profile > profile.max() * 0.02
+    runs, start = [], None
+    for i, v in enumerate(on):
+        if v and start is None:
+            start = i
+        elif not v and start is not None:
+            runs.append((start, i))
+            start = None
+    if start is not None:
+        runs.append((start, len(on)))
+    runs = sorted(sorted(runs, key=lambda r: r[1] - r[0])[-n:])
+    return [(a + b) / 2.0 for a, b in runs]
+
+
+def fit_grid(im, cols, rows):
+    """Measure where the columns and rows really are. Generated sheets are
+    often not evenly spaced, which makes the character drift across a row
+    and snap back at the next. Returns (x0, pitch_x, y0, pitch_y)."""
+    mask = np.asarray(im)[..., 3] > ALPHA_MIN
+    cx = _centres(mask.sum(0).astype(float), cols)
+    cy = _centres(mask.sum(1).astype(float), rows)
+    if len(cx) != cols or len(cy) != rows:
+        return (im.width / (2.0 * cols), im.width / float(cols),
+                im.height / (2.0 * rows), im.height / float(rows))
+    px = np.polyfit(range(cols), cx, 1)
+    py = np.polyfit(range(rows), cy, 1)
+    return px[1], px[0], py[1], py[0]
+
+
 def grid_frames(im, spec):
     """Grid sheets: (anim name, frame image) with cell-relative x kept and
     feet on a shared baseline. Returns (frames, canvas size)."""
     cols, rows = spec['grid']
-    cw, ch = im.width / float(cols), im.height / float(rows)
+    x_mid, cw, y_mid, ch = fit_grid(im, cols, rows)
     cells = []
     for r in range(rows):
         for c in range(cols):
-            box = (int(round(c * cw)), int(round(r * ch)),
-                   int(round((c + 1) * cw)), int(round((r + 1) * ch)))
-            cell = drop_specks(im.crop(box))
+            x0 = int(round(x_mid + c * cw - cw / 2))
+            y0 = int(round(y_mid + r * ch - ch / 2))
+            box = (x0, y0, x0 + int(round(cw)), y0 + int(round(ch)))
+            cell = drop_specks(im.crop(box))    # outside the sheet = empty
             al = np.asarray(cell)[..., 3] > ALPHA_MIN
             if not al.any():
                 continue
