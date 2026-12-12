@@ -89,7 +89,7 @@ class StatTests(unittest.TestCase):
         self.assertEqual(len(names), len(set(names)))
 
     def test_level_growth(self):
-        self.assertEqual(hero_stats('darric', 10)['hp'], round(170 * 1.81))
+        self.assertEqual(hero_stats('darric', 10)['hp'], round(180 * 1.81))
 
     def test_secondary_stats_do_not_grow(self):
         self.assertEqual(hero_stats('ysolde', 1)['crit'],

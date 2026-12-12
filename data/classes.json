@@ -3,7 +3,7 @@
   "gladiator": {
     "name": "Gladiator", "role": "tank", "attack_stat": "atk",
     "desc": "A skilled fighter with a short sword and buckler, balanced between attack and defense.",
-    "stats": {"hp": 170, "atk": 24, "mag": 5, "def": 14, "res": 10, "spd": 100,
+    "stats": {"hp": 180, "atk": 24, "mag": 5, "def": 14, "res": 10, "spd": 100,
               "crit": 0.08, "crit_dmg": 1.5, "acc": 0.0, "eva": 0.06, "ehit": 0.0, "eres": 0.10, "heal_bonus": 0.0}
   },
   "fire_mage": {
