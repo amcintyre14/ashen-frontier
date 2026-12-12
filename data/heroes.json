@@ -58,6 +58,7 @@
       "sprites": {
           "set": "darric",
           "idle": "idle",
+          "enter": "run",
           "scale": 0.85
       }
   },

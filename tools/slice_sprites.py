@@ -139,10 +139,18 @@ def fit_grid(im, cols, rows):
 
 
 def grid_frames(im, spec):
-    """Grid sheets: (anim name, frame image) with cell-relative x kept and
-    feet on a shared baseline. Returns (frames, canvas size)."""
+    """Grid sheets. Returns ({anim: [frames]}, {anim: (w, h)}).
+
+    Frames keep their position inside their (measured) cell, so the
+    artist's sway and bounce stay smooth. Each animation's canvas is centred
+    on the character's average body position, so switching animations
+    doesn't shift him sideways. Feet are pinned to the bottom edge, unless
+    "keep_y" is set (runs and jumps, where feet leave the ground); then only
+    the lowest point of the whole animation touches the bottom edge.
+    """
     cols, rows = spec['grid']
     x_mid, cw, y_mid, ch = fit_grid(im, cols, rows)
+    keep_y = spec.get('keep_y', False)
     cells = []
     for r in range(rows):
         for c in range(cols):
@@ -155,48 +163,80 @@ def grid_frames(im, spec):
                 continue
             ys = np.nonzero(al.any(1))[0]
             xs = np.nonzero(al.any(0))[0]
-            cells.append((cell, xs[0], xs[-1] + 1, ys[0], ys[-1] + 1))
-    # Shared horizontal window (union of all frames) keeps the drawn sway.
-    left = min(c[1] for c in cells)
-    right = max(c[2] for c in cells)
-    height = max(c[4] - c[3] for c in cells) + 2
-    width = right - left + 4
-    out = []
-    for cell, x0, x1, y0, y1 in cells:
-        canvas = Image.new('RGBA', (width, height), (0, 0, 0, 0))
-        part = cell.crop((left, y0, right, y1))
-        canvas.paste(part, (2, height - (y1 - y0)), part)   # feet on bottom
-        out.append(canvas)
-    frames, i = {}, 0
+            cols_ = al.sum(0).astype(float)
+            centre = float((cols_ * np.arange(len(cols_))).sum() / cols_.sum())
+            cells.append((cell, xs[0], xs[-1] + 1, ys[0], ys[-1] + 1, centre))
+
+    frames, sizes, i = {}, {}, 0
     for anim in spec['anims']:
-        frames[anim['name']] = out[i:i + anim['frames']]
+        group = cells[i:i + anim['frames']]
         i += anim['frames']
-    return frames, (width, height)
+        mid = sum(c[5] for c in group) / len(group)
+        half = max(max(mid - c[1], c[2] - mid) for c in group)
+        width = int(np.ceil(half * 2)) + 4
+        if keep_y:
+            top = min(c[3] for c in group)
+            bottom = max(c[4] for c in group)
+            height = bottom - top + 2
+        else:
+            height = max(c[4] - c[3] for c in group) + 2
+        out = []
+        for cell, x0, x1, y0, y1, _ in group:
+            canvas = Image.new('RGBA', (width, height), (0, 0, 0, 0))
+            part = cell.crop((x0, y0, x1, y1))
+            px = int(round(width / 2.0 - (mid - x0)))
+            py = (y0 - top + 1) if keep_y else height - (y1 - y0)
+            canvas.paste(part, (px, py), part)
+            out.append(canvas)
+        frames[anim['name']] = out
+        sizes[anim['name']] = (width, height)
+    return frames, sizes
 
 
-def write_set(hero, frames, size, out_root, tag='', modes=None):
-    """tag (from the sheet's contents) goes in every file name, so a new
-    sheet never reuses an old file name that Pythonista may have cached."""
-    w, h = int(size[0]), int(size[1])
+def write_set(hero, frames, sizes, out_root, tag='', modes=None, add=False):
+    """Write frames and sprites.json. tag (from the sheet's contents) goes in
+    every file name, so a new sheet never reuses an old file name that
+    Pythonista may have cached. add=True keeps the hero's other animations.
+    """
     out_dir = os.path.join(out_root, hero)
     os.makedirs(out_dir, exist_ok=True)
-    for old in os.listdir(out_dir):
-        if old.endswith('.png') or old == 'sprites.json':
-            os.remove(os.path.join(out_dir, old))
-    manifest = {'frame_size': [w, h], 'anims': {}}
+    path = os.path.join(out_dir, 'sprites.json')
+    manifest = {'anims': {}}
+    if add and os.path.exists(path):
+        with open(path) as fh:
+            manifest = json.load(fh)
+    if add:
+        # Remove only the old frames of the animations being replaced.
+        for name in frames:
+            old = manifest['anims'].get(name)
+            if old:
+                pat = old.get('file', name + '_{:02d}.png')
+                for i in range(old['frames']):
+                    f = os.path.join(out_dir, pat.format(i))
+                    if os.path.exists(f):
+                        os.remove(f)
+    else:
+        for old in os.listdir(out_dir):
+            if old.endswith('.png'):
+                os.remove(os.path.join(out_dir, old))
     for name, imgs in frames.items():
         pattern = '{}_{}_{{:02d}}.png'.format(name, tag) if tag else \
             name + '_{:02d}.png'
         for i, img in enumerate(imgs):
             img.save(os.path.join(out_dir, pattern.format(i)))
-        manifest['anims'][name] = {'frames': len(imgs), 'file': pattern}
+        w, h = int(sizes[name][0]), int(sizes[name][1])
+        entry = {'frames': len(imgs), 'file': pattern, 'size': [w, h]}
         if modes and modes.get(name):
-            manifest['anims'][name]['mode'] = modes[name]
-    with open(os.path.join(out_dir, 'sprites.json'), 'w') as fh:
+            entry['mode'] = modes[name]
+        manifest['anims'][name] = entry
+    # The idle canvas sets the hero's on-screen scale for every animation.
+    ref = manifest['anims'].get('idle') or next(iter(manifest['anims'].values()))
+    manifest['frame_size'] = ref['size']
+    with open(path, 'w') as fh:
         json.dump(manifest, fh, indent=2)
-    print('{}: {} animations, {} frames, canvas {}x{}'.format(
-        hero, len(manifest['anims']),
-        sum(v['frames'] for v in manifest['anims'].values()), w, h))
+    print('{}: {} animations ({})'.format(hero, len(manifest['anims']), ', '.join(
+        '{} {} frames {}x{}'.format(k, v['frames'], *v['size'])
+        for k, v in manifest['anims'].items())))
 
 
 def main(sheet_path, hero, spec_path, out_root='assets/heroes'):
@@ -212,9 +252,10 @@ def main(sheet_path, hero, spec_path, out_root='assets/heroes'):
             np.where(al >= high, al, 255)
         im = Image.fromarray(arr.astype(np.uint8))
     if isinstance(spec, dict) and 'grid' in spec:
-        frames, size = grid_frames(im, spec)
+        frames, sizes = grid_frames(im, spec)
         modes = {a['name']: a.get('mode') for a in spec['anims']}
-        write_set(hero, frames, size, out_root, tag, modes)
+        write_set(hero, frames, sizes, out_root, tag, modes,
+                  add=spec.get('add', False))
         return
     a = np.asarray(im)
     alpha = a[..., 3] > ALPHA_MIN

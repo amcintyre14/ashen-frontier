@@ -1,13 +1,25 @@
 {
-  "frame_size": [
-    176,
-    263
-  ],
   "anims": {
     "idle": {
       "frames": 30,
       "file": "idle_a96838_{:02d}.png",
+      "size": [
+        177,
+        263
+      ],
       "mode": "pingpong"
+    },
+    "run": {
+      "frames": 30,
+      "file": "run_fc524a_{:02d}.png",
+      "size": [
+        181,
+        242
+      ]
     }
-  }
+  },
+  "frame_size": [
+    177,
+    263
+  ]
 }

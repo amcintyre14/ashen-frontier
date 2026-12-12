@@ -13,7 +13,9 @@ from engine.data import load
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEFAULT_FPS = 15
-FPS = {'idle': 15}                 # 30 frames forward, 30 back: ~4 s
+FPS = {'idle': 15,                 # 30 frames forward, 30 back: ~4 s
+       'run': 24}                  # 30 frames: one stride cycle in 1.25 s
+RUN_IN_DISTANCE = 220              # points a hero runs in from, each wave
 
 _sets = {}
 
@@ -41,6 +43,8 @@ class SpriteSet:
         self.files = {k: v.get('file', k + '_{:02d}.png')
                       for k, v in meta['anims'].items()}
         self.modes = {k: v.get('mode') for k, v in meta['anims'].items()}
+        self.sizes = {k: v.get('size', self.frame_size)
+                      for k, v in meta['anims'].items()}
         self._textures = {}
 
     def preload(self):
@@ -84,10 +88,11 @@ class Animator:
     returns to the hero's idle loop, unless told to hold the last frame.
     """
 
-    def __init__(self, hero_id, node):
+    def __init__(self, hero_id, node, k=1.0):
         self.info = sprite_info(hero_id)
         self.sset = sprite_set(hero_id)
         self.node = node
+        self.k = k                     # screen points per sheet pixel
         self.speed = 1.0
         self.queue = []
         self.frames = []
@@ -164,6 +169,8 @@ class Animator:
             return
         self.frames = frames
         self.fps = FPS.get(name, DEFAULT_FPS)
+        w, h = self.sset.sizes.get(name, self.sset.frame_size)
+        self.node.size = (w * self.k, h * self.k)
         self.index = 0
         self.t = 0.0
         self.loop = loop
@@ -212,4 +219,4 @@ def hero_figure(parent, hero_id, feet, height):
                       position=feet, parent=parent)
     node.anchor_point = (0.5, 0.0)
     node.size = (fw * scale, fh * scale)
-    return node, Animator(hero_id, node)
+    return node, Animator(hero_id, node, k=scale)

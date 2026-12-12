@@ -49,15 +49,21 @@ World 2.
 ## Hero art
 
 Heroes with art show an animated sprite; the rest still use an emoji until
-their sheet arrives. So far: Darric's idle animation (30 frames, played forward
-then backward as a ~4-second breathing loop) in battle and on his cards. Other animations come one at a time.
+their sheet arrives. So far, Darric has:
+
+- **Idle**: 30 frames played forward then backward, a ~4-second breathing
+  loop (battle and cards)
+- **Run**: 30 frames, a 1.25-second stride; he runs in from the left at the
+  start of every wave Other animations come one at a time.
 
 To add an animation (transparent background):
 
 1. Put the sheet in `art/` and describe its layout in `tools/sprite_specs/`.
    For an even grid read left to right, top to bottom:
-   `{"grid": [8, 3], "anims": [{"name": "idle", "frames": 24}]}`
-   (see `darric_idle.json`).
+   `{"grid": [6, 5], "anims": [{"name": "idle", "frames": 30}]}`
+   (see `darric_idle.json` and `darric_run.json`). Add `"add": true` to keep
+   the hero's other animations, and `"keep_y": true` for moves where the
+   feet leave the ground.
 2. Run `python tools/slice_sprites.py art/SHEET.png HERO tools/sprite_specs/SPEC.json`
    on a computer with Pillow, numpy and scipy. It writes the frames to
    `assets/heroes/HERO/`, keeping the artist's sway and pinning the feet to

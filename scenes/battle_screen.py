@@ -14,7 +14,7 @@ from engine.data import load
 from engine.units import short_name
 
 from .game import Screen
-from .sprites import hero_figure
+from .sprites import RUN_IN_DISTANCE, hero_figure
 from .widgets import (ACCENT, BAD, BTN, DIM, GOLD, GOOD, PANEL, PANEL_HI,
                       SHIELD, TEXT, Bar, Button, hp_color, label, paragraph,
                       rect,
@@ -290,15 +290,31 @@ class BattleScreen(Screen):
                     anim = self.animators.get(h.uid)
                     if anim:
                         anim.play('victory', hold=True)
-            elif t == 'wave' and ev['index'] > 0:
-                for h in self.battle.living(self.battle.heroes):
-                    anim = self.animators.get(h.uid)
-                    if anim:
-                        anim.play('enter')
-                w, h = self.game.size
-                self.float_text('Wave {}'.format(ev['index'] + 1),
-                                (w / 2, h * 0.62), GOLD, 46, 1.4)
+            elif t == 'wave':
+                self.run_in()
+                if ev['index'] > 0:
+                    w, h = self.game.size
+                    self.float_text('Wave {}'.format(ev['index'] + 1),
+                                    (w / 2, h * 0.62), GOLD, 46, 1.4)
         self.finish_combo()
+
+    def run_in(self):
+        """At the start of each wave, heroes with a run animation run in
+        from the left to their place; the fight waits until they arrive."""
+        longest = 0.0
+        for h in self.battle.living(self.battle.heroes):
+            anim = self.animators.get(h.uid)
+            if not anim or not anim.clip('enter'):
+                continue
+            length = anim.play('enter')
+            node = self.unit_nodes[h.uid]['icon']
+            x, y = node.position
+            node.position = (x - RUN_IN_DISTANCE, y)
+            node.run_action(Action.move_by(RUN_IN_DISTANCE, 0, length))
+            longest = max(longest, length)
+        if longest:
+            self.timer = min(self.timer, getattr(
+                self, 'step_delay', STEP_DELAY) - longest)
 
     # ------------------------------------------------------------ hits
     def show_hit(self, ev):
