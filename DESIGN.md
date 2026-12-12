@@ -80,14 +80,13 @@ Naming approach, so names stay unique as the roster grows:
 
 ## Balance status (tools/balance_report.py, 80 fights per stage)
 
-At recommended level, every stage clears 91% or more for every starter, with
-3-star rates of 58% or more. Findings:
+At recommended level, every stage clears 87% or more for every starter, with
+3-star rates of 41% or more (most stages 60% or more). Findings:
 
-- Ysolde's party (with Garrick and Nell) is the weakest on the 1-9 mega boss:
-  about 96% clears but only about 59% 3-star runs.
 - Fenn's party (with Garrick and Nell) is the safest but slowest: boss fights
-  take about 30 turns per hero against about 23 for the others.
-- Two levels under, 1-5, 1-6 and 1-9 are walls for most parties.
+  take about 33 turns per hero against about 25 for the others.
+- Mira's party (with Garrick and Sable) gets 3 stars least often on 1-5.
+- Two levels under, the boss stages and 1-5 are walls for most parties.
 
 ## Roadmap
 

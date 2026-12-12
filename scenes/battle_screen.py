@@ -36,6 +36,16 @@ STATUS_WORDS = {'taunt': 'TAUNT', 'burn': 'BURN', 'poison': 'POISON',
                 'courage_res': 'RES+'}
 
 
+def boss_in_middle(units):
+    """Display order with any boss in the centre of the line."""
+    bosses = [u for u in units if u.boss]
+    if not bosses:
+        return list(units)
+    others = [u for u in units if not u.boss]
+    middle = len(others) // 2
+    return others[:middle] + bosses + others[middle:]
+
+
 class BattleScreen(Screen):
     def __init__(self, game, stage_id, battle):
         Screen.__init__(self, game)
@@ -103,12 +113,16 @@ class BattleScreen(Screen):
             n.remove_from_parent()
         self.unit_nodes = {}
         field_top, field_bot = h - 76, self.panel_h + 10
+        enemies = boss_in_middle(self.battle.enemies)
         for side, units, cx in ((0, self.battle.heroes, w * 0.25),
-                                (1, self.battle.enemies, w * 0.72)):
-            n = max(4, len(units))
-            row_h = (field_top - field_bot) / n
+                                (1, enemies, w * 0.72)):
+            slots = max(4, len(units))
+            row_h = (field_top - field_bot) / slots
+            # Centre the group vertically so a middle unit is truly central.
+            first = field_top - (field_top - field_bot
+                                 - row_h * len(units)) / 2
             for i, u in enumerate(units):
-                cy = field_top - row_h * (i + 0.5)
+                cy = first - row_h * (i + 0.5)
                 self.unit_nodes[u.uid] = self._unit_block(u, cx, cy,
                                                           min(row_h - 8, 110))
 

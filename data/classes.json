@@ -39,7 +39,7 @@
   "field_medic": {
     "name": "Field Medic", "role": "healer", "attack_stat": "atk",
     "desc": "A battlefield healer who works with bandages, tonics and steady hands rather than prayer.",
-    "stats": {"hp": 130, "atk": 12, "mag": 18, "def": 11, "res": 12, "spd": 102,
+    "stats": {"hp": 130, "atk": 12, "mag": 20, "def": 11, "res": 12, "spd": 102,
               "crit": 0.05, "crit_dmg": 1.5, "acc": 0.0, "eva": 0.04, "ehit": 0.0, "eres": 0.10, "heal_bonus": 0.0}
   }
 }
