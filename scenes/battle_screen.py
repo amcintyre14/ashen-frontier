@@ -177,7 +177,10 @@ class BattleScreen(Screen):
             nodes['icon'] = node
             self.animators[u.uid] = anim
             if not u.alive:
-                anim.pose_end('fall')
+                if anim.clip('fall'):
+                    anim.pose_end('fall')
+                else:
+                    node.alpha = 0.25
         else:
             nodes['icon'] = label(u.icon, (cx - bw / 2 + 36, cy), layer,
                                   icon_size)
@@ -278,7 +281,7 @@ class BattleScreen(Screen):
             elif t == 'fall':
                 n = self.unit_nodes.get(ev['unit'].uid)
                 anim = self.animators.get(ev['unit'].uid)
-                if anim:
+                if anim and anim.clip('fall'):
                     anim.play('fall', hold=True)
                 elif n:
                     n['icon'].run_action(Action.fade_to(0.25, 0.5))

@@ -57,29 +57,7 @@
       ],
       "sprites": {
           "set": "darric",
-          "idle": "idle",
-          "ready": "ready",
-          "enter": "run",
-          "hurt": {
-              "anim": "fall",
-              "from": 0,
-              "to": 3
-          },
-          "fall": "fall",
-          "victory": "victory",
-          "parry": "parry",
-          "abilities": {
-              "attack": "attack",
-              "gladius_strike": "gladius_strike",
-              "parry_stance": "parry_stance",
-              "whirling_blade": [
-                  "whirl_start",
-                  "whirl_spin"
-              ],
-              "rally_the_crowd": "rally",
-              "disarm": "parry",
-              "champions_duel": "victory"
-          }
+          "idle": "idle"
       }
   },
   "ysolde": {

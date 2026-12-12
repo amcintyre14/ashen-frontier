@@ -9,8 +9,14 @@ Usage (from the repo root, on a computer with Pillow, numpy and scipy):
 
     python tools/slice_sprites.py SHEET.png HERO SPEC.json
 
-SPEC.json lists each row in order: [{"name": "idle", "frames": 11}, ...].
-A row may set "skip": true. See tools/sprite_specs/ for examples.
+SPEC.json is either
+  - a list of rows, one animation per row: [{"name": "idle", "frames": 11}, ...]
+    (frames are body-centred; good for sheets whose rows are uneven), or
+  - an even grid read left to right, top to bottom:
+    {"grid": [cols, rows], "anims": [{"name": "idle", "frames": 24}]}
+    Frames keep their position inside their cell, so a smooth sway drawn by
+    the artist stays smooth; only the feet are pinned to one baseline.
+See tools/sprite_specs/ for examples.
 """
 import json
 import os
@@ -96,9 +102,67 @@ def body_centre(alpha_crop):
     return float((cols * np.arange(len(cols))).sum() / max(1.0, cols.sum()))
 
 
+def grid_frames(im, spec):
+    """Grid sheets: (anim name, frame image) with cell-relative x kept and
+    feet on a shared baseline. Returns (frames, canvas size)."""
+    cols, rows = spec['grid']
+    cw, ch = im.width / float(cols), im.height / float(rows)
+    cells = []
+    for r in range(rows):
+        for c in range(cols):
+            box = (int(round(c * cw)), int(round(r * ch)),
+                   int(round((c + 1) * cw)), int(round((r + 1) * ch)))
+            cell = drop_specks(im.crop(box))
+            al = np.asarray(cell)[..., 3] > ALPHA_MIN
+            if not al.any():
+                continue
+            ys = np.nonzero(al.any(1))[0]
+            xs = np.nonzero(al.any(0))[0]
+            cells.append((cell, xs[0], xs[-1] + 1, ys[0], ys[-1] + 1))
+    # Shared horizontal window (union of all frames) keeps the drawn sway.
+    left = min(c[1] for c in cells)
+    right = max(c[2] for c in cells)
+    height = max(c[4] - c[3] for c in cells) + 2
+    width = right - left + 4
+    out = []
+    for cell, x0, x1, y0, y1 in cells:
+        canvas = Image.new('RGBA', (width, height), (0, 0, 0, 0))
+        part = cell.crop((left, y0, right, y1))
+        canvas.paste(part, (2, height - (y1 - y0)), part)   # feet on bottom
+        out.append(canvas)
+    frames, i = {}, 0
+    for anim in spec['anims']:
+        frames[anim['name']] = out[i:i + anim['frames']]
+        i += anim['frames']
+    return frames, (width, height)
+
+
+def write_set(hero, frames, size, out_root):
+    w, h = int(size[0]), int(size[1])
+    out_dir = os.path.join(out_root, hero)
+    os.makedirs(out_dir, exist_ok=True)
+    for old in os.listdir(out_dir):
+        if old.endswith('.png') or old == 'sprites.json':
+            os.remove(os.path.join(out_dir, old))
+    manifest = {'frame_size': [w, h], 'anims': {}}
+    for name, imgs in frames.items():
+        for i, img in enumerate(imgs):
+            img.save(os.path.join(out_dir, '{}_{:02d}.png'.format(name, i)))
+        manifest['anims'][name] = {'frames': len(imgs)}
+    with open(os.path.join(out_dir, 'sprites.json'), 'w') as fh:
+        json.dump(manifest, fh, indent=2)
+    print('{}: {} animations, {} frames, canvas {}x{}'.format(
+        hero, len(manifest['anims']),
+        sum(v['frames'] for v in manifest['anims'].values()), w, h))
+
+
 def main(sheet_path, hero, spec_path, out_root='assets/heroes'):
     spec = json.load(open(spec_path))
     im = Image.open(sheet_path).convert('RGBA')
+    if isinstance(spec, dict) and 'grid' in spec:
+        frames, size = grid_frames(im, spec)
+        write_set(hero, frames, size, out_root)
+        return
     a = np.asarray(im)
     alpha = a[..., 3] > ALPHA_MIN
     bounds = row_bounds(alpha, len(spec))

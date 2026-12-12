@@ -13,7 +13,7 @@ from engine.data import load
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEFAULT_FPS = 15
-FPS = {'idle': 8, 'ready': 10}     # calmer loops
+FPS = {'idle': 12}                 # 24-frame idle = a 2-second breath
 
 _sets = {}
 
@@ -79,7 +79,7 @@ class Animator:
         self.fps = DEFAULT_FPS
         self.loop = False
         self.hold = False
-        self.base = self.info.get('idle', 'idle')
+        self.base = None
         self.idle()
 
     # ---- clips
@@ -102,7 +102,11 @@ class Animator:
         self.set_base(self.info.get('idle', 'idle'))
 
     def set_base(self, anim):
-        """The looping animation to return to (idle, or ready on his turn)."""
+        """The looping animation to return to (idle, or ready on his turn).
+        Calling it again with the loop that is already playing does nothing,
+        so the loop keeps running smoothly."""
+        if anim == self.base and self.frames:
+            return
         self.base = anim
         if not self.queue and not self.hold and (self.loop or not self.frames):
             self._start(anim, loop=True)
