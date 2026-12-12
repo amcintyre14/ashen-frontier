@@ -244,11 +244,17 @@ class SpriteDataTests(unittest.TestCase):
                 continue
             folder = os.path.join(ROOT, 'assets', 'heroes', info['set'])
             with open(os.path.join(folder, 'sprites.json')) as f:
-                counts = {k: v['frames'] for k, v in
-                          json.load(f)['anims'].items()}
+                anims = json.load(f)['anims']
+            counts = {k: v['frames'] for k, v in anims.items()}
+            files = {k: v.get('file', k + '_{:02d}.png')
+                     for k, v in anims.items()}
+            # Frame files are named after the sheet, so a replaced sheet can
+            # never show stale frames from Pythonista's image cache.
+            for name in files.values():
+                self.assertNotEqual(name, name.split('_')[0] + '_{:02d}.png')
             clips = []
             for key, spec in info.items():
-                if key in ('set', 'abilities'):
+                if key in ('set', 'abilities', 'scale'):
                     continue
                 clips += spec if isinstance(spec, list) else [spec]
             for spec in info.get('abilities', {}).values():
@@ -256,9 +262,10 @@ class SpriteDataTests(unittest.TestCase):
             for clip in clips:
                 anim = clip['anim'] if isinstance(clip, dict) else clip
                 self.assertIn(anim, counts, (hid, anim))
+                pattern = files[anim]
                 for i in range(counts[anim]):
                     self.assertTrue(os.path.exists(os.path.join(
-                        folder, '{}_{:02d}.png'.format(anim, i))), (hid, anim, i))
+                        folder, pattern.format(i))), (hid, anim, i))
             for ab in info.get('abilities', {}):
                 self.assertTrue(ab == 'attack' or ab in dict(hero['abilities']),
                                 (hid, ab))

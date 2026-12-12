@@ -18,6 +18,17 @@ FPS = {'idle': 12}                 # 24-frame idle = a 2-second breath
 _sets = {}
 
 
+def load_texture(path):
+    """Load a frame from its bytes, not by name: Pythonista caches images by
+    file name, which could show an old frame after the art is replaced."""
+    try:
+        import ui
+        with open(path, 'rb') as f:
+            return Texture(ui.Image.from_data(f.read()))
+    except ImportError:            # tests, off the iPad
+        return Texture(path)
+
+
 class SpriteSet:
     """Textures for one hero, loaded on first use."""
 
@@ -27,6 +38,8 @@ class SpriteSet:
             meta = json.load(f)
         self.frame_size = meta['frame_size']
         self.counts = {k: v['frames'] for k, v in meta['anims'].items()}
+        self.files = {k: v.get('file', k + '_{:02d}.png')
+                      for k, v in meta['anims'].items()}
         self._textures = {}
 
     def preload(self):
@@ -36,7 +49,8 @@ class SpriteSet:
     def frames(self, anim):
         if anim not in self._textures:
             self._textures[anim] = [
-                Texture(os.path.join(self.dir, '{}_{:02d}.png'.format(anim, i)))
+                load_texture(os.path.join(self.dir,
+                                          self.files[anim].format(i)))
                 for i in range(self.counts.get(anim, 0))]
         return self._textures[anim]
 
@@ -189,6 +203,7 @@ def hero_figure(parent, hero_id, feet, height):
                          parent=parent)
         return node, None
     fw, fh = sset.frame_size
+    height *= sprite_info(hero_id).get('scale', 1.0)
     scale = height / float(fh)
     node = SpriteNode(sset.frames(sprite_info(hero_id).get('idle', 'idle'))[0],
                       position=feet, parent=parent)

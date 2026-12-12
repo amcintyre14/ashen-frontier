@@ -18,6 +18,7 @@ SPEC.json is either
     the artist stays smooth; only the feet are pinned to one baseline.
 See tools/sprite_specs/ for examples.
 """
+import hashlib
 import json
 import os
 import sys
@@ -137,7 +138,9 @@ def grid_frames(im, spec):
     return frames, (width, height)
 
 
-def write_set(hero, frames, size, out_root):
+def write_set(hero, frames, size, out_root, tag=''):
+    """tag (from the sheet's contents) goes in every file name, so a new
+    sheet never reuses an old file name that Pythonista may have cached."""
     w, h = int(size[0]), int(size[1])
     out_dir = os.path.join(out_root, hero)
     os.makedirs(out_dir, exist_ok=True)
@@ -146,9 +149,11 @@ def write_set(hero, frames, size, out_root):
             os.remove(os.path.join(out_dir, old))
     manifest = {'frame_size': [w, h], 'anims': {}}
     for name, imgs in frames.items():
+        pattern = '{}_{}_{{:02d}}.png'.format(name, tag) if tag else \
+            name + '_{:02d}.png'
         for i, img in enumerate(imgs):
-            img.save(os.path.join(out_dir, '{}_{:02d}.png'.format(name, i)))
-        manifest['anims'][name] = {'frames': len(imgs)}
+            img.save(os.path.join(out_dir, pattern.format(i)))
+        manifest['anims'][name] = {'frames': len(imgs), 'file': pattern}
     with open(os.path.join(out_dir, 'sprites.json'), 'w') as fh:
         json.dump(manifest, fh, indent=2)
     print('{}: {} animations, {} frames, canvas {}x{}'.format(
@@ -159,9 +164,11 @@ def write_set(hero, frames, size, out_root):
 def main(sheet_path, hero, spec_path, out_root='assets/heroes'):
     spec = json.load(open(spec_path))
     im = Image.open(sheet_path).convert('RGBA')
+    with open(sheet_path, 'rb') as fh:
+        tag = hashlib.sha1(fh.read()).hexdigest()[:6]
     if isinstance(spec, dict) and 'grid' in spec:
         frames, size = grid_frames(im, spec)
-        write_set(hero, frames, size, out_root)
+        write_set(hero, frames, size, out_root, tag)
         return
     a = np.asarray(im)
     alpha = a[..., 3] > ALPHA_MIN

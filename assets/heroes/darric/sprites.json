@@ -5,7 +5,8 @@
   ],
   "anims": {
     "idle": {
-      "frames": 24
+      "frames": 24,
+      "file": "idle_dc9824_{:02d}.png"
     }
   }
 }
