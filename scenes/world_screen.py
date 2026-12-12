@@ -17,6 +17,8 @@ class WorldScreen(Screen):
         world = load('campaign')['worlds'][0]
         stages = [s for s in all_stages() if s in world['stages']]
 
+        self.buttons.append(Button(g, 'Menu', (80, h - 44), (120, 48),
+                                   g.show_title, font_size=small + 3))
         label('World 1: {}'.format(world['name']), (w * 0.33, h - 44), g,
               small + 14, TEXT, bold=True)
         label('{} / {} stars'.format(p.total_stars(world['id']),

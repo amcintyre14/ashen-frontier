@@ -41,10 +41,7 @@ class GameScene(Scene):
         self.fast = False
         self.profile = load_profile(self.save_path)
         self.screen = None
-        if self.profile is None:
-            self.show_starter_select()
-        else:
-            self.show_home()
+        self.show_title()
 
     # ------------------------------------------------------------ screens
     def switch_to(self, screen):
@@ -57,6 +54,26 @@ class GameScene(Scene):
         if self.screen:
             self.screen.buttons = []
             self.screen.build()
+
+    def show_title(self):
+        from .title_screen import TitleScreen
+        self.switch_to(TitleScreen(self))
+
+    def start_new_game(self):
+        """Forget the current game. The old save is replaced as soon as a
+        starter is chosen."""
+        self.profile = None
+        self.auto = False
+        self.fast = False
+        self.show_starter_select()
+
+    def quit(self):
+        """Close the game, the same as Pythonista's X button."""
+        if self.profile:
+            self.save()
+        view = getattr(self, 'view', None)
+        if view is not None:
+            view.close()
 
     def show_starter_select(self):
         from .select_screens import StarterScreen

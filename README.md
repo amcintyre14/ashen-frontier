@@ -14,8 +14,10 @@ The full game plan lives in the Claude doc "Hero collector game plan";
    **Open…** and pick this folder from Working Copy.
 3. Open `main.py` and tap **Run**, with the iPad in landscape.
 
-Progress saves after every battle to `Documents/ashen_frontier_saves/save1.json`
-in Pythonista. Delete that file to start a new game.
+The game opens on a main menu: **Continue**, **New Game** (asks before
+erasing your save) and **Quit**. The **Menu** button on the world map brings
+you back to it. Progress saves after every battle to
+`Documents/ashen_frontier_saves/save1.json` in Pythonista.
 
 ## What's playable (Milestone 1, first slice)
 
