@@ -48,35 +48,26 @@ World 2.
 
 ## Hero art
 
-Heroes with art show an animated sprite; the rest still use an emoji until
-their sheet arrives. So far, Darric has:
+Heroes with art show animated sprites; the rest use an emoji until their art
+arrives. No hero has animations right now: they are being redone from a
+consistent template.
 
-- **Idle**: 30 frames played forward then backward, a ~4-second breathing
-  loop (battle and cards)
-- **Run**: 30 frames, a 1.25-second stride. He runs in from the left at the
-  start of a stage; for Attack and Gladius Strike he runs to the enemy,
-  strikes and runs back; when a wave is cleared he runs off the right edge
-  and the next wave starts with him running in from the left
-- **Attack**: 30 frames, a one-second sword strike. Played when he reaches
-  the enemy for Attack (and for Gladius Strike until it has its own); the
-  damage appears on frame 15, when the sword is fully extended Other animations come one at a time.
-
-To add an animation (transparent background):
-
-1. Put the sheet in `art/` and describe its layout in `tools/sprite_specs/`.
-   For an even grid read left to right, top to bottom:
-   `{"grid": [6, 5], "anims": [{"name": "idle", "frames": 30}]}`
-   (see `darric_idle.json` and `darric_run.json`). Add `"add": true` to keep
-   the hero's other animations, `"keep_y": true` for moves where the feet
-   leave the ground, `"pin_feet_x": true` for moves with planted feet, and
-   `"hit": "auto"` on an attack to find the frame where the blow lands.
-   Every animation is 30 frames in a 6x5 grid.
-2. Run `python tools/slice_sprites.py art/SHEET.png HERO tools/sprite_specs/SPEC.json`
-   on a computer with Pillow, numpy and scipy. It writes the frames to
-   `assets/heroes/HERO/`, keeping the artist's sway and pinning the feet to
-   one baseline.
-3. Point the hero at it in `data/heroes.json`, e.g.
-   `"sprites": {"set": "darric", "idle": "idle"}`.
+- **Requesting sheets:** use `docs/sprite_prompt_template.md` (one template
+  for every animation: 30 frames, 6x5 grid, transparent, same scale).
+- **Adding a sheet:** put it in `art/`, write a spec in `tools/sprite_specs/`
+  (see `EXAMPLE.json`), and run
+  `python tools/slice_sprites.py art/SHEET.png HERO tools/sprite_specs/SPEC.json`
+  on a computer with Pillow, numpy and scipy. Spec options: `"add": true`
+  keeps the hero's other animations; `"keep_y": true` for moves where the
+  feet leave the ground; `"pin_feet_x": true` for planted feet;
+  `"mode": "pingpong"` plays a loop forward then back; `"hit": "auto"`
+  finds the frame where an attack lands.
+- **Using it in the game:** add a `sprites` entry to the hero in
+  `data/heroes.json`, e.g.
+  `{"set": "darric", "idle": "idle", "enter": "run", "melee": true,
+  "scale": 0.85, "abilities": {"attack": "attack"}}`. With `enter` set the
+  hero runs in each wave and runs off between waves; with `melee` they run
+  to the enemy for physical single-target moves.
 
 ## Balance
 

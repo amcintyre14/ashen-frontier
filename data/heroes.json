@@ -54,18 +54,7 @@
               "veteran_of_the_pit",
               45
           ]
-      ],
-      "sprites": {
-          "set": "darric",
-          "idle": "idle",
-          "enter": "run",
-          "melee": true,
-          "scale": 0.85,
-          "abilities": {
-              "attack": "attack",
-              "gladius_strike": "attack"
-          }
-      }
+      ]
   },
   "ysolde": {
       "name": "Ysolde Ash",
