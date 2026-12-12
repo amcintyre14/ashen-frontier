@@ -68,7 +68,10 @@ class GameScene(Scene):
         self.show_home()
 
     def show_home(self):
-        if self.profile.pending_recruit and self.profile.recruit_options():
+        if self.profile.pending_join:
+            from .select_screens import JoinScreen
+            self.switch_to(JoinScreen(self))
+        elif self.profile.pending_recruit and self.profile.recruit_options():
             from .select_screens import RecruitScreen
             self.switch_to(RecruitScreen(self))
         else:

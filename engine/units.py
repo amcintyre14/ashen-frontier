@@ -5,6 +5,7 @@ CORE = ('hp', 'atk', 'mag', 'def', 'res', 'spd')
 SECONDARY = ('crit', 'crit_dmg', 'acc', 'eva', 'ehit', 'eres', 'heal_bonus')
 GROWTH_PER_LEVEL = 0.09     # each level adds 9% of the level 1 value
 LEVEL_CAP = 50
+BASIC_ATTACK = 'attack'
 
 ROLE_NAMES = {'tank': 'Tank', 'striker': 'Striker', 'support': 'Support',
               'healer': 'Healer'}
@@ -81,6 +82,7 @@ class Unit:
         self.enraged = False
         self.enrage_below = None
         self.enrage_pct = 0.0
+        self.attack_stat = 'atk'        # stat used by the normal Attack
 
     @property
     def alive(self):
@@ -115,9 +117,12 @@ class Unit:
 def make_hero(hero_id, level, uid=None):
     hero = load('heroes')[hero_id]
     abilities = [a for a in unlocked_abilities(hero_id, level) if playable(a)]
-    return Unit(uid or hero_id, short_name(hero_id), hero['icon'],
+    abilities.append(BASIC_ATTACK)     # every hero can always attack
+    unit = Unit(uid or hero_id, short_name(hero_id), hero['icon'],
                 hero_stats(hero_id, level), abilities, True, level,
                 traits=unlocked_traits(hero_id, level), source_id=hero_id)
+    unit.attack_stat = load('classes')[hero['class']]['attack_stat']
+    return unit
 
 
 def make_enemy(enemy_id, level, elite=False, uid=None):

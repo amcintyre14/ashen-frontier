@@ -3,7 +3,6 @@ clear rate, star split and fight length for each starter's likely parties.
 
 Run from the repo root:  python tools/balance_report.py [fights_per_party]
 """
-import itertools
 import os
 import random
 import sys
@@ -11,10 +10,9 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from engine.auto import choose  # noqa: E402
-from engine.campaign import all_stages, starters  # noqa: E402
+from engine.campaign import all_stages, starters, story_recruits  # noqa: E402
 from engine.combat import Battle  # noqa: E402
-from engine.data import load  # noqa: E402
-from engine.units import hero_role, make_hero  # noqa: E402
+from engine.units import make_hero  # noqa: E402
 
 MAX_TURNS = 400
 
@@ -25,21 +23,11 @@ TARGETS = {
 }
 
 
-def commons():
-    return [h for h, d in load('heroes').items() if not d['starter']]
-
-
 def parties_for(starter, stage_index):
-    """Likely parties when reaching this stage (index 0 = stage 1-1)."""
-    if stage_index == 0:
-        return [[starter]]
-    others = [c for c in commons() if hero_role(c) != hero_role(starter)]
-    size = 1 if stage_index == 1 else 2
-    parties = []
-    for combo in itertools.combinations(others, size):
-        if len({hero_role(h) for h in combo}) == size:
-            parties.append([starter] + list(combo))
-    return parties
+    """The party you have when reaching this stage (index 0 = stage 1-1).
+    Story recruits join after 1-1 and 1-2 and are fixed per starter."""
+    joined = story_recruits(starter)[:min(stage_index, 2)]
+    return [[starter] + joined]
 
 
 def run(party, level, stage, seed):

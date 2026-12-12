@@ -300,6 +300,8 @@ class Battle:
         """Returns damage dealt, or None on a miss or parry."""
         if not target.alive:
             return None
+        if eff['stat'] == 'main':
+            eff = dict(eff, stat=unit.attack_stat)
         physical = eff['stat'] == 'atk'
         if physical:
             hit = HIT_BASE + unit.stat('acc') - target.stat('eva')

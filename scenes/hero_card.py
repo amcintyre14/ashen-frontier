@@ -84,6 +84,12 @@ class HeroCardScreen(Screen):
         label('Abilities', (ax, h - 110), g, small + 5, TEXT, bold=True,
               anchor=(0, 0.5))
         y = h - 140
+        stat = 'MAG' if cls['attack_stat'] == 'mag' else 'ATK'
+        label('Attack  (always available)', (ax, y), g, small + 1, TEXT,
+              bold=True, anchor=(0, 0.5))
+        y = paragraph('80% {} to one enemy. Use it while abilities are on '
+                      'cooldown.'.format(stat), ax + 12, y - small * 1.35,
+                      aw - 12, g, small - 2, DIM) - 4
         for ab_id, lv in hero['abilities']:
             ab = load('abilities')[ab_id]
             unlocked = level >= lv

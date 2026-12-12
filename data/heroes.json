@@ -1,67 +1,401 @@
 {
   "darric": {
-    "name": "Darric Vane", "epithet": "the Arena Wall", "class": "gladiator", "rarity": "rare",
-    "icon": "⚔️", "starter": true,
-    "bio": "A champion of the pit who never once fell. He fights with a short sword and buckler, turning blows aside and punishing anyone who swings at his friends.",
-    "abilities": [["gladius_strike", 1], ["parry_stance", 10], ["whirling_blade", 20],
-                  ["rally_the_crowd", 30], ["disarm", 40], ["champions_duel", 50]],
-    "traits": [["crowds_favor", 5], ["buckler_training", 15], ["riposte", 25],
-               ["unbroken", 35], ["veteran_of_the_pit", 45]]
+      "name": "Darric Vane",
+      "epithet": "the Arena Wall",
+      "class": "gladiator",
+      "rarity": "rare",
+      "icon": "⚔️",
+      "starter": true,
+      "bio": "A champion of the pit who never once fell. He fights with a short sword and buckler, turning blows aside and punishing anyone who swings at his friends.",
+      "abilities": [
+          [
+              "gladius_strike",
+              1
+          ],
+          [
+              "parry_stance",
+              10
+          ],
+          [
+              "whirling_blade",
+              20
+          ],
+          [
+              "rally_the_crowd",
+              30
+          ],
+          [
+              "disarm",
+              40
+          ],
+          [
+              "champions_duel",
+              50
+          ]
+      ],
+      "traits": [
+          [
+              "crowds_favor",
+              5
+          ],
+          [
+              "buckler_training",
+              15
+          ],
+          [
+              "riposte",
+              25
+          ],
+          [
+              "unbroken",
+              35
+          ],
+          [
+              "veteran_of_the_pit",
+              45
+          ]
+      ]
   },
   "ysolde": {
-    "name": "Ysolde Ash", "epithet": "the Cinder Prodigy", "class": "fire_mage", "rarity": "rare",
-    "icon": "🔥", "starter": true,
-    "bio": "Expelled from the academy for burning down its library. Her fire magic sets enemies alight and keeps them burning.",
-    "abilities": [["firebolt", 1], ["flame_wave", 10], ["ignite", 20],
-                  ["fire_shield", 30], ["combust", 40], ["meteor", 50]],
-    "traits": [["ember_veil", 5], ["kindling", 15], ["searing", 25],
-               ["glass_focus", 35], ["phoenix_ember", 45]]
+      "name": "Ysolde Ash",
+      "epithet": "the Cinder Prodigy",
+      "class": "fire_mage",
+      "rarity": "rare",
+      "icon": "🔥",
+      "starter": true,
+      "bio": "Expelled from the academy for burning down its library. Her fire magic sets enemies alight and keeps them burning.",
+      "abilities": [
+          [
+              "firebolt",
+              1
+          ],
+          [
+              "flame_wave",
+              10
+          ],
+          [
+              "ignite",
+              20
+          ],
+          [
+              "fire_shield",
+              30
+          ],
+          [
+              "combust",
+              40
+          ],
+          [
+              "meteor",
+              50
+          ]
+      ],
+      "traits": [
+          [
+              "ember_veil",
+              5
+          ],
+          [
+              "kindling",
+              15
+          ],
+          [
+              "searing",
+              25
+          ],
+          [
+              "glass_focus",
+              35
+          ],
+          [
+              "phoenix_ember",
+              45
+          ]
+      ]
   },
   "fenn": {
-    "name": "Fenn Lark", "epithet": "the Wandering Chord", "class": "bard", "rarity": "rare",
-    "icon": "🎻", "starter": true,
-    "bio": "A traveling bard whose songs make tired soldiers fight like heroes. When the music stops, his bow does the talking.",
-    "abilities": [["quick_shot", 1], ["song_of_valor", 10], ["volley", 20],
-                  ["lullaby", 30], ["ballad_of_haste", 40], ["grand_finale", 50]],
-    "traits": [["travelers_tune", 5], ["keen_eye", 15], ["resonance", 25],
-               ["encore", 35], ["virtuoso", 45]]
+      "name": "Fenn Lark",
+      "epithet": "the Wandering Chord",
+      "class": "bard",
+      "rarity": "rare",
+      "icon": "🎻",
+      "starter": true,
+      "bio": "A traveling bard whose songs make tired soldiers fight like heroes. When the music stops, his bow does the talking.",
+      "abilities": [
+          [
+              "quick_shot",
+              1
+          ],
+          [
+              "song_of_valor",
+              10
+          ],
+          [
+              "volley",
+              20
+          ],
+          [
+              "lullaby",
+              30
+          ],
+          [
+              "ballad_of_haste",
+              40
+          ],
+          [
+              "grand_finale",
+              50
+          ]
+      ],
+      "traits": [
+          [
+              "travelers_tune",
+              5
+          ],
+          [
+              "keen_eye",
+              15
+          ],
+          [
+              "resonance",
+              25
+          ],
+          [
+              "encore",
+              35
+          ],
+          [
+              "virtuoso",
+              45
+          ]
+      ]
   },
   "mira": {
-    "name": "Mira Solenne", "epithet": "the Dawnkeeper", "class": "cleric", "rarity": "rare",
-    "icon": "✨", "starter": true,
-    "bio": "A temple cleric sworn to bring every companion home. Her light mends wounds and wards off harm.",
-    "abilities": [["smite", 1], ["mend", 10], ["purify", 20],
-                  ["sanctuary", 30], ["divine_ward", 40], ["resurrection", 50]],
-    "traits": [["blessed", 5], ["grace", 15], ["radiance", 25],
-               ["devotion", 35], ["miracle", 45]]
+      "name": "Mira Solenne",
+      "epithet": "the Dawnkeeper",
+      "class": "cleric",
+      "rarity": "rare",
+      "icon": "✨",
+      "starter": true,
+      "bio": "A temple cleric sworn to bring every companion home. Her light mends wounds and wards off harm.",
+      "abilities": [
+          [
+              "smite",
+              1
+          ],
+          [
+              "mend",
+              10
+          ],
+          [
+              "purify",
+              20
+          ],
+          [
+              "sanctuary",
+              30
+          ],
+          [
+              "divine_ward",
+              40
+          ],
+          [
+              "resurrection",
+              50
+          ]
+      ],
+      "traits": [
+          [
+              "blessed",
+              5
+          ],
+          [
+              "grace",
+              15
+          ],
+          [
+              "radiance",
+              25
+          ],
+          [
+              "devotion",
+              35
+          ],
+          [
+              "miracle",
+              45
+          ]
+      ]
   },
-
-  "tobin": {
-    "name": "Tobin Reed", "epithet": "the Pit Rookie", "class": "gladiator", "rarity": "common",
-    "icon": "🛡️", "starter": false,
-    "bio": "A farmhand who dreams of the arena. His swordwork is rough, but he never backs down from a fight.",
-    "abilities": [["taunting_jab", 1], ["brace", 10]],
-    "traits": [["thick_skin", 5]]
+  "garrick": {
+      "name": "Garrick Dunmore",
+      "epithet": "the Hedge Knight",
+      "class": "knight",
+      "rarity": "common",
+      "icon": "🛡️",
+      "starter": false,
+      "bio": "A knight without a lord, sworn to protect travelers on the frontier roads. His armor is dented and patched, but it has never let anyone through.",
+      "abilities": [
+          [
+              "shield_slam",
+              1
+          ],
+          [
+              "stand_firm",
+              10
+          ],
+          [
+              "shield_wall",
+              20
+          ],
+          [
+              "challenge",
+              30
+          ],
+          [
+              "rampart",
+              40
+          ],
+          [
+              "unbreakable_line",
+              50
+          ]
+      ],
+      "traits": [
+          [
+              "plate_armor",
+              5
+          ],
+          [
+              "bodyguard",
+              15
+          ],
+          [
+              "iron_will",
+              25
+          ],
+          [
+              "last_bastion",
+              35
+          ],
+          [
+              "oath_of_protection",
+              45
+          ]
+      ]
   },
-  "lio": {
-    "name": "Lio Flint", "epithet": "the Hedge Mage", "class": "fire_mage", "rarity": "common",
-    "icon": "🕯️", "starter": false,
-    "bio": "A self-taught fire mage who learned his craft from a single stolen book. His spells are small but hot.",
-    "abilities": [["spark", 1], ["fire_burst", 10]],
-    "traits": [["hot_temper", 5]]
+  "sable": {
+      "name": "Sable Korr",
+      "epithet": "the Twin Blade",
+      "class": "mercenary",
+      "rarity": "common",
+      "icon": "🗡️",
+      "starter": false,
+      "bio": "A desert mercenary who fights with a scimitar in each hand. She claims she works only for coin, but she never leaves a friend behind.",
+      "abilities": [
+          [
+              "twin_slash",
+              1
+          ],
+          [
+              "whirlwind",
+              10
+          ],
+          [
+              "flurry",
+              20
+          ],
+          [
+              "evasive_step",
+              30
+          ],
+          [
+              "execute",
+              40
+          ],
+          [
+              "dance_of_blades",
+              50
+          ]
+      ],
+      "traits": [
+          [
+              "sellswords_edge",
+              5
+          ],
+          [
+              "bleeding_cuts",
+              15
+          ],
+          [
+              "opportunist",
+              25
+          ],
+          [
+              "blood_price",
+              35
+          ],
+          [
+              "hired_killer",
+              45
+          ]
+      ]
   },
-  "wren": {
-    "name": "Wren Tally", "epithet": "the Tavern Fiddler", "class": "bard", "rarity": "common",
-    "icon": "🎵", "starter": false,
-    "bio": "A bard who plays for coins in roadside taverns. Her cheerful tunes keep spirits up when the road gets dark.",
-    "abilities": [["pluck_shot", 1], ["march_of_courage", 10]],
-    "traits": [["lively_tune", 5]]
-  },
-  "aldo": {
-    "name": "Brother Aldo", "short": "Aldo", "epithet": "the Village Healer", "class": "cleric", "rarity": "common",
-    "icon": "📿", "starter": false,
-    "bio": "A humble cleric from a mountain village. He has patched up more broken bones than he can count.",
-    "abilities": [["rebuke", 1], ["prayer", 10]],
-    "traits": [["steady_hands", 5]]
+  "nell": {
+      "name": "Nell Hartley",
+      "epithet": "the Camp Medic",
+      "class": "field_medic",
+      "rarity": "common",
+      "icon": "🩹",
+      "starter": false,
+      "bio": "A field medic who has followed soldiers from camp to camp since she was a girl. Her satchel holds a remedy for almost anything.",
+      "abilities": [
+          [
+              "quick_bandage",
+              1
+          ],
+          [
+              "smelling_salts",
+              10
+          ],
+          [
+              "antidote",
+              20
+          ],
+          [
+              "stimulant",
+              30
+          ],
+          [
+              "field_surgery",
+              40
+          ],
+          [
+              "second_chance",
+              50
+          ]
+      ],
+      "traits": [
+          [
+              "field_training",
+              5
+          ],
+          [
+              "steady_pulse",
+              15
+          ],
+          [
+              "triage",
+              25
+          ],
+          [
+              "thick_satchel",
+              35
+          ],
+          [
+              "combat_medic",
+              45
+          ]
+      ]
   }
 }

@@ -21,10 +21,36 @@ the rules as implemented, so code and plan stay in step.
 | Ysolde Ash | Fire Mage | Striker | Rare (starter) |
 | Fenn Lark | Bard | Support | Rare (starter) |
 | Mira Solenne | Cleric | Healer | Rare (starter) |
-| Tobin Reed | Gladiator | Tank | Common (recruit) |
-| Lio Flint | Fire Mage | Striker | Common (recruit) |
-| Wren Tally | Bard | Support | Common (recruit) |
-| Brother Aldo | Cleric | Healer | Common (recruit) |
+| Garrick Dunmore | Knight | Tank | Common (story recruit) |
+| Sable Korr | Mercenary | Striker | Common (story recruit) |
+| Nell Hartley | Field Medic | Healer | Common (story recruit) |
+
+- Every hero has a normal **Attack** (80% of their class's attack stat: ATK,
+  or MAG for Fire Mage and Cleric), always available. Every ability,
+  including ability 1, has a cooldown (ability 1 = 2 turns).
+- Recruit classes never reuse a starter's class.
+
+## Class registry
+
+`data/classes.json` is the single list of classes; a test fails if two
+classes share a name. Each class belongs to one role, and a new hero always
+points at an existing class or adds a new one there.
+
+Naming approach, so names stay unique as the roster grows:
+
+- Give each class a distinct weapon or discipline (Gladiator: short sword and
+  buckler; Knight: heavy armor and kite shield; Paladin: holy magic and armor).
+- Elemental casters share a family word with a prefix: Fire Mage, Frost Mage,
+  Storm Mage.
+- Keep a reserved list per role and take from it, so two ideas can't land on
+  the same name.
+
+| Role | In the game | Reserved for later |
+| --- | --- | --- |
+| Tank | Gladiator, Knight | Paladin, Sentinel, Juggernaut, Templar |
+| Striker | Fire Mage, Mercenary | Frost Mage, Storm Mage, Duelist, Berserker, Assassin, Lancer, Ranger |
+| Support | Bard | Dancer, Tactician, Enchanter, Hexer, Chronomancer |
+| Healer | Cleric, Field Medic | Druid, Shaman, Apothecary, Lightbinder |
 
 ## Combat
 
@@ -46,19 +72,22 @@ the rules as implemented, so code and plan stay in step.
   10. Stage data in `data/campaign.json`.
 - Stars: 0 falls = 3, 1 = 2, 2+ = 1. Best result kept.
 - EXP to next level = 40 x level^1.5. Every party hero gets the stage EXP.
-- Recruits: 1-1 and 1-2 offer Commons whose role the party lacks; 1-9 offers
-  the unpicked starters. Recruits join at the strongest hero's level.
+- Story recruits are fixed per starter (`story_recruits` in
+  `data/campaign.json`) and join automatically after 1-1 and 1-2:
+  Gladiator start gets a Striker and a Healer; Fire Mage or Bard start gets a
+  Tank and a Healer; Cleric start gets a Tank and a Striker. 1-9 offers the
+  unpicked starters. Recruits join at the strongest hero's level.
 
-## Balance status (tools/balance_report.py, 40 fights per party)
+## Balance status (tools/balance_report.py, 80 fights per stage)
 
-At recommended level every stage clears 79% or more for every starter, with
-3-star rates mostly 60% or more. Findings:
+At recommended level, every stage clears 91% or more for every starter, with
+3-star rates of 58% or more. Findings:
 
-- The 1-9 mega boss needs a healer: parties with Mira or Aldo clear it 85-100%;
-  parties without one clear it far less often.
-- Two levels under, bosses 1-6 and 1-9 are walls (near 0%); normal stages
-  sit around 30-100%.
-- Parties with Mira as the starter are the strongest overall.
+- Ysolde's party (with Garrick and Nell) is the weakest on the 1-9 mega boss:
+  about 96% clears but only about 59% 3-star runs.
+- Fenn's party (with Garrick and Nell) is the safest but slowest: boss fights
+  take about 30 turns per hero against about 23 for the others.
+- Two levels under, 1-5, 1-6 and 1-9 are walls for most parties.
 
 ## Roadmap
 

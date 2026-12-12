@@ -286,7 +286,11 @@ class BattleScreen(Screen):
             label(name, (cx - bw / 2 + 12, cy + bh * 0.22), self.menu_layer,
                   self.small + 2, TEXT if ready else DIM, bold=True,
                   anchor=(0, 0.5))
-            paragraph(ab['desc'], cx - bw / 2 + 12, cy - bh * 0.08, bw - 24,
+            desc = ab['desc']
+            if ab_id == 'attack':
+                desc = '80% {} to one enemy. Always available.'.format(
+                    u.attack_stat.upper())
+            paragraph(desc, cx - bw / 2 + 12, cy - bh * 0.08, bw - 24,
                       self.menu_layer, self.small - 2, DIM, gap=1.25)
             self.ability_buttons.append(btn)
 
@@ -409,8 +413,13 @@ class BattleScreen(Screen):
                 nodes.append(label(text, (w / 2, y), g, 20,
                                    GOLD if unlocks else TEXT))
                 y -= 30
+            if s['joined']:
+                nodes.append(label('{} joins your party!'.format(
+                    load('heroes')[s['joined']]['name']),
+                    (w / 2, y - 6), g, 24, ACCENT, bold=True))
+                y -= 40
             if s['recruit']:
-                nodes.append(label('A new hero wants to join you!',
+                nodes.append(label('An old friend wants to rejoin you!',
                                    (w / 2, y - 6), g, 24, ACCENT, bold=True))
                 y -= 40
         else:

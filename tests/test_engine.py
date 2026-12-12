@@ -73,9 +73,20 @@ class DataTests(unittest.TestCase):
 
 class StatTests(unittest.TestCase):
     def test_rarity_scales_core_stats(self):
-        rare = hero_stats('darric', 1)
-        common = hero_stats('tobin', 1)        # Common Gladiator
-        self.assertEqual(common['hp'], round(rare['hp'] * 0.85))
+        knight = load('classes')['knight']['stats']
+        garrick = hero_stats('garrick', 1)     # Common Knight
+        self.assertEqual(garrick['hp'], round(knight['hp'] * 0.85))
+
+    def test_recruit_classes_are_not_starter_classes(self):
+        heroes = load('heroes')
+        starter_classes = {heroes[h]['class'] for h in starters()}
+        for h, d in heroes.items():
+            if not d['starter']:
+                self.assertNotIn(d['class'], starter_classes, h)
+
+    def test_class_names_are_unique(self):
+        names = [c['name'] for c in load('classes').values()]
+        self.assertEqual(len(names), len(set(names)))
 
     def test_level_growth(self):
         self.assertEqual(hero_stats('darric', 10)['hp'], round(170 * 1.81))
@@ -106,8 +117,8 @@ class CombatTests(unittest.TestCase):
         self.assertEqual(b.stars, 3)
 
     def test_fall_counts_and_sets_stars(self):
-        heroes = [make_hero('darric', 10), make_hero('wren', 10),
-                  make_hero('aldo', 10)]
+        heroes = [make_hero('darric', 10), make_hero('sable', 10),
+                  make_hero('nell', 10)]
         b = Battle(heroes, ONE_WAVE, seed=2)
         heroes[1].hp = 0
         heroes[1].fallen = True
@@ -148,7 +159,7 @@ class CombatTests(unittest.TestCase):
     def test_shield_absorbs(self):
         y = make_hero('ysolde', 5)          # Ember Veil at level 5
         b = Battle([y], ONE_WAVE, seed=7)
-        self.assertEqual(y.shield, int(y.max_hp * 0.15))
+        self.assertEqual(y.shield, int(y.max_hp * 0.2))
         b._hurt(b.enemies[0], y, 5, 'phys')
         self.assertEqual(y.hp, y.max_hp)
 
@@ -185,6 +196,34 @@ class CombatTests(unittest.TestCase):
         self.assertTrue(enraged)
 
 
+class AttackTests(unittest.TestCase):
+    def test_every_hero_can_always_attack(self):
+        for hid in load('heroes'):
+            u = make_hero(hid, 1)
+            self.assertEqual(u.abilities[-1], 'attack')
+            self.assertEqual(load('abilities')['attack']['cd'], 0)
+
+    def test_first_abilities_have_cooldowns(self):
+        for hid, d in load('heroes').items():
+            first = d['abilities'][0][0]
+            self.assertGreater(load('abilities')[first]['cd'], 0, hid)
+
+    def test_attack_uses_class_stat(self):
+        self.assertEqual(make_hero('ysolde', 1).attack_stat, 'mag')
+        self.assertEqual(make_hero('darric', 1).attack_stat, 'atk')
+
+    def test_attack_usable_while_ability_on_cooldown(self):
+        b = Battle([make_hero('darric', 1)], ONE_WAVE, seed=11)
+        b.enemies[0].hp = b.enemies[0].max_hp = 10 ** 5
+        while not b.awaiting:
+            b.step()
+        self.assertTrue(b.act('gladius_strike', b.enemies[0]))
+        while not b.awaiting:
+            b.step()
+        self.assertFalse(b.act('gladius_strike', b.enemies[0]))
+        self.assertTrue(b.act('attack', b.enemies[0]))
+
+
 class CampaignTests(unittest.TestCase):
     def test_new_profile_has_one_hero_and_first_stage(self):
         p = Profile('fenn')
@@ -192,18 +231,40 @@ class CampaignTests(unittest.TestCase):
         self.assertTrue(p.unlocked('1-1'))
         self.assertFalse(p.unlocked('1-2'))
 
-    def test_clear_unlocks_and_recruits(self):
-        p = Profile('ysolde')
-        b = finish(p.start_battle('1-1', seed=1))
-        s = p.finish_battle('1-1', b)
-        self.assertTrue(s['first_clear'])
-        self.assertTrue(p.unlocked('1-2'))
-        self.assertEqual(p.pending_recruit, 'common')
-        options = p.recruit_options()
-        self.assertEqual(len(options), 3)
-        self.assertNotIn('striker', {hero_role(h) for h in options})
-        self.assertTrue(p.recruit(options[0]))
-        self.assertEqual(len(p.party), 2)
+    def test_story_recruits_are_fixed_by_starter(self):
+        expected = {'darric': {'striker', 'healer'},
+                    'ysolde': {'tank', 'healer'},
+                    'fenn': {'tank', 'healer'},
+                    'mira': {'tank', 'striker'}}
+        for starter, roles in expected.items():
+            p = Profile(starter)
+            for sid in ('1-1', '1-2'):
+                for hid in p.heroes:
+                    p.heroes[hid]['level'] = 4      # comfortably over-leveled
+                b = finish(p.start_battle(sid, seed=1))
+                s = p.finish_battle(sid, b)
+                self.assertEqual(s['result'], 'victory', (starter, sid))
+                self.assertIsNotNone(s['joined'])
+                self.assertEqual(p.pending_join, s['joined'])
+                p.pending_join = None
+            self.assertEqual(len(p.party), 3)
+            self.assertEqual({hero_role(h) for h in p.party[1:]}, roles)
+            self.assertEqual(p.recruit_options(), [])
+
+    def test_replaying_a_stage_does_not_recruit_again(self):
+        p = Profile('mira')
+        p.finish_battle('1-1', finish(p.start_battle('1-1', seed=2)))
+        s = p.finish_battle('1-1', finish(p.start_battle('1-1', seed=3)))
+        self.assertIsNone(s['joined'])
+        self.assertEqual(len(p.heroes), 2)
+
+    def test_old_save_with_removed_heroes_loads(self):
+        old = {'starter': 'fenn', 'party': ['fenn', 'wren', 'aldo'],
+               'heroes': {'fenn': {'level': 3, 'exp': 0},
+                          'wren': {'level': 3, 'exp': 0}},
+               'stars': {'1-1': 3}, 'pending_recruit': 'common'}
+        p = Profile.from_dict(old)
+        self.assertEqual(p.party, ['fenn'])
         self.assertIsNone(p.pending_recruit)
 
     def test_mega_boss_offers_unpicked_starters(self):
@@ -250,9 +311,10 @@ class BalanceTests(unittest.TestCase):
 
     def test_mega_boss_with_a_healer(self):
         import balance_report as br
-        r = br.stage_stats(stage('1-9'), [['darric', 'lio', 'aldo']], 10, 20,
-                           random.Random(2))
-        self.assertGreaterEqual(r['clear'], 0.75)
+        for s in starters():
+            party = br.parties_for(s, 8)
+            r = br.stage_stats(stage('1-9'), party, 10, 20, random.Random(2))
+            self.assertGreaterEqual(r['clear'], 0.75, s)
 
 
 if __name__ == '__main__':

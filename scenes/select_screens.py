@@ -1,4 +1,4 @@
-"""Choosing heroes: the starter at a new game, and recruits after stages."""
+"""Hero cards for picking a starter, story joins and the mega boss recruit."""
 from engine.data import load
 from engine.units import ROLE_NAMES, hero_role, hero_stats
 
@@ -7,8 +7,9 @@ from .widgets import (ACCENT, DIM, PANEL, TEXT, Button, frame, label,
                       paragraph)
 
 
-def hero_card(parent, hero_id, center, size, level, on_choose, small):
-    """A compact hero card with a Choose button. Returns the Button."""
+def hero_card(parent, hero_id, center, size, level, on_choose, small,
+              button_text='Choose'):
+    """A compact hero card with a button under it. Returns the Button."""
     hero = load('heroes')[hero_id]
     cls = load('classes')[hero['class']]
     rarity = load('rarities')[hero['rarity']]
@@ -46,7 +47,7 @@ def hero_card(parent, hero_id, center, size, level, on_choose, small):
     paragraph(ab['desc'], left, y - small * 1.4, w - 36, parent, small - 1,
               DIM)
 
-    return Button(parent, 'Choose', (cx, cy - h / 2 + 34), (w - 36, 48),
+    return Button(parent, button_text, (cx, cy - h / 2 + 34), (w - 36, 48),
                   lambda: on_choose(hero_id), font_size=small + 4)
 
 
@@ -82,11 +83,34 @@ class RecruitScreen(StarterScreen):
         g = self.game
         w, h = g.size
         small = max(12, int(h * 0.016))
-        kind = g.profile.pending_recruit
-        title = 'A new hero wants to join!' if kind == 'common' else \
-            'An old friend returns'
-        sub = 'Choose one. They join at your strongest hero\'s level.'
+        title = 'An old friend returns'
+        sub = 'Choose one of the heroes you did not start with.'
         label(title, (w / 2, h - 44), g, small + 16, TEXT, bold=True)
         label(sub, (w / 2, h - 80), g, small + 2, DIM)
         level = max(v['level'] for v in g.profile.heroes.values())
         self._cards(g.profile.recruit_options(), level, g.recruit, small)
+
+
+class JoinScreen(Screen):
+    """Announces a story recruit who has just joined the party."""
+
+    def build(self):
+        g = self.game
+        w, h = g.size
+        small = max(12, int(h * 0.016))
+        hid = g.profile.pending_join
+        name = load('heroes')[hid]['name']
+        label('{} joins your party!'.format(name), (w / 2, h - 44), g,
+              small + 16, TEXT, bold=True)
+        label('They join at your strongest hero\'s level.', (w / 2, h - 80),
+              g, small + 2, DIM)
+        level = g.profile.heroes[hid]['level']
+        cw, ch = min(340, w * 0.32), min(h - 140, 660)
+        self.buttons.append(hero_card(g, hid, (w / 2, (h - 110) / 2 + 10),
+                                      (cw, ch), level, self.done, small,
+                                      button_text='Continue'))
+
+    def done(self, hero_id):
+        self.game.profile.pending_join = None
+        self.game.save()
+        self.game.show_home()

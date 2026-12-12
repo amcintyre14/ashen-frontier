@@ -8,8 +8,7 @@ import os
 
 from .combat import Battle
 from .data import load
-from .units import LEVEL_CAP, hero_role, make_hero, unlocked_abilities, \
-    unlocked_traits
+from .units import LEVEL_CAP, make_hero, unlocked_abilities, unlocked_traits
 
 PARTY_SIZE = 4
 EXP_BASE = 40             # EXP to next level = EXP_BASE * level ** EXP_POWER
@@ -33,6 +32,10 @@ def world_of(stage_id):
                 if any(s['id'] == stage_id for s in w['stages']))
 
 
+def story_recruits(starter):
+    return load('campaign')['story_recruits'].get(starter, [])
+
+
 def starters():
     return [hid for hid, h in load('heroes').items() if h['starter']]
 
@@ -43,7 +46,8 @@ class Profile:
         self.party = [starter]
         self.stars = {}             # stage id -> best stars
         self.starter = starter
-        self.pending_recruit = None  # 'common' or 'starter' after a first clear
+        self.pending_recruit = None  # 'starter' after clearing the mega boss
+        self.pending_join = None     # hero id to announce after a story join
 
     # ------------------------------------------------------------ stages
     def unlocked(self, stage_id):
@@ -76,16 +80,23 @@ class Profile:
         st = stage(stage_id)
         summary = {'result': battle.result, 'stars': battle.stars,
                    'fallen': battle.fallen, 'exp': 0, 'levels': [],
-                   'first_clear': False, 'new_best': False, 'recruit': None}
+                   'first_clear': False, 'new_best': False, 'recruit': None,
+                   'joined': None}
         if battle.result != 'victory':
             return summary
         best = self.stars.get(stage_id, 0)
         summary['first_clear'] = best == 0
         summary['new_best'] = battle.stars > best
         self.stars[stage_id] = max(best, battle.stars)
-        if summary['first_clear'] and st.get('recruit'):
-            self.pending_recruit = st['recruit']
-            summary['recruit'] = st['recruit']
+        if summary['first_clear'] and st.get('recruit') == 'story':
+            hid = self.next_story_recruit()
+            if hid:
+                self.add_hero(hid)
+                self.pending_join = hid
+                summary['joined'] = hid
+        elif summary['first_clear'] and st.get('recruit') == 'starter':
+            self.pending_recruit = 'starter'
+            summary['recruit'] = 'starter'
         summary['exp'] = st['exp']
         for hid in self.party:
             for lv in self.add_exp(hid, st['exp']):
@@ -119,25 +130,28 @@ class Profile:
                 names.append(load('traits')[t]['name'])
         return names
 
+    def next_story_recruit(self):
+        """The next fixed recruit for this starter that hasn't joined yet."""
+        for hid in story_recruits(self.starter):
+            if hid not in self.heroes:
+                return hid
+        return None
+
+    def add_hero(self, hero_id):
+        level = max(h['level'] for h in self.heroes.values())
+        self.heroes[hero_id] = {'level': level, 'exp': 0}
+        if len(self.party) < PARTY_SIZE:
+            self.party.append(hero_id)
+
     def recruit_options(self):
-        heroes = load('heroes')
         if self.pending_recruit == 'starter':
             return [h for h in starters() if h not in self.heroes]
-        if self.pending_recruit == 'common':
-            roles = {hero_role(h) for h in self.heroes}
-            commons = [h for h, d in heroes.items()
-                       if not d['starter'] and h not in self.heroes]
-            missing = [h for h in commons if hero_role(h) not in roles]
-            return missing or commons
         return []
 
     def recruit(self, hero_id):
         if hero_id not in self.recruit_options():
             return False
-        level = max(h['level'] for h in self.heroes.values())
-        self.heroes[hero_id] = {'level': level, 'exp': 0}
-        if len(self.party) < PARTY_SIZE:
-            self.party.append(hero_id)
+        self.add_hero(hero_id)
         self.pending_recruit = None
         return True
 
@@ -150,15 +164,23 @@ class Profile:
     def to_dict(self):
         return {'heroes': self.heroes, 'party': self.party,
                 'stars': self.stars, 'starter': self.starter,
-                'pending_recruit': self.pending_recruit}
+                'pending_recruit': self.pending_recruit,
+                'pending_join': self.pending_join}
 
     @classmethod
     def from_dict(cls, d):
+        known = load('heroes')
         p = cls(d['starter'])
-        p.heroes = d['heroes']
-        p.party = d['party']
+        # Drop heroes that no longer exist (older saves).
+        p.heroes = {h: v for h, v in d['heroes'].items() if h in known}
+        p.party = [h for h in d['party'] if h in p.heroes] or [p.starter]
         p.stars = d.get('stars', {})
         p.pending_recruit = d.get('pending_recruit')
+        if p.pending_recruit not in (None, 'starter'):
+            p.pending_recruit = None
+        p.pending_join = d.get('pending_join')
+        if p.pending_join not in p.heroes:
+            p.pending_join = None
         return p
 
 

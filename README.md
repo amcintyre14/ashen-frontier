@@ -23,13 +23,22 @@ in Pythonista. Delete that file to start a new game.
   Fenn (Bard, Support) or Mira (Cleric, Healer). All Rare.
 - **World 1, Mossgate Wilds:** 9 stages of 3 waves each. Bosses on 1-3 and
   1-6, a mega boss on 1-9. Recommended levels 1 to 10.
-- **Recruits:** after 1-1 and 1-2, choose a Common hero for a role you lack.
-  After 1-9, choose one of the starters you didn't pick.
+- **Story recruits:** two Common heroes join automatically, one after 1-1 and
+  one after 1-2. Who joins depends on your starter (see below). After 1-9,
+  choose one of the starters you didn't pick.
 - **Stars:** 3 if no one falls, 2 if one falls, 1 if two or more fall.
 - **Levels 1 to 10:** ability 1 at level 1, trait 1 at level 5, ability 2 at
   level 10. Tap any hero on the world screen for their full character card.
-- **Battle:** tap an ability, then a target. **Auto** plays for you; **Speed
-  2x** speeds it up; **Retreat** leaves without rewards.
+- **Battle:** tap an ability, then a target. Every hero also has a normal
+  **Attack** for turns when their abilities are on cooldown. **Auto** plays for
+  you; **Speed 2x** speeds it up; **Retreat** leaves without rewards.
+
+| Your starter | Joins after 1-1 | Joins after 1-2 |
+| --- | --- | --- |
+| Darric (Gladiator, Tank) | Sable Korr (Mercenary, Striker) | Nell Hartley (Field Medic, Healer) |
+| Ysolde (Fire Mage, Striker) | Garrick Dunmore (Knight, Tank) | Nell Hartley (Field Medic, Healer) |
+| Fenn (Bard, Support) | Garrick Dunmore (Knight, Tank) | Nell Hartley (Field Medic, Healer) |
+| Mira (Cleric, Healer) | Garrick Dunmore (Knight, Tank) | Sable Korr (Mercenary, Striker) |
 
 Not yet: gear (next), abilities 3-6 and traits 2-5 (they unlock past level 10),
 World 2.
