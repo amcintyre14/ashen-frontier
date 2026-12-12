@@ -52,7 +52,7 @@ Heroes with art show animated sprites; the rest use an emoji until their art
 arrives. No hero has animations right now: they are being redone from a
 consistent template.
 
-- **Requesting sheets:** use `docs/sprite_prompt_template.md` (one template
+- **Requesting sheets:** use `docs/master_prompts.md` (one template
   for every animation: 30 frames, 6x5 grid, transparent, same scale).
 - **Adding a sheet:** put it in `art/`, write a spec in `tools/sprite_specs/`
   (see `EXAMPLE.json`), and run
