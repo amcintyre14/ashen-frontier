@@ -233,6 +233,37 @@ class RegenTests(unittest.TestCase):
         self.assertFalse(garrick.has('regen'))
 
 
+class SpriteDataTests(unittest.TestCase):
+    """Every animation named in data/heroes.json must exist in the art."""
+
+    def test_sprite_roles_point_at_real_frames(self):
+        import json
+        for hid, hero in load('heroes').items():
+            info = hero.get('sprites')
+            if not info:
+                continue
+            folder = os.path.join(ROOT, 'assets', 'heroes', info['set'])
+            with open(os.path.join(folder, 'sprites.json')) as f:
+                counts = {k: v['frames'] for k, v in
+                          json.load(f)['anims'].items()}
+            clips = []
+            for key, spec in info.items():
+                if key in ('set', 'abilities'):
+                    continue
+                clips += spec if isinstance(spec, list) else [spec]
+            for spec in info.get('abilities', {}).values():
+                clips += spec if isinstance(spec, list) else [spec]
+            for clip in clips:
+                anim = clip['anim'] if isinstance(clip, dict) else clip
+                self.assertIn(anim, counts, (hid, anim))
+                for i in range(counts[anim]):
+                    self.assertTrue(os.path.exists(os.path.join(
+                        folder, '{}_{:02d}.png'.format(anim, i))), (hid, anim, i))
+            for ab in info.get('abilities', {}):
+                self.assertTrue(ab == 'attack' or ab in dict(hero['abilities']),
+                                (hid, ab))
+
+
 class AttackTests(unittest.TestCase):
     def test_every_hero_can_always_attack(self):
         for hid in load('heroes'):

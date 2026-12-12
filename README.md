@@ -46,6 +46,24 @@ you back to it. Progress saves after every battle to
 Not yet: gear (next), abilities 3-6 and traits 2-5 (they unlock past level 10),
 World 2.
 
+## Hero art
+
+Heroes with art show an animated sprite; the rest still use an emoji until
+their sheet arrives. Darric's animations: idle, battle stance on his turn,
+attack, Gladius Strike, Parry Stance, parry and counter, getting hit,
+falling, running in at each new wave, and a victory pose (plus Whirling Blade
+and Rally the Crowd, ready for when he reaches level 20 and 30).
+
+To add a hero's sprite sheet (transparent background, one animation per row):
+
+1. Put the sheet in `art/` and write a row list in `tools/sprite_specs/`
+   (see `darric.json`).
+2. Run `python tools/slice_sprites.py art/SHEET.png HERO tools/sprite_specs/HERO.json`
+   on a computer with Pillow, numpy and scipy. It writes aligned frames to
+   `assets/heroes/HERO/`.
+3. Add a `sprites` entry for the hero in `data/heroes.json` mapping roles
+   and abilities to animations (copy Darric's).
+
 ## Balance
 
 ```

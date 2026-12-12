@@ -1,0 +1,193 @@
+"""Hero sprite animations.
+
+A hero with a "sprites" entry in data/heroes.json uses the frames in
+assets/heroes/<set>/ (made by tools/slice_sprites.py). Heroes without one
+keep their emoji icon, so new art can be added one hero at a time.
+"""
+import json
+import os
+
+from scene import LabelNode, SpriteNode, Texture
+
+from engine.data import load
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DEFAULT_FPS = 15
+FPS = {'idle': 8, 'ready': 10}     # calmer loops
+
+_sets = {}
+
+
+class SpriteSet:
+    """Textures for one hero, loaded on first use."""
+
+    def __init__(self, set_name):
+        self.dir = os.path.join(ROOT, 'assets', 'heroes', set_name)
+        with open(os.path.join(self.dir, 'sprites.json')) as f:
+            meta = json.load(f)
+        self.frame_size = meta['frame_size']
+        self.counts = {k: v['frames'] for k, v in meta['anims'].items()}
+        self._textures = {}
+
+    def preload(self):
+        for anim in self.counts:
+            self.frames(anim)
+
+    def frames(self, anim):
+        if anim not in self._textures:
+            self._textures[anim] = [
+                Texture(os.path.join(self.dir, '{}_{:02d}.png'.format(anim, i)))
+                for i in range(self.counts.get(anim, 0))]
+        return self._textures[anim]
+
+
+def sprite_info(hero_id):
+    """The hero's 'sprites' entry, or None if they use an emoji icon."""
+    hero = load('heroes').get(hero_id)
+    return hero.get('sprites') if hero else None
+
+
+def sprite_set(hero_id):
+    info = sprite_info(hero_id)
+    if not info:
+        return None
+    name = info['set']
+    if name not in _sets:
+        try:
+            _sets[name] = SpriteSet(name)
+        except (OSError, ValueError):
+            _sets[name] = None      # art missing: fall back to the emoji
+    return _sets[name]
+
+
+class Animator:
+    """Plays a hero's animations on a SpriteNode.
+
+    play() runs a list of clips once (or loops the last one) and then
+    returns to the hero's idle loop, unless told to hold the last frame.
+    """
+
+    def __init__(self, hero_id, node):
+        self.info = sprite_info(hero_id)
+        self.sset = sprite_set(hero_id)
+        self.node = node
+        self.speed = 1.0
+        self.queue = []
+        self.frames = []
+        self.index = 0
+        self.t = 0.0
+        self.fps = DEFAULT_FPS
+        self.loop = False
+        self.hold = False
+        self.base = self.info.get('idle', 'idle')
+        self.idle()
+
+    # ---- clips
+    def clip(self, role):
+        """Resolve a role ('attack', 'hurt', an ability id...) to clips."""
+        spec = self.info.get('abilities', {}).get(role) or self.info.get(role)
+        if spec is None:
+            return []
+        return spec if isinstance(spec, list) else [spec]
+
+    def _frames_for(self, clip):
+        if isinstance(clip, dict):        # {"anim": "fall", "from": 0, "to": 3}
+            frames = self.sset.frames(clip['anim'])
+            return frames[clip.get('from', 0):clip.get('to', len(frames))], \
+                clip['anim']
+        return self.sset.frames(clip), clip
+
+    # ---- control
+    def idle(self):
+        self.set_base(self.info.get('idle', 'idle'))
+
+    def set_base(self, anim):
+        """The looping animation to return to (idle, or ready on his turn)."""
+        self.base = anim
+        if not self.queue and not self.hold and (self.loop or not self.frames):
+            self._start(anim, loop=True)
+
+    def play(self, role, hold=False):
+        clips = self.clip(role)
+        if not clips:
+            return 0.0
+        self.queue = list(clips)
+        self.hold = hold
+        duration = 0.0
+        for c in clips:
+            frames, name = self._frames_for(c)
+            duration += len(frames) / float(FPS.get(name, DEFAULT_FPS))
+        self._next()
+        return duration / self.speed
+
+    def pose_end(self, role):
+        """Show the last frame of a role at once (a fallen hero after a
+        screen rebuild)."""
+        clips = self.clip(role)
+        if not clips:
+            return
+        frames, name = self._frames_for(clips[-1])
+        if frames:
+            self.queue, self.hold, self.loop = [], True, False
+            self.frames, self.index = frames, len(frames) - 1
+            self.node.texture = frames[-1]
+
+    @property
+    def busy(self):
+        """True while a one-off animation (not a loop) is playing."""
+        return bool(self.queue) or (not self.loop and not self.hold)
+
+    def _start(self, clip, loop):
+        frames, name = self._frames_for(clip)
+        if not frames:
+            return
+        self.frames = frames
+        self.fps = FPS.get(name, DEFAULT_FPS)
+        self.index = 0
+        self.t = 0.0
+        self.loop = loop
+        self.node.texture = frames[0]
+
+    def _next(self):
+        if self.queue:
+            self._start(self.queue.pop(0), loop=False)
+        elif self.hold:
+            self.loop = False             # stay on the last frame
+        else:
+            self._start(self.base, loop=True)
+
+    def update(self, dt):
+        if not self.frames:
+            return
+        self.t += dt * self.speed
+        step = 1.0 / self.fps
+        while self.t >= step:
+            self.t -= step
+            if self.index + 1 < len(self.frames):
+                self.index += 1
+            elif self.loop:
+                self.index = 0
+            else:
+                if self.queue or not self.hold:
+                    self._next()
+                return
+            self.node.texture = self.frames[self.index]
+
+
+def hero_figure(parent, hero_id, feet, height):
+    """A hero's sprite standing on `feet` (x, y), or their emoji if they have
+    no art. Returns (node, animator-or-None)."""
+    sset = sprite_set(hero_id)
+    if sset is None:
+        hero = load('heroes')[hero_id]
+        node = LabelNode(hero['icon'], font=('Helvetica', height * 0.6),
+                         position=(feet[0], feet[1] + height * 0.42),
+                         parent=parent)
+        return node, None
+    fw, fh = sset.frame_size
+    scale = height / float(fh)
+    node = SpriteNode(sset.frames(sprite_info(hero_id).get('idle', 'idle'))[0],
+                      position=feet, parent=parent)
+    node.anchor_point = (0.5, 0.0)
+    node.size = (fw * scale, fh * scale)
+    return node, Animator(hero_id, node)

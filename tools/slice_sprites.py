@@ -1,0 +1,150 @@
+"""Slice a hero sprite sheet into animation frames for the game.
+
+The sheet must have a transparent background, one animation per row.
+Frames are aligned on a shared canvas (feet on the bottom edge, body
+centred) so animations don't jitter, and written as
+assets/heroes/<hero>/<anim>_<nn>.png plus sprites.json.
+
+Usage (from the repo root, on a computer with Pillow, numpy and scipy):
+
+    python tools/slice_sprites.py SHEET.png HERO SPEC.json
+
+SPEC.json lists each row in order: [{"name": "idle", "frames": 11}, ...].
+A row may set "skip": true. See tools/sprite_specs/ for examples.
+"""
+import json
+import os
+import sys
+
+import numpy as np
+from PIL import Image
+
+ALPHA_MIN = 40      # pixels more transparent than this count as background
+SPECK_SHARE = 0.01  # detached bits smaller than this share of a frame are dropped
+TOP_BAND = 0.2      # ...and so are pieces up to TOP_SHARE that sit entirely
+TOP_SHARE = 0.08    # in the top TOP_BAND of the frame (feet from the row above)
+
+
+def row_bounds(alpha, n_rows):
+    """Split the sheet into n_rows bands at the quietest horizontal lines."""
+    prof = alpha.sum(1).astype(float)
+    sm = np.convolve(prof, np.ones(5) / 5, 'same')
+    h = len(prof)
+    nz = np.nonzero(prof > 0)[0]
+    top, bottom = nz[0], nz[-1] + 1
+    pitch = (bottom - top) / n_rows
+    cuts = [top]
+    # Rows need not be the same height: search for each boundary in a
+    # window after the previous one.
+    for k in range(1, n_rows):
+        lo = int(cuts[-1] + pitch * 0.72)
+        hi = int(min(bottom - pitch * 0.5, cuts[-1] + pitch * 1.2))
+        cuts.append(lo + int(np.argmin(sm[lo:max(hi, lo + 1)])))
+    cuts.append(min(h, bottom))
+    return cuts
+
+
+def frame_boxes(alpha, y0, y1, n):
+    """Split one row into n frames at the quietest vertical lines."""
+    prof = alpha[y0:y1].sum(0).astype(float)
+    sm = np.convolve(prof, np.ones(5) / 5, 'same')
+    nz = np.nonzero(prof > 0)[0]
+    x0, x1 = nz[0], nz[-1] + 1
+    pitch = (x1 - x0) / n
+    cuts = [x0]
+    for k in range(1, n):
+        guess = int(x0 + k * pitch)
+        lo, hi = int(guess - pitch * 0.35), int(guess + pitch * 0.35)
+        cuts.append(lo + int(np.argmin(sm[lo:hi])))
+    cuts.append(x1)
+    boxes = []
+    for k in range(n):
+        sub = alpha[y0:y1, cuts[k]:cuts[k + 1]]
+        ys = np.nonzero(sub.any(1))[0]
+        xs = np.nonzero(sub.any(0))[0]
+        boxes.append((cuts[k] + xs[0], y0 + ys[0],
+                      cuts[k] + xs[-1] + 1, y0 + ys[-1] + 1))
+    return boxes
+
+
+def drop_specks(crop):
+    """Remove small detached fragments (bits of the neighbouring row)."""
+    from scipy import ndimage
+    a = np.array(crop)
+    mask = a[..., 3] > ALPHA_MIN
+    labels, n = ndimage.label(mask, structure=np.ones((3, 3)))
+    if n <= 1:
+        return crop
+    sizes = ndimage.sum(mask, labels, range(1, n + 1))
+    total = mask.sum()
+    h = mask.shape[0]
+    keep = np.zeros(n + 1, bool)
+    for i, sl in enumerate(ndimage.find_objects(labels), start=1):
+        share = sizes[i - 1] / total
+        # Bits of the row above sit along the top edge.
+        on_top = sl[0].stop <= h * TOP_BAND
+        keep[i] = share >= SPECK_SHARE and not (on_top and share < TOP_SHARE)
+    # Faint glow pixels below ALPHA_MIN stay only near kept parts.
+    near = ndimage.binary_dilation(keep[labels], iterations=6)
+    a[..., 3] = np.where(near, a[..., 3], 0)
+    return Image.fromarray(a)
+
+
+def body_centre(alpha_crop):
+    """Horizontal centre of mass: stable even when a sword sticks out."""
+    cols = alpha_crop.sum(0).astype(float)
+    return float((cols * np.arange(len(cols))).sum() / max(1.0, cols.sum()))
+
+
+def main(sheet_path, hero, spec_path, out_root='assets/heroes'):
+    spec = json.load(open(spec_path))
+    im = Image.open(sheet_path).convert('RGBA')
+    a = np.asarray(im)
+    alpha = a[..., 3] > ALPHA_MIN
+    bounds = row_bounds(alpha, len(spec))
+
+    frames = {}          # anim -> list of (crop image, centre x)
+    for r, row in enumerate(spec):
+        boxes = frame_boxes(alpha, bounds[r], bounds[r + 1], row['frames'])
+        if row.get('skip'):
+            continue
+        for (x0, y0, x1, y1) in boxes:
+            crop = drop_specks(im.crop((x0, y0, x1, y1)))
+            ca = np.asarray(crop)[..., 3] > ALPHA_MIN
+            ys = np.nonzero(ca.any(1))[0]
+            xs = np.nonzero(ca.any(0))[0]
+            crop = crop.crop((xs[0], ys[0], xs[-1] + 1, ys[-1] + 1))
+            frames.setdefault(row['name'], []).append(
+                (crop, body_centre(np.asarray(crop)[..., 3] > ALPHA_MIN)))
+
+    # One canvas size for every frame: tallest frame, widest half-width.
+    half = max(max(c, f.width - c) for fs in frames.values() for f, c in fs)
+    w = int(np.ceil(half * 2)) + 4
+    h = max(f.height for fs in frames.values() for f, c in fs) + 2
+
+    out_dir = os.path.join(out_root, hero)
+    os.makedirs(out_dir, exist_ok=True)
+    for old in os.listdir(out_dir):
+        if old.endswith('.png'):
+            os.remove(os.path.join(out_dir, old))
+    manifest = {'frame_size': [w, h], 'anims': {}}
+    for r, row in enumerate(spec):
+        name = row['name']
+        if row.get('skip') or name not in frames or name in manifest['anims']:
+            continue
+        for i, (f, c) in enumerate(frames[name]):
+            canvas = Image.new('RGBA', (w, h), (0, 0, 0, 0))
+            canvas.paste(f, (int(round(w / 2 - c)), h - f.height), f)
+            canvas.save(os.path.join(out_dir, '{}_{:02d}.png'.format(name, i)))
+        manifest['anims'][name] = {'frames': len(frames[name])}
+    with open(os.path.join(out_dir, 'sprites.json'), 'w') as fh:
+        json.dump(manifest, fh, indent=2)
+    print('{}: {} animations, {} frames, canvas {}x{}'.format(
+        hero, len(manifest['anims']),
+        sum(v['frames'] for v in manifest['anims'].values()), w, h))
+
+
+if __name__ == '__main__':
+    if len(sys.argv) < 4:
+        sys.exit(__doc__)
+    main(sys.argv[1], sys.argv[2], sys.argv[3])

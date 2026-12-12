@@ -14,6 +14,7 @@ from engine.data import load
 from engine.units import short_name
 
 from .game import Screen
+from .sprites import hero_figure
 from .widgets import (ACCENT, BAD, BTN, DIM, GOLD, GOOD, PANEL, PANEL_HI,
                       SHIELD, TEXT, Bar, Button, hp_color, label, paragraph,
                       rect,
@@ -85,6 +86,8 @@ class BattleScreen(Screen):
         self.make_top_buttons()
 
         self.unit_layer = Node(parent=g)
+        self.animators = {}
+        self.unit_nodes = {}
         self.build_units()
 
         self.log_labels = []
@@ -127,16 +130,23 @@ class BattleScreen(Screen):
                   (w - 24, h - 72), self.top_layer, self.small - 1, DIM,
                   anchor=(1, 0.5))
 
-    def build_units(self):
+    def build_units(self, enemies_only=False):
+        """Lay out unit blocks. enemies_only keeps the heroes (and their
+        running animations) as they are, e.g. when a boss summons."""
         g = self.game
         w, h = g.size
-        for n in list(self.unit_layer.children):
-            n.remove_from_parent()
-        self.unit_nodes = {}
+        for uid, n in list(self.unit_nodes.items()):
+            if enemies_only and n['unit'].is_hero:
+                continue
+            n['block'].remove_from_parent()
+            del self.unit_nodes[uid]
+            self.animators.pop(uid, None)
         field_top, field_bot = h - 76, self.panel_h + 10
         enemies = boss_in_middle(self.battle.enemies)
-        for side, units, cx in ((0, self.battle.heroes, w * 0.25),
-                                (1, enemies, w * 0.72)):
+        sides = [(1, enemies, w * 0.72)]
+        if not enemies_only:
+            sides.insert(0, (0, self.battle.heroes, w * 0.25))
+        for side, units, cx in sides:
             slots = max(4, len(units))
             row_h = (field_top - field_bot) / slots
             # Centre the group vertically so a middle unit is truly central.
@@ -148,13 +158,29 @@ class BattleScreen(Screen):
                                                           min(row_h - 8, 110))
 
     def _unit_block(self, u, cx, cy, bh):
-        layer = self.unit_layer
+        layer = Node(parent=self.unit_layer)
         bw = 330
-        nodes = {'unit': u, 'center': (cx, cy), 'size': (bw, bh)}
+        nodes = {'unit': u, 'center': (cx, cy), 'size': (bw, bh),
+                 'block': layer}
         nodes['bg'] = rect((cx, cy), (bw, bh), PANEL, layer)
         nodes['bg'].alpha = 0.0
         icon_size = 52 if u.boss else 40
-        nodes['icon'] = label(u.icon, (cx - bw / 2 + 36, cy), layer, icon_size)
+        anim = None
+        if u.is_hero:
+            node, anim = hero_figure(layer, u.source_id,
+                                     (cx - bw / 2 + 18, cy - bh / 2 + 2),
+                                     min(bh + 24, 124))
+            if anim is None:          # no art yet: keep the emoji
+                node.remove_from_parent()
+        if anim:
+            anim.sset.preload()       # no hitch the first time a move plays
+            nodes['icon'] = node
+            self.animators[u.uid] = anim
+            if not u.alive:
+                anim.pose_end('fall')
+        else:
+            nodes['icon'] = label(u.icon, (cx - bw / 2 + 36, cy), layer,
+                                  icon_size)
         x = cx - bw / 2 + 72
         name = '{}  Lv {}'.format(u.name, u.level)
         nodes['name'] = label(name, (x, cy + 18), layer, self.small + 2,
@@ -181,6 +207,10 @@ class BattleScreen(Screen):
             return
 
         delay = STEP_DELAY * (FAST_FACTOR if self.fast_on else 1.0)
+        self.step_delay = delay
+        for uid, anim in self.animators.items():
+            anim.speed = 1.0 / FAST_FACTOR if self.fast_on else 1.0
+            anim.update(dt)
         if b.awaiting:
             if self.auto_on:
                 self.timer += dt
@@ -209,13 +239,16 @@ class BattleScreen(Screen):
                    for e in self.battle.events)
 
     def flush_events(self):
-        rebuild = False
         for ev in self.battle.drain_events():
             t = ev['type']
             if t in ('wave', 'summon'):
-                rebuild = True
-            elif t == 'damage':
+                # Redraw the enemy side now so later events find new units.
+                self.build_units(enemies_only=True)
+            if t == 'damage':
                 self.show_hit(ev)
+                anim = self.animators.get(ev['target'].uid)
+                if anim and ev['target'].alive and not anim.busy:
+                    anim.play('hurt')
             elif t == 'heal':
                 self.float_on(ev['target'], '+{}'.format(ev['amount']),
                               FLOAT_COLORS['heal'], 26)
@@ -223,6 +256,9 @@ class BattleScreen(Screen):
                 self.float_on(ev['target'], 'Miss', DIM, 24)
             elif t == 'parry':
                 self.float_on(ev['unit'], 'Parry!', GOLD, 26)
+                anim = self.animators.get(ev['unit'].uid)
+                if anim:
+                    anim.play('parry')
             elif t == 'action':
                 self.finish_combo()
                 self.attacker = ev['unit']
@@ -230,19 +266,36 @@ class BattleScreen(Screen):
                 self.lunges = 0
                 self.float_on(ev['unit'], ev['ability'], TEXT, 20, dy=46,
                               duration=1.0)
+                anim = self.animators.get(ev['unit'].uid)
+                if anim:
+                    length = anim.play(ev.get('ability_id') or 'attack') \
+                        or anim.play('attack')
+                    # Let the animation finish before the next turn starts.
+                    self.timer = min(self.timer, getattr(
+                        self, 'step_delay', STEP_DELAY) - length)
             elif t == 'enrage':
                 self.float_on(ev['unit'], 'Enraged!', BAD, 30, dy=46)
             elif t == 'fall':
                 n = self.unit_nodes.get(ev['unit'].uid)
-                if n:
+                anim = self.animators.get(ev['unit'].uid)
+                if anim:
+                    anim.play('fall', hold=True)
+                elif n:
                     n['icon'].run_action(Action.fade_to(0.25, 0.5))
+            elif t == 'end' and ev['result'] == 'victory':
+                for h in self.battle.living(self.battle.heroes):
+                    anim = self.animators.get(h.uid)
+                    if anim:
+                        anim.play('victory', hold=True)
             elif t == 'wave' and ev['index'] > 0:
+                for h in self.battle.living(self.battle.heroes):
+                    anim = self.animators.get(h.uid)
+                    if anim:
+                        anim.play('enter')
                 w, h = self.game.size
                 self.float_text('Wave {}'.format(ev['index'] + 1),
                                 (w / 2, h * 0.62), GOLD, 46, 1.4)
         self.finish_combo()
-        if rebuild:
-            self.build_units()
 
     # ------------------------------------------------------------ hits
     def show_hit(self, ev):
@@ -310,6 +363,10 @@ class BattleScreen(Screen):
             if u.enraged:
                 words.append('ENRAGED')
             n['status'].text = '  '.join(words)
+            anim = self.animators.get(u.uid)
+            if anim and u.alive:
+                want = 'ready' if (b.awaiting and u is b.actor) else 'idle'
+                anim.set_base(anim.info.get(want, 'idle'))
             if u in targets:
                 n['bg'].color, n['bg'].alpha = ROW_TARGET, 1.0
             elif b.awaiting and u is b.actor:

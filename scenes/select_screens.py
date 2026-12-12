@@ -8,7 +8,7 @@ from .widgets import (ACCENT, DIM, PANEL, TEXT, Button, frame, label,
 
 
 def hero_card(parent, hero_id, center, size, level, on_choose, small,
-              button_text='Choose'):
+              button_text='Choose', screen=None):
     """A compact hero card with a button under it. Returns the Button."""
     hero = load('heroes')[hero_id]
     cls = load('classes')[hero['class']]
@@ -18,7 +18,10 @@ def hero_card(parent, hero_id, center, size, level, on_choose, small,
     frame(center, size, rarity['color'], PANEL, parent, width=4)
     top = cy + h / 2
     left = cx - w / 2 + 18
-    label(hero['icon'], (cx, top - 58), parent, 64)
+    if screen is not None:
+        screen.figure(parent, hero_id, (cx, top - 104), 94)
+    else:
+        label(hero['icon'], (cx, top - 58), parent, 64)
     label(hero['name'], (cx, top - 116), parent, small + 6, TEXT, bold=True)
     label(hero['epithet'], (cx, top - 140), parent, small, DIM)
     label('{}  ·  {}'.format(cls['name'], ROLE_NAMES[cls['role']]),
@@ -75,7 +78,7 @@ class StarterScreen(Screen):
         for i, hid in enumerate(ids):
             self.buttons.append(hero_card(
                 g, hid, (x0 + i * (cw + gap), (h - 110) / 2 + 10), (cw, ch),
-                level, on_choose, small))
+                level, on_choose, small, screen=self))
 
 
 class RecruitScreen(StarterScreen):
@@ -108,7 +111,7 @@ class JoinScreen(Screen):
         cw, ch = min(340, w * 0.32), min(h - 140, 660)
         self.buttons.append(hero_card(g, hid, (w / 2, (h - 110) / 2 + 10),
                                       (cw, ch), level, self.done, small,
-                                      button_text='Continue'))
+                                      button_text='Continue', screen=self))
 
     def done(self, hero_id):
         self.game.profile.pending_join = None

@@ -41,7 +41,7 @@ class HeroCardScreen(Screen):
         # ---- left column: identity
         lx, lw = 40, w * 0.30
         mid = lx + lw / 2
-        label(hero['icon'], (mid, h - 130), g, 90)
+        self.figure(g, hid, (mid, h - 186), 124)
         label(hero['name'], (mid, h - 205), g, small + 10, TEXT, bold=True)
         label(hero['epithet'], (mid, h - 232), g, small + 1, DIM)
         label('{} · {}'.format(cls['name'], ROLE_NAMES[cls['role']]),

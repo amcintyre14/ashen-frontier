@@ -80,7 +80,7 @@ class WorldScreen(Screen):
             frame((cx, cy), (px1 - px0 - 20, row_h - 10),
                   rarities[hd['rarity']]['color'], BTN, g, width=3)
             lx = px0 + 22
-            label(hd['icon'], (lx + 26, cy), g, 40)
+            self.figure(g, hid, (lx + 20, cy - row_h / 2 + 12), 66)
             label(hd['name'], (lx + 60, cy + 20), g, small + 3, TEXT,
                   bold=True, anchor=(0, 0.5))
             cls = load('classes')[hd['class']]

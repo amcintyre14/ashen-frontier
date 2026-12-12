@@ -253,7 +253,8 @@ class Battle:
         unit.cooldowns[ability_id] = ability['cd']
         targets = self._targets(unit, ability, target)
         self.events.append({'type': 'action', 'unit': unit,
-                            'ability': ability['name'], 'targets': targets})
+                            'ability': ability['name'],
+                            'ability_id': ability_id, 'targets': targets})
         has_damage = any(e['type'] == 'damage' for e in ability['effects'])
         landed = [] if has_damage else list(targets)
         dealt = 0

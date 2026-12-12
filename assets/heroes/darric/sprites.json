@@ -1,0 +1,44 @@
+{
+  "frame_size": [
+    151,
+    123
+  ],
+  "anims": {
+    "idle": {
+      "frames": 11
+    },
+    "ready": {
+      "frames": 11
+    },
+    "run": {
+      "frames": 11
+    },
+    "attack": {
+      "frames": 11
+    },
+    "gladius_strike": {
+      "frames": 10
+    },
+    "fall": {
+      "frames": 10
+    },
+    "victory": {
+      "frames": 10
+    },
+    "parry_stance": {
+      "frames": 10
+    },
+    "whirl_start": {
+      "frames": 10
+    },
+    "whirl_spin": {
+      "frames": 10
+    },
+    "rally": {
+      "frames": 10
+    },
+    "parry": {
+      "frames": 10
+    }
+  }
+}

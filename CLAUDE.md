@@ -15,4 +15,7 @@
   and roadmap in DESIGN.md.
 - Names of heroes, places, monsters, abilities and traits must be original,
   not taken from Final Fantasy.
+- Hero art: source sheets in `art/`, sliced frames in `assets/heroes/<set>/`
+  via `tools/slice_sprites.py`, and a `sprites` entry per hero in
+  `data/heroes.json`. Heroes without one fall back to their emoji.
 - Saves live in Pythonista's `~/Documents/ashen_frontier_saves/`, never in the repo.

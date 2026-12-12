@@ -17,12 +17,22 @@ class Screen:
     def __init__(self, game):
         self.game = game
         self.buttons = []
+        self.animators = []     # idle loops on hero portraits
 
     def build(self):
         pass
 
     def update(self, dt):
-        pass
+        for a in self.animators:
+            a.update(dt)
+
+    def figure(self, parent, hero_id, feet, height):
+        """Draw a hero (animated sprite, or emoji if no art yet)."""
+        from .sprites import hero_figure
+        node, anim = hero_figure(parent, hero_id, feet, height)
+        if anim:
+            self.animators.append(anim)
+        return node
 
     def touch(self, p):
         for b in list(self.buttons):
@@ -53,6 +63,7 @@ class GameScene(Scene):
             n.remove_from_parent()
         if self.screen:
             self.screen.buttons = []
+            self.screen.animators = []
             self.screen.build()
 
     def show_title(self):
