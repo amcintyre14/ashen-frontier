@@ -14,7 +14,8 @@ from engine.data import load
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEFAULT_FPS = 15
 FPS = {'idle': 15,                 # 30 frames forward, 30 back: ~4 s
-       'run': 24}                  # 30 frames: one stride cycle in 1.25 s
+       'run': 24,                  # 30 frames: one stride cycle in 1.25 s
+       'attack': 30}               # 30 frames: a one-second sword strike
 RUN_IN_DISTANCE = 220              # points a hero runs in from, each wave
 
 _sets = {}
@@ -45,6 +46,7 @@ class SpriteSet:
         self.modes = {k: v.get('mode') for k, v in meta['anims'].items()}
         self.sizes = {k: v.get('size', self.frame_size)
                       for k, v in meta['anims'].items()}
+        self.hits = {k: v.get('hit') for k, v in meta['anims'].items()}
         self._textures = {}
 
     def preload(self):
@@ -151,6 +153,21 @@ class Animator:
         self.run_left = max(0.0, seconds)
         self.run_speed = speed
         self.run_then = then
+
+    def timing(self, role):
+        """(length, hit time) in seconds at normal speed for a role, or None
+        if the hero has no animation for it. hit = when the blow lands."""
+        clips = self.clip(role)
+        if not clips:
+            return None
+        length, hit = 0.0, None
+        for c in clips:
+            frames, name = self._frames_for(c)
+            fps = float(FPS.get(name, DEFAULT_FPS))
+            if hit is None and self.sset.hits.get(name) is not None:
+                hit = length + self.sset.hits[name] / fps
+            length += len(frames) / fps
+        return length, (hit if hit is not None else length * 0.5)
 
     def play(self, role, hold=False):
         clips = self.clip(role)

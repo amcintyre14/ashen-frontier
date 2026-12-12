@@ -138,62 +138,125 @@ def fit_grid(im, cols, rows):
     return px[1], px[0], py[1], py[0]
 
 
-def grid_frames(im, spec):
-    """Grid sheets. Returns ({anim: [frames]}, {anim: (w, h)}).
+def cell_figure(a, cx, cy, cw, ch):
+    """The figure whose body sits in the cell centred at (cx, cy).
 
-    Frames keep their position inside their (measured) cell, so the
-    artist's sway and bounce stay smooth. Each animation's canvas is centred
-    on the character's average body position, so switching animations
-    doesn't shift him sideways. Feet are pinned to the bottom edge, unless
-    "keep_y" is set (runs and jumps, where feet leave the ground); then only
-    the lowest point of the whole animation touches the bottom edge.
+    Looks in a window twice the cell's width so a sword or slash that
+    reaches past the cell edge is kept whole, and keeps only the pieces
+    whose centre lies inside the cell (the neighbours' bits are dropped).
+    Returns (RGBA crop, left, top) in sheet coordinates, or None.
+    """
+    from scipy import ndimage
+    h, w = a.shape[:2]
+    x0, x1 = int(max(0, cx - cw)), int(min(w, cx + cw))
+    y0, y1 = int(max(0, cy - ch / 2)), int(min(h, cy + ch / 2))
+    win = a[y0:y1, x0:x1].copy()
+    mask = win[..., 3] > ALPHA_MIN
+    labels, n = ndimage.label(mask, structure=np.ones((3, 3)))
+    if n == 0:
+        return None
+    idx = range(1, n + 1)
+    cents = ndimage.center_of_mass(mask, labels, idx)
+    sizes = ndimage.sum(mask, labels, idx)
+    total = float(sum(sizes))
+    keep = np.zeros(n + 1, bool)
+    for i, (yy, xx) in enumerate(cents, start=1):
+        keep[i] = (abs(xx + x0 - cx) <= cw / 2
+                   and sizes[i - 1] >= SPECK_SHARE * total)
+    if not keep.any():
+        return None
+    near = ndimage.binary_dilation(keep[labels], iterations=6)
+    win[..., 3] = np.where(near, win[..., 3], 0)
+    m = win[..., 3] > ALPHA_MIN
+    ys = np.nonzero(m.any(1))[0]
+    xs = np.nonzero(m.any(0))[0]
+    crop = Image.fromarray(win[ys[0]:ys[-1] + 1, xs[0]:xs[-1] + 1])
+    return crop, x0 + xs[0], y0 + ys[0]
+
+
+def feet_x(alpha):
+    """Horizontal centre of the lowest few rows (where the feet are)."""
+    ys = np.nonzero(alpha.any(1))[0]
+    low = alpha[max(0, ys[-1] - 6):ys[-1] + 1]
+    return float(np.nonzero(low.any(0))[0].mean())
+
+
+def grid_frames(im, spec):
+    """Grid sheets. Returns ({anim: [frames]}, {anim: (w, h)}, {anim: hit}).
+
+    Frames keep their position relative to their (measured) cell, so the
+    artist's sway and bounce stay smooth, and each canvas is centred on the
+    body so switching animations doesn't shift the hero sideways.
+    Options: "keep_y" (feet leave the ground: keep the bounce),
+    "pin_feet_x" (planted feet: remove any sideways drift of the feet).
+    An anim with "hit": "auto" records the frame where the weapon first
+    reaches near its furthest point (when damage should appear).
     """
     cols, rows = spec['grid']
     x_mid, cw, y_mid, ch = fit_grid(im, cols, rows)
+    a = np.asarray(im)
     keep_y = spec.get('keep_y', False)
+    pin_x = spec.get('pin_feet_x', False)
     cells = []
     for r in range(rows):
         for c in range(cols):
-            x0 = int(round(x_mid + c * cw - cw / 2))
-            y0 = int(round(y_mid + r * ch - ch / 2))
-            box = (x0, y0, x0 + int(round(cw)), y0 + int(round(ch)))
-            cell = drop_specks(im.crop(box))    # outside the sheet = empty
-            al = np.asarray(cell)[..., 3] > ALPHA_MIN
-            if not al.any():
+            cx, cy = x_mid + c * cw, y_mid + r * ch
+            fig = cell_figure(a, cx, cy, cw, ch)
+            if fig is None:
                 continue
-            ys = np.nonzero(al.any(1))[0]
-            xs = np.nonzero(al.any(0))[0]
+            crop, left, top = fig
+            al = np.asarray(crop)[..., 3] > ALPHA_MIN
             cols_ = al.sum(0).astype(float)
             centre = float((cols_ * np.arange(len(cols_))).sum() / cols_.sum())
-            cells.append((cell, xs[0], xs[-1] + 1, ys[0], ys[-1] + 1, centre))
+            cells.append({'img': crop,
+                          'x': left - (cx - cw / 2),    # left edge in cell
+                          'y': top - (cy - ch / 2),     # top edge in cell
+                          'w': crop.width, 'h': crop.height,
+                          'centre': centre, 'feet': feet_x(al)})
 
-    frames, sizes, i = {}, {}, 0
+    frames, sizes, hits, i = {}, {}, {}, 0
     for anim in spec['anims']:
         group = cells[i:i + anim['frames']]
         i += anim['frames']
-        mid = sum(c[5] for c in group) / len(group)
-        half = max(max(mid - c[1], c[2] - mid) for c in group)
+        if pin_x:            # every frame's feet where the first frame's are
+            ref = group[0]['x'] + group[0]['feet']
+            for g in group:
+                g['x'] = ref - g['feet']
+        # Centre: the first frame's body (pinned) or the average body.
+        if pin_x:
+            mid = group[0]['x'] + group[0]['centre']
+        else:
+            mid = sum(g['x'] + g['centre'] for g in group) / len(group)
+        half = max(max(mid - g['x'], g['x'] + g['w'] - mid) for g in group)
         width = int(np.ceil(half * 2)) + 4
         if keep_y:
-            top = min(c[3] for c in group)
-            bottom = max(c[4] for c in group)
-            height = bottom - top + 2
+            top = min(g['y'] for g in group)
+            height = int(max(g['y'] + g['h'] for g in group) - top) + 2
         else:
-            height = max(c[4] - c[3] for c in group) + 2
+            height = max(g['h'] for g in group) + 2
         out = []
-        for cell, x0, x1, y0, y1, _ in group:
+        for g in group:
             canvas = Image.new('RGBA', (width, height), (0, 0, 0, 0))
-            part = cell.crop((x0, y0, x1, y1))
-            px = int(round(width / 2.0 - (mid - x0)))
-            py = (y0 - top + 1) if keep_y else height - (y1 - y0)
-            canvas.paste(part, (px, py), part)
+            px = int(round(width / 2.0 + g['x'] - mid))
+            py = int(round(g['y'] - top + 1)) if keep_y else height - g['h']
+            canvas.paste(g['img'], (px, py), g['img'])
             out.append(canvas)
         frames[anim['name']] = out
         sizes[anim['name']] = (width, height)
-    return frames, sizes
+        if anim.get('hit') == 'auto':
+            reach = [g['x'] + g['w'] for g in group]
+            far = max(reach)
+            hits[anim['name']] = next(k for k, v in enumerate(reach)
+                                      if v >= group[0]['x'] + group[0]['w']
+                                      + 0.9 * (far - group[0]['x']
+                                               - group[0]['w']))
+        elif isinstance(anim.get('hit'), int):
+            hits[anim['name']] = anim['hit'] - 1          # 1-based in specs
+    return frames, sizes, hits
 
 
-def write_set(hero, frames, sizes, out_root, tag='', modes=None, add=False):
+def write_set(hero, frames, sizes, out_root, tag='', modes=None, add=False,
+              hits=None):
     """Write frames and sprites.json. tag (from the sheet's contents) goes in
     every file name, so a new sheet never reuses an old file name that
     Pythonista may have cached. add=True keeps the hero's other animations.
@@ -228,6 +291,8 @@ def write_set(hero, frames, sizes, out_root, tag='', modes=None, add=False):
         entry = {'frames': len(imgs), 'file': pattern, 'size': [w, h]}
         if modes and modes.get(name):
             entry['mode'] = modes[name]
+        if hits and name in hits:
+            entry['hit'] = int(hits[name])      # 0-based frame index
         manifest['anims'][name] = entry
     # The idle canvas sets the hero's on-screen scale for every animation.
     ref = manifest['anims'].get('idle') or next(iter(manifest['anims'].values()))
@@ -252,10 +317,10 @@ def main(sheet_path, hero, spec_path, out_root='assets/heroes'):
             np.where(al >= high, al, 255)
         im = Image.fromarray(arr.astype(np.uint8))
     if isinstance(spec, dict) and 'grid' in spec:
-        frames, sizes = grid_frames(im, spec)
+        frames, sizes, hits = grid_frames(im, spec)
         modes = {a['name']: a.get('mode') for a in spec['anims']}
         write_set(hero, frames, sizes, out_root, tag, modes,
-                  add=spec.get('add', False))
+                  add=spec.get('add', False), hits=hits)
         return
     a = np.asarray(im)
     alpha = a[..., 3] > ALPHA_MIN

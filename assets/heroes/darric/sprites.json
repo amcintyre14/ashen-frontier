@@ -4,7 +4,7 @@
       "frames": 30,
       "file": "idle_a96838_{:02d}.png",
       "size": [
-        177,
+        178,
         263
       ],
       "mode": "pingpong"
@@ -13,13 +13,22 @@
       "frames": 30,
       "file": "run_fc524a_{:02d}.png",
       "size": [
-        181,
+        182,
         242
       ]
+    },
+    "attack": {
+      "frames": 30,
+      "file": "attack_fd6fab_{:02d}.png",
+      "size": [
+        279,
+        244
+      ],
+      "hit": 14
     }
   },
   "frame_size": [
-    177,
+    178,
     263
   ]
 }

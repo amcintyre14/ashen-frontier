@@ -60,7 +60,11 @@
           "idle": "idle",
           "enter": "run",
           "melee": true,
-          "scale": 0.85
+          "scale": 0.85,
+          "abilities": {
+              "attack": "attack",
+              "gladius_strike": "attack"
+          }
       }
   },
   "ysolde": {

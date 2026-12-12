@@ -341,6 +341,10 @@ class BattleScreen(Screen):
                 self.hold(length)
         elif t == '_return':
             self.run_home(ev['unit'])
+        elif t == '_strike':
+            anim = self.animators.get(ev['unit'].uid)
+            if anim:
+                anim.play(ev['role'])
         elif t == '_exit':
             self.run_off()
         elif t == 'enrage':
@@ -415,13 +419,22 @@ class BattleScreen(Screen):
         go = dist / RUN_SPEED * k
         hits = sum(1 for e in load('abilities')[ev['ability_id']]['effects']
                    if e['type'] == 'damage')
-        strike = (STRIKE_TIME + HIT_GAP * (hits - 1)) * k
         anim.run_for('enter', go, RUN_ANIM_SPEED)
         node.run_action(Action.move_to(dest[0], dest[1], go))
         arrive = self.clock + go
-        leave = arrive + strike
+        timing = anim.timing(ev['ability_id'])
+        if timing:
+            # Swing on arrival; the hits land on the animation's hit frame.
+            length, hit = timing[0] * k, timing[1] * k
+            self.schedule(arrive, {'type': '_strike', 'unit': u,
+                                   'role': ev['ability_id']})
+            land = arrive + hit
+            leave = max(arrive + length, land + HIT_GAP * (hits - 1) * k)
+        else:
+            land = arrive
+            leave = arrive + (STRIKE_TIME + HIT_GAP * (hits - 1)) * k
         self.busy_until = max(self.busy_until, leave + go)
-        return arrive, leave
+        return land, leave
 
     def run_home(self, unit):
         r = self.runner(unit)
@@ -494,7 +507,10 @@ class BattleScreen(Screen):
         self.hits = hits
         delay = index * HIT_GAP
         attacker = getattr(self, 'attacker', None)
-        if ev['source'] is attacker and index >= getattr(self, 'lunges', 0):
+        swings = attacker is not None and attacker.uid in self.animators and \
+            self.animators[attacker.uid].clip('attack')
+        if ev['source'] is attacker and not swings and \
+                index >= getattr(self, 'lunges', 0):
             self.lunge(attacker, delay)
             self.lunges = index + 1
         crit = ev['kind'] == 'crit'

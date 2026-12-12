@@ -56,7 +56,10 @@ their sheet arrives. So far, Darric has:
 - **Run**: 30 frames, a 1.25-second stride. He runs in from the left at the
   start of a stage; for Attack and Gladius Strike he runs to the enemy,
   strikes and runs back; when a wave is cleared he runs off the right edge
-  and the next wave starts with him running in from the left Other animations come one at a time.
+  and the next wave starts with him running in from the left
+- **Attack**: 30 frames, a one-second sword strike. Played when he reaches
+  the enemy for Attack (and for Gladius Strike until it has its own); the
+  damage appears on frame 15, when the sword is fully extended Other animations come one at a time.
 
 To add an animation (transparent background):
 
@@ -64,8 +67,10 @@ To add an animation (transparent background):
    For an even grid read left to right, top to bottom:
    `{"grid": [6, 5], "anims": [{"name": "idle", "frames": 30}]}`
    (see `darric_idle.json` and `darric_run.json`). Add `"add": true` to keep
-   the hero's other animations, and `"keep_y": true` for moves where the
-   feet leave the ground.
+   the hero's other animations, `"keep_y": true` for moves where the feet
+   leave the ground, `"pin_feet_x": true` for moves with planted feet, and
+   `"hit": "auto"` on an attack to find the frame where the blow lands.
+   Every animation is 30 frames in a 6x5 grid.
 2. Run `python tools/slice_sprites.py art/SHEET.png HERO tools/sprite_specs/SPEC.json`
    on a computer with Pillow, numpy and scipy. It writes the frames to
    `assets/heroes/HERO/`, keeping the artist's sway and pinning the feet to

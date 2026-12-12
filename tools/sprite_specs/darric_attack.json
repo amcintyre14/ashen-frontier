@@ -1,0 +1,1 @@
+{"grid": [6, 5], "clear_below": [20, 60], "pin_feet_x": true, "add": true, "anims": [{"name": "attack", "frames": 30, "hit": "auto"}]}
