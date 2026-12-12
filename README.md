@@ -32,8 +32,9 @@ you back to it. Progress saves after every battle to
 - **Levels 1 to 10:** ability 1 at level 1, trait 1 at level 5, ability 2 at
   level 10. Tap any hero on the world screen for their full character card.
 - **Battle:** tap an ability, then a target. Every hero also has a normal
-  **Attack** for turns when their abilities are on cooldown. **Auto** plays for
-  you; **Speed 2x** speeds it up; **Retreat** leaves without rewards.
+  **Attack** for turns when their abilities are on cooldown. **Retreat** leaves
+  without rewards. **Auto** (plays for you) and **Speed 2x** unlock on a stage
+  once you've cleared it with 3 stars.
 
 | Your starter | Joins after 1-1 | Joins after 1-2 |
 | --- | --- | --- |

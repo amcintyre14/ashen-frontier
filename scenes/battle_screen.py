@@ -57,6 +57,16 @@ class BattleScreen(Screen):
         self.timer = 0.0
         self.summary = None
         self.overlay = None
+        # Auto and Speed unlock once this stage has been cleared with 3 stars.
+        self.unlocked = game.profile.stars.get(stage_id, 0) >= 3
+
+    @property
+    def auto_on(self):
+        return self.unlocked and self.game.auto
+
+    @property
+    def fast_on(self):
+        return self.unlocked and self.game.fast
 
     # ------------------------------------------------------------ layout
     def build(self):
@@ -94,18 +104,28 @@ class BattleScreen(Screen):
             n.remove_from_parent()
         self.top_buttons = []
         s = self.small + 2
-        specs = [('Retreat', self.retreat, BTN),
-                 ('Auto: On' if g.auto else 'Auto: Off', self.toggle_auto,
-                  ACCENT if g.auto else BTN),
-                 ('Speed 2x' if g.fast else 'Speed 1x', self.toggle_speed,
-                  ACCENT if g.fast else BTN)]
+        if self.unlocked:
+            specs = [('Retreat', self.retreat, BTN, True),
+                     ('Auto: On' if g.auto else 'Auto: Off', self.toggle_auto,
+                      ACCENT if g.auto else BTN, True),
+                     ('Speed 2x' if g.fast else 'Speed 1x', self.toggle_speed,
+                      ACCENT if g.fast else BTN, True)]
+        else:
+            specs = [('Retreat', self.retreat, BTN, True),
+                     ('Auto  🔒', self.toggle_auto, None, False),
+                     ('Speed  🔒', self.toggle_speed, None, False)]
         x = w - 24
-        for text, cb, color in reversed(specs):
+        for text, cb, color, enabled in reversed(specs):
             bw = 130
             self.top_buttons.append(Button(self.top_layer, text,
                                            (x - bw / 2, h - 36), (bw, 44), cb,
-                                           font_size=s, color=color))
+                                           enabled=enabled, font_size=s,
+                                           color=color))
             x -= bw + 10
+        if not self.unlocked:
+            label('Clear this stage with 3 stars to unlock Auto and Speed',
+                  (w - 24, h - 72), self.top_layer, self.small - 1, DIM,
+                  anchor=(1, 0.5))
 
     def build_units(self):
         g = self.game
@@ -160,9 +180,9 @@ class BattleScreen(Screen):
                 self.show_result()
             return
 
-        delay = STEP_DELAY * (FAST_FACTOR if self.game.fast else 1.0)
+        delay = STEP_DELAY * (FAST_FACTOR if self.fast_on else 1.0)
         if b.awaiting:
-            if self.game.auto:
+            if self.auto_on:
                 self.timer += dt
                 if self.timer >= delay:
                     self.timer = 0.0
@@ -179,7 +199,7 @@ class BattleScreen(Screen):
         self.flush_events()
         self.refresh()
         key = (b.actor.uid if b.awaiting and b.actor else None, self.mode,
-               self.pending, self.game.auto)
+               self.pending, self.auto_on)
         if key != self.menu_key:
             self.menu_key = key
             self.rebuild_menu()
@@ -315,7 +335,7 @@ class BattleScreen(Screen):
         u = b.actor
         x0, x1 = w * 0.40, w - 18
         top = self.panel_h - 20
-        if g.auto:
+        if self.auto_on:
             label('Auto: {} is choosing...'.format(u.name),
                   ((x0 + x1) / 2, top - 10), self.menu_layer, self.small + 4,
                   ACCENT, bold=True)
@@ -385,11 +405,15 @@ class BattleScreen(Screen):
 
     # ------------------------------------------------------------ top bar
     def toggle_auto(self):
+        if not self.unlocked:
+            return
         self.game.auto = not self.game.auto
         self.set_mode('idle')
         self.make_top_buttons()
 
     def toggle_speed(self):
+        if not self.unlocked:
+            return
         self.game.fast = not self.game.fast
         self.make_top_buttons()
 

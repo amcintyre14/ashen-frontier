@@ -288,6 +288,15 @@ class CampaignTests(unittest.TestCase):
             self.assertEqual({hero_role(h) for h in p.party[1:]}, roles)
             self.assertEqual(p.recruit_options(), [])
 
+    def test_starter_levels_up_after_first_stage(self):
+        for starter in starters():
+            p = Profile(starter)
+            b = finish(p.start_battle('1-1', seed=4))
+            s = p.finish_battle('1-1', b)
+            self.assertEqual(s['result'], 'victory', starter)
+            self.assertEqual(p.heroes[starter]['level'], 2, starter)
+            self.assertIn((starter, 2, []), s['levels'])
+
     def test_replaying_a_stage_does_not_recruit_again(self):
         p = Profile('mira')
         p.finish_battle('1-1', finish(p.start_battle('1-1', seed=2)))

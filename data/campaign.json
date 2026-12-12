@@ -11,11 +11,11 @@
     {
       "id": "w1", "name": "Mossgate Wilds", "level_cap": 10,
       "stages": [
-        {"id": "1-1", "level": 1, "exp": 20, "recruit": "story",
+        {"id": "1-1", "level": 1, "exp": 45, "recruit": "story",
          "waves": [[["mossling", 1]],
                    [["mossling", 1], ["mossling", 1]],
                    [["mossling", 1], ["thornpup", 1]]]},
-        {"id": "1-2", "level": 2, "exp": 45, "recruit": "story",
+        {"id": "1-2", "level": 2, "exp": 60, "recruit": "story",
          "waves": [[["mossling", 2], ["mossling", 2], ["thornpup", 2]],
                    [["thornpup", 2], ["thornpup", 2]],
                    [["mossling", 2], ["mossling", 2], ["thornpup", 2], ["thornpup", 2]]]},
