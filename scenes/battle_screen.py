@@ -177,15 +177,20 @@ class BattleScreen(Screen):
         icon_size = 52 if u.boss else 40
         anim = None
         if u.is_hero:
-            node, anim = hero_figure(layer, u.source_id,
-                                     (cx - bw / 2 + 18, cy - bh / 2 + 2),
+            # Two layers so movements can't add up into drift: the mover
+            # only ever runs (absolute moves), the sprite inside it only
+            # ever shakes and lunges (small moves that end back at 0, 0).
+            mover = Node(position=(cx - bw / 2 + 18, cy - bh / 2 + 2),
+                         parent=layer)
+            node, anim = hero_figure(mover, u.source_id, (0, 0),
                                      min(bh + 24, 124))
             if anim is None:          # no art yet: keep the emoji
-                node.remove_from_parent()
+                mover.remove_from_parent()
         if anim:
             anim.sset.preload()       # no hitch the first time a move plays
             nodes['icon'] = node
-            nodes['home'] = tuple(node.position)
+            nodes['mover'] = mover
+            nodes['home'] = tuple(mover.position)
             self.animators[u.uid] = anim
             if not u.alive:
                 if anim.clip('fall'):
@@ -195,6 +200,7 @@ class BattleScreen(Screen):
         else:
             nodes['icon'] = label(u.icon, (cx - bw / 2 + 36, cy), layer,
                                   icon_size)
+        nodes['rest'] = tuple(nodes['icon'].position)
         x = cx - bw / 2 + 72
         name = '{}  Lv {}'.format(u.name, u.level)
         nodes['name'] = label(name, (x, cy + 18), layer, self.small + 2,
@@ -387,7 +393,7 @@ class BattleScreen(Screen):
         anim = self.animators.get(unit.uid)
         if n is None or anim is None or not anim.clip('enter'):
             return None
-        return n['icon'], anim, n
+        return n['mover'], anim, n
 
     def approaches(self, ev):
         """Melee heroes run to a single enemy target for physical moves."""
@@ -420,6 +426,7 @@ class BattleScreen(Screen):
         hits = sum(1 for e in load('abilities')[ev['ability_id']]['effects']
                    if e['type'] == 'damage')
         anim.run_for('enter', go, RUN_ANIM_SPEED)
+        node.remove_all_actions()
         node.run_action(Action.move_to(dest[0], dest[1], go))
         arrive = self.clock + go
         timing = anim.timing(ev['ability_id'])
@@ -448,6 +455,7 @@ class BattleScreen(Screen):
         node.x_scale = -1.0                     # face home while running
         anim.run_for('enter', back, RUN_ANIM_SPEED,
                      then=lambda: setattr(node, 'x_scale', 1.0))
+        node.remove_all_actions()
         node.run_action(Action.move_to(hx, hy, back))
         self.hold(back)
 
@@ -471,6 +479,7 @@ class BattleScreen(Screen):
             x, y = node.position
             t = (w + EXIT_MARGIN - x) / RUN_SPEED * self.time_scale()
             anim.run_for('enter', t, RUN_ANIM_SPEED)
+            node.remove_all_actions()
             node.run_action(Action.move_to(w + EXIT_MARGIN, y, t))
 
     def run_in(self):
@@ -488,6 +497,7 @@ class BattleScreen(Screen):
             t = (hx - start) / RUN_SPEED * self.time_scale() \
                 if self.battle.wave_index > 0 else \
                 anim.play('enter') or 0.0
+            node.remove_all_actions()
             node.x_scale = 1.0
             node.position = (start, hy)
             if self.battle.wave_index > 0:
@@ -540,9 +550,10 @@ class BattleScreen(Screen):
         if not n:
             return
         step = 16 if unit.is_hero else -16
+        rx, ry = n['rest']
         n['icon'].run_action(Action.sequence(
             Action.wait(delay), Action.move_by(step, 0, 0.06),
-            Action.move_by(-step, 0, 0.08)))
+            Action.move_to(rx, ry, 0.08)))       # always lands back at rest
 
     def refresh(self):
         b = self.battle
@@ -731,10 +742,11 @@ class BattleScreen(Screen):
     def shake(self, unit, delay=0.0):
         n = self.unit_nodes.get(unit.uid)
         if n:
+            rx, ry = n['rest']
             n['icon'].run_action(Action.sequence(
                 Action.wait(delay),
                 Action.move_by(6, 0, 0.04), Action.move_by(-12, 0, 0.08),
-                Action.move_by(6, 0, 0.04)))
+                Action.move_to(rx, ry, 0.04)))   # always lands back at rest
 
     def show_result(self):
         g = self.game
