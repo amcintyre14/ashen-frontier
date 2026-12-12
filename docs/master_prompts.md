@@ -104,3 +104,57 @@ A relaxed ready stance: [ATTITUDE]. All movement is small, slow and smooth.
 - Hair, cape, cloth and anything worn on the back move only with the breathing; they do not swing or flap.
 - Frame 30 must flow straight back into frame 1 with no jump.
 ```
+
+---
+
+## Battle stance animation (master)
+
+The looping combat-ready pose a hero holds in battle while waiting for a
+turn (the relaxed idle is for menus and the profile). Attach the hero's
+concept art. Later animations that start and end in battle (attack, cast,
+hit) start and end in this stance.
+
+```
+Create a sprite sheet animation of the character in the attached reference image.
+
+ANIMATION: battle stance
+TYPE: LOOP
+
+SHEET FORMAT (follow exactly)
+- Exactly 30 frames, in a grid of 6 columns x 5 rows, read left to right, top to bottom. No more, no fewer.
+- Every cell the same size, evenly spaced, in one straight grid.
+- 100% transparent background (PNG with alpha). Every pixel outside the character is fully transparent: no white, no off-white, no haze, no glow spreading into the background, no floor, no shadow, no grid lines, no borders, no frame numbers, no text.
+- Any glow or magic light stays small and tight around its source, with a crisp edge.
+
+SIZE AND SPACING (follow exactly)
+- The character is about 70% of the cell's height, from the top of the head (or hat) to the soles of the feet, measured as in the reference (the stance makes them a little shorter; keep the same scale, do not enlarge them to fill the height).
+- In EVERY cell, including the bottom row, leave clear empty space above the head, below the feet and on both sides, including around the weapon. Nothing may touch the cell edge, cross into a neighbouring cell, or touch the edge of the image.
+- Same scale in every frame.
+
+CHARACTER (identical in every frame)
+- Exactly the design in the reference: same face, hair, body and proportions, outfit, colors, weapon and accessories: [KEY DESIGN ITEMS].
+- Only the pose changes from the reference: the character is now in the battle stance described below, held the same way in every frame.
+- Facing RIGHT, the same 3/4 view as the reference, looking ahead at an enemy on the right.
+- The body stays centered in its cell. The feet rest on the same line in every cell, a little above the bottom of the cell, and both feet stay planted in the same spot the whole time.
+
+THE STANCE (the same in every frame)
+- Attitude: [FIGHTING ATTITUDE].
+- Feet and body: [STANCE].
+- Weapon: [WEAPON GUARD].
+- Off-hand: [OFF-HAND].
+
+MOTION
+- The character performs the motion IN PLACE and never travels across the cell.
+- Frames are evenly spaced in time; no sudden jumps between neighbouring frames.
+- LOOP: frame 30 flows straight back into frame 1 with no visible jump. Frame 30 looks almost identical to frame 1. Every movement goes out and comes back; nothing keeps drifting in one direction over the sheet.
+
+Alert and ready, with a steady fighting rhythm: two quick breaths per loop. All movement is small and smooth; the stance itself never changes.
+- Frames 1-8: the body sinks slightly as the knees flex a touch; shoulders drop a little on the breath out.
+- Frames 9-15: the body rises back to exactly the frame 1 position on the breath in.
+- Frames 16-23: the same small sink again.
+- Frames 24-30: the same rise again, ending exactly as frame 1.
+- The weapon and off-hand stay in their guard positions and only move with the body's gentle bob.
+- [PERSONAL TOUCHES: one or two small movements or effects that return to their start by frame 30]
+- Hair, cape, cloth and anything worn on the back move only with the bob; they do not swing or flap.
+- Frame 30 must flow straight back into frame 1 with no jump.
+```
