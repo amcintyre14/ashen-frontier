@@ -10,7 +10,19 @@ PANEL_HI = '#2c2839'
 TEXT = '#f2ede4'
 DIM = '#8c8798'
 GOOD = '#5fbf6a'
+WARN = '#e8c547'
 BAD = '#d9534f'
+
+HP_WARN_AT = 0.50         # HP bar turns yellow at or below half
+HP_DANGER_AT = 0.25       # and red at or below a quarter
+
+
+def hp_color(frac):
+    if frac <= HP_DANGER_AT:
+        return BAD
+    if frac <= HP_WARN_AT:
+        return WARN
+    return GOOD
 GOLD = '#f5d76e'
 ACCENT = '#e07a4f'
 BLUE = '#4f8fe0'

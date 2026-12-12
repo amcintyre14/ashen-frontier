@@ -15,7 +15,8 @@ from engine.units import short_name
 
 from .game import Screen
 from .widgets import (ACCENT, BAD, BTN, DIM, GOLD, GOOD, PANEL, PANEL_HI,
-                      SHIELD, TEXT, Bar, Button, label, paragraph, rect,
+                      SHIELD, TEXT, Bar, Button, hp_color, label, paragraph,
+                      rect,
                       stars_text)
 
 STEP_DELAY = 0.6          # seconds between actions at 1x
@@ -278,7 +279,7 @@ class BattleScreen(Screen):
         for n in self.unit_nodes.values():
             u = n['unit']
             frac = u.hp / u.max_hp
-            n['hp'].set(frac, BAD if frac < 0.3 else GOOD)
+            n['hp'].set(frac, hp_color(frac))
             n['shield'].set(min(1.0, u.shield / u.max_hp))
             n['hp_text'].text = '{}/{}'.format(u.hp, u.max_hp)
             words = []
