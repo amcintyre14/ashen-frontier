@@ -34,7 +34,7 @@ FLOAT_COLORS = {'phys': TEXT, 'magic': '#8fc4ff', 'crit': GOLD,
 STATUS_WORDS = {'taunt': 'TAUNT', 'burn': 'BURN', 'poison': 'POISON',
                 'slow': 'SLOW', 'parry': 'PARRY', 'valor': 'ATK+',
                 'valor_mag': 'MAG+', 'braced': 'DEF+', 'courage': 'DEF+',
-                'courage_res': 'RES+'}
+                'courage_res': 'RES+', 'regen': 'REGEN', 'stand_firm': 'DEF+'}
 
 
 def boss_in_middle(units):

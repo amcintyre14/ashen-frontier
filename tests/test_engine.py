@@ -196,6 +196,43 @@ class CombatTests(unittest.TestCase):
         self.assertTrue(enraged)
 
 
+class RegenTests(unittest.TestCase):
+    def test_bandage_heals_then_regenerates_for_two_turns(self):
+        nell, garrick = make_hero('nell', 10), make_hero('garrick', 10)
+        b = Battle([nell, garrick], ONE_WAVE, seed=12)
+        b.enemies[0].hp = b.enemies[0].max_hp = 10 ** 6
+        b.enemies[0].base['atk'] = b.enemies[0].base['mag'] = 0
+        garrick.hp = garrick.max_hp // 3
+        while not (b.awaiting and b.actor is nell):
+            if b.awaiting:
+                b.act('attack', b.enemies[0])
+            b.step()
+        before = garrick.hp
+        self.assertTrue(b.act('quick_bandage', garrick))
+        after_heal = garrick.hp
+        self.assertGreater(after_heal, before)
+        self.assertTrue(garrick.has('regen'))
+        ticks = []
+        for _ in range(40):
+            if b.awaiting and b.actor is garrick:
+                hp = garrick.hp
+                ticks.append(hp)
+                b.act('attack', b.enemies[0])
+            elif b.awaiting:
+                b.act('attack', b.enemies[0])
+            b.step()
+            if len(ticks) == 3:
+                break
+        # Ticks happen at the start of Garrick's next two turns, then stop.
+        gains = [ticks[0] - after_heal, ticks[1] - ticks[0], ticks[2] - ticks[1]]
+        # The test enemy still deals 1-damage hits, so allow a little slack.
+        lo, hi = int(garrick.max_hp * 0.01) - 2, round(garrick.max_hp * 0.03) + 1
+        self.assertTrue(lo <= gains[0] <= hi, gains)
+        self.assertTrue(lo <= gains[1] <= hi, gains)
+        self.assertLessEqual(gains[2], 0, gains)
+        self.assertFalse(garrick.has('regen'))
+
+
 class AttackTests(unittest.TestCase):
     def test_every_hero_can_always_attack(self):
         for hid in load('heroes'):

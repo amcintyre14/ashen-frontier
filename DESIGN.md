@@ -78,15 +78,18 @@ Naming approach, so names stay unique as the roster grows:
   Tank and a Healer; Cleric start gets a Tank and a Striker. 1-9 offers the
   unpicked starters. Recruits join at the strongest hero's level.
 
-## Balance status (tools/balance_report.py, 80 fights per stage)
+## Balance status (tools/balance_report.py, 60-80 fights per stage)
 
-At recommended level, every stage clears 87% or more for every starter, with
-3-star rates of 41% or more (most stages 60% or more). Findings:
+At recommended level, every stage clears 88% or more for every starter.
+Findings:
 
-- Fenn's party (with Garrick and Nell) is the safest but slowest: boss fights
-  take about 33 turns per hero against about 25 for the others.
-- Mira's party (with Garrick and Sable) gets 3 stars least often on 1-5.
-- Two levels under, the boss stages and 1-5 are walls for most parties.
+- Parties with Nell (Darric's, Ysolde's and Fenn's) now get 3 stars on most
+  stages 80-100% of the time, after the Quick Bandage buffs and regeneration.
+  World 1 may be on the easy side for them.
+- Mira's party (with Garrick and Sable) gets 3 stars least often: about 50%
+  on 1-5 and 1-7.
+- Fenn's party is the slowest: boss fights take about 32 turns per hero
+  against about 24 for the others.
 
 ## Roadmap
 

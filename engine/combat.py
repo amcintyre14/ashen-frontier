@@ -176,6 +176,13 @@ class Battle:
                 self._log('{} takes {} {} damage.'.format(
                     unit.name, s['dmg'], s['kind']))
                 self._hurt(s.get('source'), unit, s['dmg'], s['kind'])
+        regen = unit.status('regen')
+        if regen and unit.alive:
+            amount = max(1, int(round(unit.max_hp * self.rng.uniform(
+                regen['min'], regen['max']))))
+            healed = self._heal(unit, unit, amount, quiet=True)
+            if healed:
+                self._log('{} regenerates {} HP.'.format(unit.name, healed))
         if unit.alive and unit.is_hero:
             self._turn_heal_traits(unit)
         self._after_action()
@@ -280,6 +287,12 @@ class Battle:
                     amount = unit.stat(eff['stat']) * eff['pct'] \
                         * (1 + unit.stat('heal_bonus')) * self._variance()
                     self._heal(unit, t, int(amount))
+            elif kind == 'regen':
+                for t in targets:
+                    if t.alive:
+                        self._add_status(t, {'kind': 'regen', 'min': eff['min'],
+                                             'max': eff['max'],
+                                             'turns': eff['turns']})
             elif kind == 'drain_heal':
                 allies = self.living(self.allies_of(unit))
                 if dealt and allies:
