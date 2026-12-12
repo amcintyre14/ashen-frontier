@@ -1,0 +1,27 @@
+{
+  "_comment": "Level 1 stats at Rare rarity. Core stats (hp..spd) grow with level and scale with rarity; the rest stay as written.",
+  "gladiator": {
+    "name": "Gladiator", "role": "tank",
+    "desc": "A skilled fighter with a short sword and buckler, balanced between attack and defense.",
+    "stats": {"hp": 170, "atk": 24, "mag": 5, "def": 14, "res": 10, "spd": 100,
+              "crit": 0.08, "crit_dmg": 1.5, "acc": 0.0, "eva": 0.06, "ehit": 0.0, "eres": 0.10, "heal_bonus": 0.0}
+  },
+  "fire_mage": {
+    "name": "Fire Mage", "role": "striker",
+    "desc": "A spellcaster who sets enemies alight and keeps them burning.",
+    "stats": {"hp": 110, "atk": 8, "mag": 30, "def": 8, "res": 14, "spd": 102,
+              "crit": 0.10, "crit_dmg": 1.5, "acc": 0.0, "eva": 0.05, "ehit": 0.05, "eres": 0.05, "heal_bonus": 0.0}
+  },
+  "bard": {
+    "name": "Bard", "role": "support",
+    "desc": "A musician whose songs strengthen allies; a bow keeps them dangerous between songs.",
+    "stats": {"hp": 130, "atk": 22, "mag": 14, "def": 10, "res": 10, "spd": 110,
+              "crit": 0.08, "crit_dmg": 1.5, "acc": 0.0, "eva": 0.08, "ehit": 0.10, "eres": 0.05, "heal_bonus": 0.0}
+  },
+  "cleric": {
+    "name": "Cleric", "role": "healer",
+    "desc": "A healer whose holy light mends wounds and wards off harm.",
+    "stats": {"hp": 125, "atk": 10, "mag": 20, "def": 11, "res": 16, "spd": 100,
+              "crit": 0.05, "crit_dmg": 1.5, "acc": 0.0, "eva": 0.03, "ehit": 0.0, "eres": 0.10, "heal_bonus": 0.0}
+  }
+}

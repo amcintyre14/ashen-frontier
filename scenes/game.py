@@ -1,0 +1,109 @@
+"""Root Pythonista scene: holds the profile and switches screens."""
+import os
+
+from scene import Scene
+
+from engine.campaign import Profile, load_profile, save_profile
+
+from .widgets import BG
+
+DEFAULT_SAVE = os.path.join(os.path.expanduser('~/Documents'),
+                            'crestbound_saves', 'save1.json')
+
+
+class Screen:
+    """Base class: a screen builds nodes onto the game scene."""
+
+    def __init__(self, game):
+        self.game = game
+        self.buttons = []
+
+    def build(self):
+        pass
+
+    def update(self, dt):
+        pass
+
+    def touch(self, p):
+        for b in list(self.buttons):
+            if b.contains(p):
+                b.press()
+                return True
+        return False
+
+
+class GameScene(Scene):
+    save_path = DEFAULT_SAVE     # tests point this elsewhere
+
+    def setup(self):
+        self.background_color = BG
+        self.auto = False
+        self.fast = False
+        self.profile = load_profile(self.save_path)
+        self.screen = None
+        if self.profile is None:
+            self.show_starter_select()
+        else:
+            self.show_home()
+
+    # ------------------------------------------------------------ screens
+    def switch_to(self, screen):
+        self.screen = screen
+        self.rebuild()
+
+    def rebuild(self):
+        for n in list(self.children):
+            n.remove_from_parent()
+        if self.screen:
+            self.screen.buttons = []
+            self.screen.build()
+
+    def show_starter_select(self):
+        from .select_screens import StarterScreen
+        self.switch_to(StarterScreen(self))
+
+    def choose_starter(self, hero_id):
+        self.profile = Profile(hero_id)
+        self.save()
+        self.show_home()
+
+    def show_home(self):
+        if self.profile.pending_recruit and self.profile.recruit_options():
+            from .select_screens import RecruitScreen
+            self.switch_to(RecruitScreen(self))
+        else:
+            from .world_screen import WorldScreen
+            self.switch_to(WorldScreen(self))
+
+    def show_hero(self, hero_id):
+        from .hero_card import HeroCardScreen
+        self.switch_to(HeroCardScreen(self, hero_id))
+
+    def start_stage(self, stage_id):
+        from .battle_screen import BattleScreen
+        battle = self.profile.start_battle(stage_id)
+        self.switch_to(BattleScreen(self, stage_id, battle))
+
+    def recruit(self, hero_id):
+        self.profile.recruit(hero_id)
+        self.save()
+        self.show_home()
+
+    def save(self):
+        try:
+            save_profile(self.profile, self.save_path)
+        except OSError as e:
+            print('Could not save:', e)
+
+    # ------------------------------------------------------------ hooks
+    def did_change_size(self):
+        if getattr(self, 'screen', None):
+            self.rebuild()
+
+    def update(self):
+        if self.screen:
+            self.screen.update(self.dt)
+
+    def touch_began(self, touch):
+        if self.screen:
+            self.screen.touch((touch.location.x, touch.location.y))

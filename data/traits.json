@@ -1,0 +1,40 @@
+{
+  "_comment": "type: stat (adds pct of a core stat, or a flat secondary stat), turn_heal (heals at the start of the hero's turn), battle_shield. Traits with type 'design' are not playable yet.",
+
+  "crowds_favor": {"name": "Crowd's Favor", "type": "turn_heal", "scope": "self", "pct": 0.04, "condition": "taunting",
+    "desc": "Heals 4% of max HP at the start of each of his turns while an enemy is Taunted by him."},
+  "buckler_training": {"name": "Buckler Training", "type": "design", "desc": "+6% ATK and +6% DEF."},
+  "riposte": {"name": "Riposte", "type": "design", "desc": "Whenever he dodges or parries, counters for 50% ATK."},
+  "unbroken": {"name": "Unbroken", "type": "design", "desc": "Once per battle, survives a lethal hit with 1 HP."},
+  "veteran_of_the_pit": {"name": "Veteran of the Pit", "type": "design", "desc": "While he stands, allies take 10% less damage; he gains +10% CRIT Rate."},
+
+  "ember_veil": {"name": "Ember Veil", "type": "battle_shield", "pct": 0.15,
+    "desc": "At battle start, gains a Shield of 15% max HP."},
+  "kindling": {"name": "Kindling", "type": "design", "desc": "Burn deals 25% more damage."},
+  "searing": {"name": "Searing", "type": "design", "desc": "Burning enemies take 10% more damage from everyone."},
+  "glass_focus": {"name": "Glass Focus", "type": "design", "desc": "+12% CRIT Rate."},
+  "phoenix_ember": {"name": "Phoenix Ember", "type": "design", "desc": "Once per battle, returns at 30% HP when she falls (still counts as a fall for stars)."},
+
+  "travelers_tune": {"name": "Traveler's Tune", "type": "turn_heal", "scope": "all", "pct": 0.03,
+    "desc": "At the start of his turn, the party heals 3% of max HP."},
+  "keen_eye": {"name": "Keen Eye", "type": "design", "desc": "+10% CRIT Rate."},
+  "resonance": {"name": "Resonance", "type": "design", "desc": "His buffs last 1 turn longer."},
+  "encore": {"name": "Encore", "type": "design", "desc": "20% chance a song does not go on cooldown."},
+  "virtuoso": {"name": "Virtuoso", "type": "design", "desc": "His songs also give 10% damage reduction."},
+
+  "blessed": {"name": "Blessed", "type": "stat", "stat": "heal_bonus", "flat": 0.15,
+    "desc": "Her healing is 15% stronger."},
+  "grace": {"name": "Grace", "type": "design", "desc": "Heals herself 5% of max HP at the start of her turn."},
+  "radiance": {"name": "Radiance", "type": "design", "desc": "Overhealing becomes a Shield, up to 10% of max HP."},
+  "devotion": {"name": "Devotion", "type": "design", "desc": "+10% SPD."},
+  "miracle": {"name": "Miracle", "type": "design", "desc": "Once per battle, the first ally who would fall stays at 1 HP instead."},
+
+  "thick_skin": {"name": "Thick Skin", "type": "stat", "stat": "def", "pct": 0.08,
+    "desc": "+8% DEF."},
+  "hot_temper": {"name": "Hot Temper", "type": "stat", "stat": "crit", "flat": 0.05,
+    "desc": "+5% CRIT Rate."},
+  "lively_tune": {"name": "Lively Tune", "type": "turn_heal", "scope": "lowest", "pct": 0.04,
+    "desc": "At the start of her turn, the most injured ally heals 4% of max HP."},
+  "steady_hands": {"name": "Steady Hands", "type": "stat", "stat": "heal_bonus", "flat": 0.10,
+    "desc": "His healing is 10% stronger."}
+}

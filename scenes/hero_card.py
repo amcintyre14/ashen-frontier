@@ -1,0 +1,109 @@
+"""The full character card: identity, bio, stats, abilities, traits."""
+from engine.campaign import exp_to_next
+from engine.data import load
+from engine.units import ROLE_NAMES, hero_stats, playable
+
+from .game import Screen
+from .widgets import (ACCENT, DIM, GOLD, PANEL, TEXT, Bar, Button, frame,
+                      label, paragraph)
+
+STAT_ROWS = [
+    ('HP', 'hp', False), ('ATK', 'atk', False), ('MAG', 'mag', False),
+    ('DEF', 'def', False), ('RES', 'res', False), ('SPD', 'spd', False),
+    ('CRIT Rate', 'crit', True), ('CRIT Damage', 'crit_dmg', True),
+    ('Accuracy', 'acc', True), ('Evasion', 'eva', True),
+    ('Effect Hit', 'ehit', True), ('Effect Resist', 'eres', True),
+    ('Healing Bonus', 'heal_bonus', True),
+]
+
+
+class HeroCardScreen(Screen):
+    def __init__(self, game, hero_id):
+        Screen.__init__(self, game)
+        self.hero_id = hero_id
+
+    def build(self):
+        g = self.game
+        w, h = g.size
+        small = max(12, int(h * 0.016))
+        hid = self.hero_id
+        hero = load('heroes')[hid]
+        cls = load('classes')[hero['class']]
+        rarity = load('rarities')[hero['rarity']]
+        state = g.profile.heroes[hid]
+        level = state['level']
+
+        frame((w / 2, h / 2), (w - 32, h - 32), rarity['color'], PANEL, g,
+              width=5)
+        self.buttons.append(Button(g, 'Back', (90, h - 50), (120, 44),
+                                   g.show_home, font_size=small + 3))
+
+        # ---- left column: identity
+        lx, lw = 40, w * 0.30
+        mid = lx + lw / 2
+        label(hero['icon'], (mid, h - 130), g, 90)
+        label(hero['name'], (mid, h - 205), g, small + 10, TEXT, bold=True)
+        label(hero['epithet'], (mid, h - 232), g, small + 1, DIM)
+        label('{} · {}'.format(cls['name'], ROLE_NAMES[cls['role']]),
+              (mid, h - 262), g, small + 3, ACCENT, bold=True)
+        label(rarity['name'], (mid, h - 286), g, small + 1, rarity['color'],
+              bold=True)
+        y = paragraph(hero['bio'], lx, h - 320, lw, g, small, TEXT)
+        y = paragraph('Class: ' + cls['desc'], lx, y - 8, lw, g, small - 1,
+                      DIM)
+        cap = g.profile.level_cap()
+        y -= 18
+        label('Level {}{}'.format(level, '  (max for now)' if level >= cap
+                                  else ''), (lx, y), g, small + 3, TEXT,
+              bold=True, anchor=(0, 0.5))
+        y -= 22
+        need = exp_to_next(level)
+        label('EXP {} / {}'.format(state['exp'], need) if level < cap else
+              'Clear more of the story to level further',
+              (lx, y), g, small - 1, DIM, anchor=(0, 0.5))
+        Bar(g, lx, y - 16, lw, 8, GOLD).set(
+            0 if level >= cap else state['exp'] / need)
+
+        # ---- middle column: stats
+        sx = w * 0.36
+        stats = hero_stats(hid, level)
+        label('Stats', (sx, h - 110), g, small + 5, TEXT, bold=True,
+              anchor=(0, 0.5))
+        y = h - 142
+        for name, key, pct in STAT_ROWS:
+            v = stats[key]
+            text = '{:.0f}%'.format(v * 100) if pct else str(v)
+            color = TEXT if not pct else DIM
+            label(name, (sx, y), g, small, color, anchor=(0, 0.5))
+            label(text, (sx + 190, y), g, small, TEXT, bold=not pct,
+                  anchor=(1, 0.5))
+            y -= small * 1.75
+
+        # ---- right column: abilities and traits
+        ax, aw = w * 0.56, w * 0.40
+        label('Abilities', (ax, h - 110), g, small + 5, TEXT, bold=True,
+              anchor=(0, 0.5))
+        y = h - 140
+        for ab_id, lv in hero['abilities']:
+            ab = load('abilities')[ab_id]
+            unlocked = level >= lv
+            head = '{}  (Lv {})'.format(ab['name'], lv)
+            if ab.get('cd'):
+                head += '  ·  CD {}'.format(ab['cd'])
+            if unlocked and not playable(ab_id):
+                head += '  ·  coming later'
+            label(head, (ax, y), g, small + 1, TEXT if unlocked else DIM,
+                  bold=unlocked, anchor=(0, 0.5))
+            y = paragraph(ab['desc'], ax + 12, y - small * 1.35, aw - 12, g,
+                          small - 2, DIM) - 4
+        y -= 10
+        label('Traits', (ax, y), g, small + 5, TEXT, bold=True,
+              anchor=(0, 0.5))
+        y -= 30
+        for tr_id, lv in hero['traits']:
+            tr = load('traits')[tr_id]
+            unlocked = level >= lv
+            label('{}  (Lv {})'.format(tr['name'], lv), (ax, y), g, small + 1,
+                  TEXT if unlocked else DIM, bold=unlocked, anchor=(0, 0.5))
+            y = paragraph(tr['desc'], ax + 12, y - small * 1.35, aw - 12, g,
+                          small - 2, DIM) - 4

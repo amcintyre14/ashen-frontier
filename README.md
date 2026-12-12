@@ -1,0 +1,48 @@
+# Crestbound (working title)
+
+A hero-collector RPG for [Pythonista](http://omz-software.com/pythonista/) on
+iPad. Pick one of four Rare starters, clear worlds of stages for up to 3 stars,
+and grow a party of up to 4 heroes.
+
+The full game plan lives in the Claude doc "Hero collector game plan";
+[DESIGN.md](DESIGN.md) summarizes what is built.
+
+## Run it on iPad
+
+1. In **Working Copy**, clone or pull this repo.
+2. In **Pythonista**, open the file browser and, under **External Files**, tap
+   **Open…** and pick this folder from Working Copy.
+3. Open `main.py` and tap **Run**, with the iPad in landscape.
+
+Progress saves after every battle to `Documents/crestbound_saves/save1.json`
+in Pythonista. Delete that file to start a new game.
+
+## What's playable (Milestone 1, first slice)
+
+- **Choose a starter:** Darric (Gladiator, Tank), Ysolde (Fire Mage, Striker),
+  Fenn (Bard, Support) or Mira (Cleric, Healer). All Rare.
+- **World 1, Mossgate Wilds:** 9 stages of 3 waves each. Bosses on 1-3 and
+  1-6, a mega boss on 1-9. Recommended levels 1 to 10.
+- **Recruits:** after 1-1 and 1-2, choose a Common hero for a role you lack.
+  After 1-9, choose one of the starters you didn't pick.
+- **Stars:** 3 if no one falls, 2 if one falls, 1 if two or more fall.
+- **Levels 1 to 10:** ability 1 at level 1, trait 1 at level 5, ability 2 at
+  level 10. Tap any hero on the world screen for their full character card.
+- **Battle:** tap an ability, then a target. **Auto** plays for you; **Speed
+  2x** speeds it up; **Retreat** leaves without rewards.
+
+Not yet: gear (next), abilities 3-6 and traits 2-5 (they unlock past level 10),
+World 2.
+
+## Balance
+
+```
+python tools/balance_report.py          # every stage, every starter
+python tools/balance_report.py 60 -2    # 60 fights per party, 2 levels under
+```
+
+## Tests
+
+```
+python -m unittest discover tests
+```

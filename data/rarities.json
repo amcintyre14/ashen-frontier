@@ -1,0 +1,7 @@
+{
+  "common":    {"name": "Common",    "color": "#9a9aa3", "hero_mult": 0.85, "gear_mult": 1.00, "gear_bonus_stats": 0},
+  "uncommon":  {"name": "Uncommon",  "color": "#5fbf6a", "hero_mult": 0.92, "gear_mult": 1.15, "gear_bonus_stats": 1},
+  "rare":      {"name": "Rare",      "color": "#4f8fe0", "hero_mult": 1.00, "gear_mult": 1.30, "gear_bonus_stats": 2},
+  "epic":      {"name": "Epic",      "color": "#a35fe0", "hero_mult": 1.10, "gear_mult": 1.50, "gear_bonus_stats": 3},
+  "legendary": {"name": "Legendary", "color": "#e8b84a", "hero_mult": 1.20, "gear_mult": 1.75, "gear_bonus_stats": 4}
+}

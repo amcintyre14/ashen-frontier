@@ -1,0 +1,97 @@
+"""The world map: stages with stars on the left, your party on the right."""
+from engine.campaign import all_stages, exp_to_next
+from engine.data import load
+from engine.units import ROLE_NAMES, hero_role
+
+from .game import Screen
+from .widgets import (ACCENT, BTN, BTN_OFF, DIM, GOLD, PANEL, TEXT, Bar,
+                      Button, frame, label, rect, stars_text)
+
+
+class WorldScreen(Screen):
+    def build(self):
+        g = self.game
+        p = g.profile
+        w, h = g.size
+        small = max(12, int(h * 0.016))
+        world = load('campaign')['worlds'][0]
+        stages = [s for s in all_stages() if s in world['stages']]
+
+        label('World 1: {}'.format(world['name']), (w * 0.33, h - 44), g,
+              small + 14, TEXT, bold=True)
+        label('{} / {} stars'.format(p.total_stars(world['id']),
+                                     3 * len(stages)),
+              (w * 0.33, h - 78), g, small + 2, GOLD)
+
+        # ---- stage grid: 3 rows of 3, each row ends in a boss
+        gx0, gx1 = 24, w * 0.64
+        gtop, gbot = h - 110, 40
+        cols, rows = 3, (len(stages) + 2) // 3
+        gap = 14
+        bw = (gx1 - gx0 - gap * (cols - 1)) / cols
+        bh = min(150, (gtop - gbot - gap * (rows - 1)) / rows)
+        for i, st in enumerate(stages):
+            r, c = i // cols, i % cols
+            cx = gx0 + bw / 2 + c * (bw + gap)
+            cy = gtop - bh / 2 - r * (bh + gap)
+            unlocked = p.unlocked(st['id'])
+            best = p.stars.get(st['id'], 0)
+            boss = st.get('boss')
+            mega = boss and i == len(stages) - 1
+            color = BTN if unlocked else BTN_OFF
+            btn = Button(g, '', (cx, cy), (bw, bh),
+                         lambda sid=st['id']: g.start_stage(sid),
+                         enabled=unlocked, color=color)
+            self.buttons.append(btn)
+            if boss and unlocked:
+                frame((cx, cy), (bw, bh), ACCENT, color, g, width=3)
+            label(st['id'], (cx, cy + bh * 0.24), g, small + 12,
+                  TEXT if unlocked else DIM, bold=True)
+            tag = 'MEGA BOSS' if mega else ('BOSS' if boss else '')
+            if tag:
+                label(tag, (cx, cy + bh * 0.03), g, small, ACCENT if unlocked
+                      else DIM, bold=True)
+            label(stars_text(best), (cx, cy - bh * 0.16), g, small + 8,
+                  GOLD if best else DIM)
+            label('Recommended Lv {}'.format(st['level']) if unlocked
+                  else 'Locked', (cx, cy - bh * 0.36), g, small - 1, DIM)
+
+        # ---- party panel
+        px0, px1 = w * 0.67, w - 24
+        rect(((px0 + px1) / 2, (gtop + 34 + gbot) / 2),
+             (px1 - px0, gtop + 34 - gbot), PANEL, g)
+        label('Your party', ((px0 + px1) / 2, gtop + 8), g, small + 6, TEXT,
+              bold=True)
+        label('Tap a hero to see their card', ((px0 + px1) / 2, gtop - 18),
+              g, small - 1, DIM)
+        heroes = load('heroes')
+        rarities = load('rarities')
+        row_h = min(120, (gtop - 50 - gbot) / 4)
+        for i, hid in enumerate(p.party):
+            hd = heroes[hid]
+            state = p.heroes[hid]
+            cy = gtop - 50 - row_h * (i + 0.5)
+            cx = (px0 + px1) / 2
+            card = Button(g, '', (cx, cy), (px1 - px0 - 20, row_h - 10),
+                          lambda hid=hid: g.show_hero(hid))
+            self.buttons.append(card)
+            frame((cx, cy), (px1 - px0 - 20, row_h - 10),
+                  rarities[hd['rarity']]['color'], BTN, g, width=3)
+            lx = px0 + 22
+            label(hd['icon'], (lx + 26, cy), g, 40)
+            label(hd['name'], (lx + 60, cy + 20), g, small + 3, TEXT,
+                  bold=True, anchor=(0, 0.5))
+            cls = load('classes')[hd['class']]
+            label('{} · {}'.format(cls['name'], ROLE_NAMES[cls['role']]),
+                  (lx + 60, cy), g, small - 1, DIM, anchor=(0, 0.5))
+            cap = p.level_cap()
+            lvl = state['level']
+            label('Lv {}{}'.format(lvl, ' (max)' if lvl >= cap else ''),
+                  (lx + 60, cy - 20), g, small, TEXT, anchor=(0, 0.5))
+            bar_w = px1 - lx - 150
+            b = Bar(g, lx + 130, cy - 20, bar_w, 8, GOLD)
+            b.set(0 if lvl >= cap else state['exp'] / exp_to_next(lvl))
+        if len(p.party) < 4:
+            label('{} more hero{} can join through the story.'.format(
+                4 - len(p.party), '' if len(p.party) == 3 else 'es'),
+                ((px0 + px1) / 2, gbot + 24), g, small - 1, DIM)
