@@ -1,4 +1,4 @@
-# Crestbound (working title)
+# Ashen Frontier
 
 A hero-collector RPG for [Pythonista](http://omz-software.com/pythonista/) on
 iPad. Pick one of four Rare starters, clear worlds of stages for up to 3 stars,
@@ -14,7 +14,7 @@ The full game plan lives in the Claude doc "Hero collector game plan";
    **Open…** and pick this folder from Working Copy.
 3. Open `main.py` and tap **Run**, with the iPad in landscape.
 
-Progress saves after every battle to `Documents/crestbound_saves/save1.json`
+Progress saves after every battle to `Documents/ashen_frontier_saves/save1.json`
 in Pythonista. Delete that file to start a new game.
 
 ## What's playable (Milestone 1, first slice)

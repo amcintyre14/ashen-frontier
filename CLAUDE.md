@@ -15,4 +15,4 @@
   and roadmap in DESIGN.md.
 - Names of heroes, places, monsters, abilities and traits must be original,
   not taken from Final Fantasy.
-- Saves live in Pythonista's `~/Documents/crestbound_saves/`, never in the repo.
+- Saves live in Pythonista's `~/Documents/ashen_frontier_saves/`, never in the repo.

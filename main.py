@@ -1,4 +1,4 @@
-"""Crestbound (working title). Open this file in Pythonista and tap Run."""
+"""Ashen Frontier. Open this file in Pythonista and tap Run."""
 import os
 import sys
 

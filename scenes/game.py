@@ -8,7 +8,7 @@ from engine.campaign import Profile, load_profile, save_profile
 from .widgets import BG
 
 DEFAULT_SAVE = os.path.join(os.path.expanduser('~/Documents'),
-                            'crestbound_saves', 'save1.json')
+                            'ashen_frontier_saves', 'save1.json')
 
 
 class Screen:
