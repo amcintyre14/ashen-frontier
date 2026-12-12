@@ -21,6 +21,8 @@ from .widgets import (ACCENT, BAD, BTN, DIM, GOLD, GOOD, PANEL, PANEL_HI,
 STEP_DELAY = 0.6          # seconds between actions at 1x
 FAST_FACTOR = 0.4         # delay multiplier at 2x
 LOG_LINES = 6
+HIT_GAP = 0.22            # seconds between the hits of a multi-hit move
+HIT_SPREAD = 26           # each later hit's number floats a little further right
 ROW_ACTIVE = '#4a3a24'
 ROW_TARGET = '#2f4a35'
 
@@ -178,10 +180,7 @@ class BattleScreen(Screen):
             if t in ('wave', 'summon'):
                 rebuild = True
             elif t == 'damage':
-                self.float_on(ev['target'], str(ev['amount']),
-                              FLOAT_COLORS.get(ev['kind'], TEXT),
-                              34 if ev['kind'] == 'crit' else 28)
-                self.shake(ev['target'])
+                self.show_hit(ev)
             elif t == 'heal':
                 self.float_on(ev['target'], '+{}'.format(ev['amount']),
                               FLOAT_COLORS['heal'], 26)
@@ -190,6 +189,10 @@ class BattleScreen(Screen):
             elif t == 'parry':
                 self.float_on(ev['unit'], 'Parry!', GOLD, 26)
             elif t == 'action':
+                self.finish_combo()
+                self.attacker = ev['unit']
+                self.hits = {}            # target uid -> [damage, ...]
+                self.lunges = 0
                 self.float_on(ev['unit'], ev['ability'], TEXT, 20, dy=46,
                               duration=1.0)
             elif t == 'enrage':
@@ -202,8 +205,54 @@ class BattleScreen(Screen):
                 w, h = self.game.size
                 self.float_text('Wave {}'.format(ev['index'] + 1),
                                 (w / 2, h * 0.62), GOLD, 46, 1.4)
+        self.finish_combo()
         if rebuild:
             self.build_units()
+
+    # ------------------------------------------------------------ hits
+    def show_hit(self, ev):
+        """One hit: lunge, shake and a damage number, staggered so each hit
+        of a multi-hit move gets its own beat."""
+        target = ev['target']
+        hits = getattr(self, 'hits', {})
+        index = len(hits.get(target.uid, []))
+        hits.setdefault(target.uid, []).append(ev['amount'])
+        self.hits = hits
+        delay = index * HIT_GAP
+        attacker = getattr(self, 'attacker', None)
+        if ev['source'] is attacker and index >= getattr(self, 'lunges', 0):
+            self.lunge(attacker, delay)
+            self.lunges = index + 1
+        crit = ev['kind'] == 'crit'
+        self.float_on(target, str(ev['amount']),
+                      FLOAT_COLORS.get(ev['kind'], TEXT), 34 if crit else 28,
+                      dx=index * HIT_SPREAD, delay=delay)
+        self.shake(target, delay)
+        # Hold the next turn until every hit has played.
+        self.timer = min(self.timer, -delay)
+
+    def finish_combo(self):
+        """After a multi-hit move, show the hit count and total."""
+        hits = getattr(self, 'hits', {})
+        for uid, amounts in hits.items():
+            if len(amounts) > 1:
+                n = self.unit_nodes.get(uid)
+                if n:
+                    cx, cy = n['center']
+                    self.float_text('{} hits: {}'.format(len(amounts),
+                                                         sum(amounts)),
+                                    (cx + 40, cy + 30), GOLD, 22, 1.3,
+                                    delay=len(amounts) * HIT_GAP)
+        self.hits = {}
+
+    def lunge(self, unit, delay=0.0):
+        n = self.unit_nodes.get(unit.uid)
+        if not n:
+            return
+        step = 16 if unit.is_hero else -16
+        n['icon'].run_action(Action.sequence(
+            Action.wait(delay), Action.move_by(step, 0, 0.06),
+            Action.move_by(-step, 0, 0.08)))
 
     def refresh(self):
         b = self.battle
@@ -357,26 +406,33 @@ class BattleScreen(Screen):
                     return
 
     # ------------------------------------------------------------ effects
-    def float_on(self, unit, text, color, size, dy=0, duration=0.9):
+    def float_on(self, unit, text, color, size, dy=0, duration=0.9, dx=0,
+                 delay=0.0):
         n = self.unit_nodes.get(unit.uid)
         if not n:
             return
         cx, cy = n['center']
-        self.float_text(text, (cx - 60, cy + dy), color, size, duration)
+        self.float_text(text, (cx - 60 + dx, cy + dy), color, size, duration,
+                        delay)
 
-    def float_text(self, text, pos, color, size, duration=0.9):
+    def float_text(self, text, pos, color, size, duration=0.9, delay=0.0):
         n = label(text, (pos[0], pos[1] + 10), self.game, size, color,
                   bold=True)
         n.z_position = 5
-        n.run_action(Action.sequence(
-            Action.group(Action.move_by(0, 60, duration),
-                         Action.fade_to(0, duration)),
-            Action.remove()))
+        steps = []
+        if delay > 0:
+            n.alpha = 0.0
+            steps += [Action.wait(delay), Action.fade_to(1.0, 0.01)]
+        steps += [Action.group(Action.move_by(0, 60, duration),
+                               Action.fade_to(0, duration)),
+                  Action.remove()]
+        n.run_action(Action.sequence(*steps))
 
-    def shake(self, unit):
+    def shake(self, unit, delay=0.0):
         n = self.unit_nodes.get(unit.uid)
         if n:
             n['icon'].run_action(Action.sequence(
+                Action.wait(delay),
                 Action.move_by(6, 0, 0.04), Action.move_by(-12, 0, 0.08),
                 Action.move_by(6, 0, 0.04)))
 
