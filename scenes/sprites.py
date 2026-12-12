@@ -13,7 +13,7 @@ from engine.data import load
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEFAULT_FPS = 15
-FPS = {'idle': 15,                 # 30 frames forward, 30 back: ~4 s
+FPS = {'idle': 12,                 # 30 frames: one slow breath, 2.5 s
        'run': 24,                  # 30 frames: one stride cycle in 1.25 s
        'attack': 30}               # 30 frames: a one-second sword strike
 RUN_IN_DISTANCE = 220              # points a hero runs in from, each wave

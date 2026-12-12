@@ -1,0 +1,16 @@
+{
+  "anims": {
+    "idle": {
+      "frames": 30,
+      "file": "idle_301cf2_{:02d}.png",
+      "size": [
+        175,
+        224
+      ]
+    }
+  },
+  "frame_size": [
+    175,
+    224
+  ]
+}

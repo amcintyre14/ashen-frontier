@@ -54,7 +54,12 @@
               "veteran_of_the_pit",
               45
           ]
-      ]
+      ],
+      "sprites": {
+          "set": "darric",
+          "idle": "idle",
+          "scale": 0.85
+      }
   },
   "ysolde": {
       "name": "Ysolde Ash",
