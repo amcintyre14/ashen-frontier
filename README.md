@@ -53,8 +53,10 @@ their sheet arrives. So far, Darric has:
 
 - **Idle**: 30 frames played forward then backward, a ~4-second breathing
   loop (battle and cards)
-- **Run**: 30 frames, a 1.25-second stride; he runs in from the left at the
-  start of every wave Other animations come one at a time.
+- **Run**: 30 frames, a 1.25-second stride. He runs in from the left at the
+  start of a stage; for Attack and Gladius Strike he runs to the enemy,
+  strikes and runs back; when a wave is cleared he runs off the right edge
+  and the next wave starts with him running in from the left Other animations come one at a time.
 
 To add an animation (transparent background):
 

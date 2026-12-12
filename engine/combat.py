@@ -363,7 +363,7 @@ class Battle:
         target.hp = max(0, target.hp - (amount - absorbed))
         self.events.append({'type': 'damage', 'source': source,
                             'target': target, 'amount': amount, 'kind': kind,
-                            'absorbed': absorbed})
+                            'absorbed': absorbed, 'hp': target.hp})
         if not target.is_hero and target.enrage_below and not target.enraged \
                 and target.alive and target.hp <= target.max_hp * target.enrage_below:
             target.enraged = True
@@ -387,7 +387,7 @@ class Battle:
                 self._log('{} heals {} for {}.'.format(
                     source.name, target.name, healed))
             self.events.append({'type': 'heal', 'target': target,
-                                'amount': healed})
+                                'amount': healed, 'hp': target.hp})
         return healed
 
     def _debuff_lands(self, unit, target, eff):

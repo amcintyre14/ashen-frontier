@@ -254,7 +254,7 @@ class SpriteDataTests(unittest.TestCase):
                 self.assertNotEqual(name, name.split('_')[0] + '_{:02d}.png')
             clips = []
             for key, spec in info.items():
-                if key in ('set', 'abilities', 'scale'):
+                if key in ('set', 'abilities', 'scale', 'melee'):
                     continue
                 clips += spec if isinstance(spec, list) else [spec]
             for spec in info.get('abilities', {}).values():

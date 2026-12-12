@@ -94,6 +94,9 @@ class Animator:
         self.node = node
         self.k = k                     # screen points per sheet pixel
         self.speed = 1.0
+        self.run_left = None           # seconds left on a timed loop
+        self.run_speed = 1.0
+        self.run_then = None
         self.queue = []
         self.frames = []
         self.index = 0
@@ -133,12 +136,29 @@ class Animator:
         if not self.queue and not self.hold and (self.loop or not self.frames):
             self._start(anim, loop=True)
 
+    @property
+    def running(self):
+        return self.run_left is not None
+
+    def run_for(self, role, seconds, speed=1.0, then=None):
+        """Loop a role (e.g. the run) for a set time, then go back to the
+        base loop and call `then`."""
+        clips = self.clip(role)
+        if not clips:
+            return
+        self.queue, self.hold = [], False
+        self._start(clips[0], loop=True)
+        self.run_left = max(0.0, seconds)
+        self.run_speed = speed
+        self.run_then = then
+
     def play(self, role, hold=False):
         clips = self.clip(role)
         if not clips:
             return 0.0
         self.queue = list(clips)
         self.hold = hold
+        self.run_left = None
         duration = 0.0
         for c in clips:
             frames, name = self._frames_for(c)
@@ -187,7 +207,17 @@ class Animator:
     def update(self, dt):
         if not self.frames:
             return
-        self.t += dt * self.speed
+        rate = self.speed
+        if self.run_left is not None:
+            rate *= self.run_speed
+            self.run_left -= dt
+            if self.run_left <= 0:
+                then, self.run_left, self.run_then = self.run_then, None, None
+                self._start(self.base, loop=True)
+                if then:
+                    then()
+                return
+        self.t += dt * rate
         step = 1.0 / self.fps
         while self.t >= step:
             self.t -= step

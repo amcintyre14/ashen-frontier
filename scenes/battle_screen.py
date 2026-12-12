@@ -15,6 +15,11 @@ from engine.units import short_name
 
 from .game import Screen
 from .sprites import RUN_IN_DISTANCE, hero_figure
+
+RUN_SPEED = 520           # points per second when a hero runs on screen
+RUN_ANIM_SPEED = 2.2      # run cycle plays faster to match that pace
+STRIKE_TIME = 0.4         # pause at the enemy for the blow to land
+EXIT_MARGIN = 140         # how far past the screen edge heroes run off
 from .widgets import (ACCENT, BAD, BTN, DIM, GOLD, GOOD, PANEL, PANEL_HI,
                       SHIELD, TEXT, Bar, Button, hp_color, label, paragraph,
                       rect,
@@ -58,6 +63,11 @@ class BattleScreen(Screen):
         self.timer = 0.0
         self.summary = None
         self.overlay = None
+        self.clock = 0.0             # screen time, for the playback timeline
+        self.timeline = []           # (due, seq, event) waiting to be shown
+        self.seq = 0
+        self.busy_until = 0.0        # no new turn before this time
+        self.cursor = None           # when the current action's hits land
         # Auto and Speed unlock once this stage has been cleared with 3 stars.
         self.unlocked = game.profile.stars.get(stage_id, 0) >= 3
 
@@ -161,7 +171,7 @@ class BattleScreen(Screen):
         layer = Node(parent=self.unit_layer)
         bw = 330
         nodes = {'unit': u, 'center': (cx, cy), 'size': (bw, bh),
-                 'block': layer}
+                 'block': layer, 'shown_hp': u.hp}
         nodes['bg'] = rect((cx, cy), (bw, bh), PANEL, layer)
         nodes['bg'].alpha = 0.0
         icon_size = 52 if u.boss else 40
@@ -175,6 +185,7 @@ class BattleScreen(Screen):
         if anim:
             anim.sset.preload()       # no hitch the first time a move plays
             nodes['icon'] = node
+            nodes['home'] = tuple(node.position)
             self.animators[u.uid] = anim
             if not u.alive:
                 if anim.clip('fall'):
@@ -200,39 +211,49 @@ class BattleScreen(Screen):
     # ------------------------------------------------------------ frame
     def update(self, dt):
         b = self.battle
-        if self.summary is None and b.result:
-            self.summary = self.game.profile.finish_battle(self.stage_id, b)
-            self.game.save()
-        if self.summary is not None:
+        speed = 1.0 / FAST_FACTOR if self.fast_on else 1.0
+        self.clock += dt
+        self.step_delay = STEP_DELAY / speed
+        for anim in self.animators.values():
+            anim.speed = speed
+            anim.update(dt)
+        self.flush_events()
+        self.process_due()
+        idle = self.clock >= self.busy_until and not self.timeline
+
+        if b.result and idle:
+            if self.summary is None:
+                self.summary = self.game.profile.finish_battle(self.stage_id, b)
+                self.game.save()
             if self.overlay is None:
-                self.flush_events()
                 self.show_result()
             return
+        if self.summary is not None:
+            return
 
-        delay = STEP_DELAY * (FAST_FACTOR if self.fast_on else 1.0)
-        self.step_delay = delay
-        for uid, anim in self.animators.items():
-            anim.speed = 1.0 / FAST_FACTOR if self.fast_on else 1.0
-            anim.update(dt)
-        if b.awaiting:
-            if self.auto_on:
+        if idle:
+            if b.awaiting:
+                if self.auto_on:
+                    self.timer += dt
+                    if self.timer >= self.step_delay:
+                        self.timer = 0.0
+                        b.act(*choose(b, b.actor))
+                        self.set_mode('idle')
+            elif not b.result:
                 self.timer += dt
-                if self.timer >= delay:
+                if self.timer >= self.step_delay:
                     self.timer = 0.0
-                    b.act(*choose(b, b.actor))
-                    self.set_mode('idle')
-        else:
-            self.timer += dt
-            if self.timer >= delay:
-                self.timer = 0.0
-                b.step()
-                # Skip straight past turns that need no pause.
-                while not b.result and not b.awaiting and not self._visible():
                     b.step()
-        self.flush_events()
+                    # Skip straight past turns that need no pause.
+                    while not b.result and not b.awaiting and \
+                            not self._visible():
+                        b.step()
+            self.flush_events()
+            self.process_due()
         self.refresh()
-        key = (b.actor.uid if b.awaiting and b.actor else None, self.mode,
-               self.pending, self.auto_on)
+        busy = not (self.clock >= self.busy_until and not self.timeline)
+        key = (b.actor.uid if b.awaiting and b.actor and not busy else None,
+               self.mode, self.pending, self.auto_on)
         if key != self.menu_key:
             self.menu_key = key
             self.rebuild_menu()
@@ -241,80 +262,226 @@ class BattleScreen(Screen):
         return any(e['type'] in ('action', 'damage', 'heal', 'wave', 'fall')
                    for e in self.battle.events)
 
+    # ------------------------------------------------------------ timeline
+    # The engine resolves a whole action at once. The screen plays it back on
+    # a timeline: a melee hero runs to the target first, so the hits (and the
+    # HP bars) only change when he arrives; between waves the heroes run off
+    # to the right before the next wave appears.
+
+    def schedule(self, due, ev):
+        self.seq += 1
+        self.timeline.append((due, self.seq, ev))
+
     def flush_events(self):
         for ev in self.battle.drain_events():
             t = ev['type']
-            if t in ('wave', 'summon'):
-                # Redraw the enemy side now so later events find new units.
-                self.build_units(enemies_only=True)
-            if t == 'damage':
-                self.show_hit(ev)
-                anim = self.animators.get(ev['target'].uid)
-                if anim and ev['target'].alive and not anim.busy:
-                    anim.play('hurt')
-            elif t == 'heal':
-                self.float_on(ev['target'], '+{}'.format(ev['amount']),
-                              FLOAT_COLORS['heal'], 26)
-            elif t == 'miss':
-                self.float_on(ev['target'], 'Miss', DIM, 24)
-            elif t == 'parry':
-                self.float_on(ev['unit'], 'Parry!', GOLD, 26)
-                anim = self.animators.get(ev['unit'].uid)
-                if anim:
-                    anim.play('parry')
-            elif t == 'action':
-                self.finish_combo()
-                self.attacker = ev['unit']
-                self.hits = {}            # target uid -> [damage, ...]
-                self.lunges = 0
-                self.float_on(ev['unit'], ev['ability'], TEXT, 20, dy=46,
-                              duration=1.0)
-                anim = self.animators.get(ev['unit'].uid)
-                if anim:
-                    length = anim.play(ev.get('ability_id') or 'attack') \
-                        or anim.play('attack')
-                    # Let the animation finish before the next turn starts.
-                    self.timer = min(self.timer, getattr(
-                        self, 'step_delay', STEP_DELAY) - length)
-            elif t == 'enrage':
-                self.float_on(ev['unit'], 'Enraged!', BAD, 30, dy=46)
-            elif t == 'fall':
-                n = self.unit_nodes.get(ev['unit'].uid)
-                anim = self.animators.get(ev['unit'].uid)
-                if anim and anim.clip('fall'):
-                    anim.play('fall', hold=True)
-                elif n:
-                    n['icon'].run_action(Action.fade_to(0.25, 0.5))
-            elif t == 'end' and ev['result'] == 'victory':
-                for h in self.battle.living(self.battle.heroes):
-                    anim = self.animators.get(h.uid)
-                    if anim:
-                        anim.play('victory', hold=True)
-            elif t == 'wave':
-                self.run_in()
-                if ev['index'] > 0:
-                    w, h = self.game.size
-                    self.float_text('Wave {}'.format(ev['index'] + 1),
-                                    (w / 2, h * 0.62), GOLD, 46, 1.4)
+            now = self.clock if self.cursor is None else max(self.clock,
+                                                              self.cursor)
+            if t == 'turn':
+                self.cursor = None
+                continue
+            if t == 'action' and self.approaches(ev):
+                arrive, back = self.plan_approach(ev)
+                self.schedule(self.clock, ev)
+                self.cursor = arrive             # hits land on arrival
+                self.schedule(back, {'type': '_return', 'unit': ev['unit']})
+                continue
+            if t == 'wave' and ev['index'] > 0:
+                start = max(now, self.busy_until)
+                exit_time = self.exit_duration()
+                self.schedule(start, {'type': '_exit'})
+                self.schedule(start + exit_time, ev)
+                self.busy_until = start + exit_time
+                continue
+            if t == 'end':
+                self.schedule(max(now, self.busy_until), ev)
+                continue
+            self.schedule(now, ev)
+
+    def process_due(self):
+        self.timeline.sort(key=lambda e: (e[0], e[1]))
+        while self.timeline and self.timeline[0][0] <= self.clock:
+            _, _, ev = self.timeline.pop(0)
+            self.handle(ev)
         self.finish_combo()
 
+    def handle(self, ev):
+        t = ev['type']
+        if t in ('wave', 'summon'):
+            # Redraw the enemy side now so later events find new units.
+            self.build_units(enemies_only=True)
+        if t == 'damage':
+            self.show_hit(ev)
+            self.set_shown_hp(ev['target'], ev.get('hp'))
+            anim = self.animators.get(ev['target'].uid)
+            if anim and ev['target'].alive and not anim.busy:
+                anim.play('hurt')
+        elif t == 'heal':
+            self.set_shown_hp(ev['target'], ev.get('hp'))
+            self.float_on(ev['target'], '+{}'.format(ev['amount']),
+                          FLOAT_COLORS['heal'], 26)
+        elif t == 'miss':
+            self.float_on(ev['target'], 'Miss', DIM, 24)
+        elif t == 'parry':
+            self.float_on(ev['unit'], 'Parry!', GOLD, 26)
+            anim = self.animators.get(ev['unit'].uid)
+            if anim:
+                anim.play('parry')
+        elif t == 'action':
+            self.finish_combo()
+            self.attacker = ev['unit']
+            self.hits = {}            # target uid -> [damage, ...]
+            self.lunges = 0
+            self.float_on(ev['unit'], ev['ability'], TEXT, 20, dy=46,
+                          duration=1.0)
+            anim = self.animators.get(ev['unit'].uid)
+            if anim and not anim.running:
+                length = anim.play(ev.get('ability_id') or 'attack') \
+                    or anim.play('attack')
+                self.hold(length)
+        elif t == '_return':
+            self.run_home(ev['unit'])
+        elif t == '_exit':
+            self.run_off()
+        elif t == 'enrage':
+            self.float_on(ev['unit'], 'Enraged!', BAD, 30, dy=46)
+        elif t == 'fall':
+            n = self.unit_nodes.get(ev['unit'].uid)
+            anim = self.animators.get(ev['unit'].uid)
+            if anim and anim.clip('fall'):
+                anim.play('fall', hold=True)
+            elif n:
+                n['icon'].run_action(Action.fade_to(0.25, 0.5))
+        elif t == 'end' and ev['result'] == 'victory':
+            for h in self.battle.living(self.battle.heroes):
+                anim = self.animators.get(h.uid)
+                if anim:
+                    anim.play('victory', hold=True)
+        elif t == 'wave':
+            self.run_in()
+            if ev['index'] > 0:
+                w, h = self.game.size
+                self.float_text('Wave {}'.format(ev['index'] + 1),
+                                (w / 2, h * 0.62), GOLD, 46, 1.4)
+
+    def hold(self, seconds):
+        """Keep the next turn from starting for this long."""
+        self.busy_until = max(self.busy_until, self.clock + seconds)
+
+    def set_shown_hp(self, unit, hp):
+        n = self.unit_nodes.get(unit.uid)
+        if n is not None and hp is not None:
+            n['shown_hp'] = hp
+
+    # ------------------------------------------------------------ running
+    def time_scale(self):
+        return FAST_FACTOR if self.fast_on else 1.0
+
+    def runner(self, unit):
+        """(node, animator, block) for a hero who can run, else None."""
+        n = self.unit_nodes.get(unit.uid)
+        anim = self.animators.get(unit.uid)
+        if n is None or anim is None or not anim.clip('enter'):
+            return None
+        return n['icon'], anim, n
+
+    def approaches(self, ev):
+        """Melee heroes run to a single enemy target for physical moves."""
+        u = ev['unit']
+        if not u.is_hero or not self.runner(u):
+            return False
+        if not self.animators[u.uid].info.get('melee'):
+            return False
+        ab = load('abilities')[ev['ability_id']]
+        if ab['target'] != 'enemy' or not ev['targets']:
+            return False
+        stats = [e['stat'] for e in ab['effects'] if e['type'] == 'damage']
+        stats = [u.attack_stat if st == 'main' else st for st in stats]
+        return 'atk' in stats
+
+    def plan_approach(self, ev):
+        """Start the run to the target now. Returns (arrive, leave) times."""
+        u = ev['unit']
+        node, anim, n = self.runner(u)
+        target = self.unit_nodes.get(ev['targets'][0].uid)
+        if target is None:
+            return self.clock, self.clock
+        tx, ty = target['center']
+        tw, th = target['size']
+        dest = (tx - tw / 2 - 20, ty - th / 2 + 2)   # just left of the enemy
+        hx, hy = n['home']
+        dist = ((dest[0] - hx) ** 2 + (dest[1] - hy) ** 2) ** 0.5
+        k = self.time_scale()
+        go = dist / RUN_SPEED * k
+        hits = sum(1 for e in load('abilities')[ev['ability_id']]['effects']
+                   if e['type'] == 'damage')
+        strike = (STRIKE_TIME + HIT_GAP * (hits - 1)) * k
+        anim.run_for('enter', go, RUN_ANIM_SPEED)
+        node.run_action(Action.move_to(dest[0], dest[1], go))
+        arrive = self.clock + go
+        leave = arrive + strike
+        self.busy_until = max(self.busy_until, leave + go)
+        return arrive, leave
+
+    def run_home(self, unit):
+        r = self.runner(unit)
+        if r is None:
+            return
+        node, anim, n = r
+        hx, hy = n['home']
+        x, y = node.position
+        back = ((hx - x) ** 2 + (hy - y) ** 2) ** 0.5 / RUN_SPEED \
+            * self.time_scale()
+        node.x_scale = -1.0                     # face home while running
+        anim.run_for('enter', back, RUN_ANIM_SPEED,
+                     then=lambda: setattr(node, 'x_scale', 1.0))
+        node.run_action(Action.move_to(hx, hy, back))
+        self.hold(back)
+
+    def exit_duration(self):
+        w = self.game.size[0]
+        far = 0.0
+        for h in self.battle.living(self.battle.heroes):
+            r = self.runner(h)
+            if r:
+                far = max(far, w + EXIT_MARGIN - r[0].position[0])
+        return far / RUN_SPEED * self.time_scale()
+
+    def run_off(self):
+        """Wave cleared: heroes run off the right edge of the screen."""
+        w = self.game.size[0]
+        for h in self.battle.living(self.battle.heroes):
+            r = self.runner(h)
+            if not r:
+                continue
+            node, anim, n = r
+            x, y = node.position
+            t = (w + EXIT_MARGIN - x) / RUN_SPEED * self.time_scale()
+            anim.run_for('enter', t, RUN_ANIM_SPEED)
+            node.run_action(Action.move_to(w + EXIT_MARGIN, y, t))
+
     def run_in(self):
-        """At the start of each wave, heroes with a run animation run in
-        from the left to their place; the fight waits until they arrive."""
+        """At the start of each wave, heroes run in from the left edge to
+        their place; the fight waits until they arrive."""
         longest = 0.0
         for h in self.battle.living(self.battle.heroes):
-            anim = self.animators.get(h.uid)
-            if not anim or not anim.clip('enter'):
+            r = self.runner(h)
+            if not r:
                 continue
-            length = anim.play('enter')
-            node = self.unit_nodes[h.uid]['icon']
-            x, y = node.position
-            node.position = (x - RUN_IN_DISTANCE, y)
-            node.run_action(Action.move_by(RUN_IN_DISTANCE, 0, length))
-            longest = max(longest, length)
-        if longest:
-            self.timer = min(self.timer, getattr(
-                self, 'step_delay', STEP_DELAY) - longest)
+            node, anim, n = r
+            hx, hy = n['home']
+            start = -EXIT_MARGIN if self.battle.wave_index > 0 else \
+                hx - RUN_IN_DISTANCE
+            t = (hx - start) / RUN_SPEED * self.time_scale() \
+                if self.battle.wave_index > 0 else \
+                anim.play('enter') or 0.0
+            node.x_scale = 1.0
+            node.position = (start, hy)
+            if self.battle.wave_index > 0:
+                anim.run_for('enter', t, RUN_ANIM_SPEED)
+            node.run_action(Action.move_to(hx, hy, t))
+            longest = max(longest, t)
+        self.hold(longest)
 
     # ------------------------------------------------------------ hits
     def show_hit(self, ev):
@@ -336,7 +503,7 @@ class BattleScreen(Screen):
                       dx=index * HIT_SPREAD, delay=delay)
         self.shake(target, delay)
         # Hold the next turn until every hit has played.
-        self.timer = min(self.timer, -delay)
+        self.hold(delay + 0.05)
 
     def finish_combo(self):
         """After a multi-hit move, show the hit count and total."""
@@ -370,10 +537,12 @@ class BattleScreen(Screen):
             targets = b.valid_targets(b.actor, self.pending)
         for n in self.unit_nodes.values():
             u = n['unit']
-            frac = u.hp / u.max_hp
+            # HP as of the last hit shown, so bars drop when blows land.
+            hp = n['shown_hp']
+            frac = hp / u.max_hp
             n['hp'].set(frac, hp_color(frac))
             n['shield'].set(min(1.0, u.shield / u.max_hp))
-            n['hp_text'].text = '{}/{}'.format(u.hp, u.max_hp)
+            n['hp_text'].text = '{}/{}'.format(hp, u.max_hp)
             words = []
             for s in u.statuses:
                 word = STATUS_WORDS.get(s['kind'])

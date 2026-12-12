@@ -59,6 +59,7 @@
           "set": "darric",
           "idle": "idle",
           "enter": "run",
+          "melee": true,
           "scale": 0.85
       }
   },
