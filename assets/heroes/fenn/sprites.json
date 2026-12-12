@@ -1,0 +1,17 @@
+{
+  "anims": {
+    "idle": {
+      "frames": 30,
+      "file": "idle_ed1031_{:02d}.png",
+      "size": [
+        158,
+        222
+      ],
+      "mode": "pingpong"
+    }
+  },
+  "frame_size": [
+    158,
+    222
+  ]
+}

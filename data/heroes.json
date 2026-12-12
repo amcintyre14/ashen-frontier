@@ -178,7 +178,12 @@
               "virtuoso",
               45
           ]
-      ]
+      ],
+      "sprites": {
+          "set": "fenn",
+          "idle": "idle",
+          "scale": 0.8
+      }
   },
   "mira": {
       "name": "Mira Solenne",
