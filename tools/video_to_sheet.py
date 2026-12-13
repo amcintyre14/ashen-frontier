@@ -16,6 +16,11 @@ light parts of the character (highlights, white cloth) are kept as long as
 they are not connected to the background. Edges are softened and the
 background colour is taken out of edge pixels so no halo is left.
 
+With a green (or magenta) screen, background-coloured specks inside the
+character are painted over from the surrounding colours, and any colour
+spill left on the edges is removed. Use green only for characters with no
+green in their design, magenta for those that wear green.
+
 The sheet then goes through tools/slice_sprites.py like any other sheet.
 """
 import argparse
@@ -36,6 +41,8 @@ HOLE_MIN = 600        # enclosed background-coloured gaps bigger than this
 HOLE_FLAT = 10        #   and this close to the background are cut out too
 CELL_PAD = 0.12       # empty space around the figure, share of the cell
 GRID = (6, 5)
+SPILL = 18            # a screen colour this far above the other channels is
+                      # a speck of background, painted over from around it
 
 
 def extract_frames(video, count, workdir):
@@ -50,6 +57,34 @@ def background_colour(frames):
     f = frames[0]
     border = np.concatenate([f[0], f[-1], f[:, 0], f[:, -1]])
     return np.median(border, axis=0)
+
+
+def screen_channels(bg):
+    """Which channels make up a coloured screen: [1] for green, [0, 2] for
+    magenta; None for white, grey or other unsaturated backgrounds."""
+    if bg.max() - bg.min() < 80:
+        return None
+    hi = [c for c in range(3) if bg[c] > bg.min() + 80]
+    return hi if len(hi) in (1, 2) else None
+
+
+def screen_spill(img, bg):
+    """How strongly each pixel leans toward the screen colour."""
+    hi = screen_channels(bg)
+    if hi is None:
+        return None
+    lo = [c for c in range(3) if c not in hi]
+    return img[..., hi].min(axis=2) - img[..., lo].max(axis=2)
+
+
+def despill(img, bg):
+    hi = screen_channels(bg)
+    lo = [c for c in range(3) if c not in hi]
+    cap = img[..., lo].max(axis=2)
+    out = img.copy()
+    for c in hi:
+        out[..., c] = np.minimum(out[..., c], cap)
+    return out
 
 
 def key_out(rgb, bg):
@@ -69,6 +104,13 @@ def key_out(rgb, bg):
         elif (stats[lab, cv2.CC_STAT_AREA] >= HOLE_MIN
               and dist[comp].mean() < HOLE_FLAT):
             bg_mask |= comp            # gap enclosed by arms, legs, weapon
+    spill = screen_spill(img, bg)
+    if spill is not None:
+        specks = (spill > SPILL) & ~bg_mask
+        specks = cv2.dilate(specks.astype(np.uint8), np.ones((3, 3), np.uint8))
+        specks &= ~bg_mask
+        img = cv2.inpaint(rgb, specks.astype(np.uint8), 3,
+                          cv2.INPAINT_TELEA).astype(np.float32)
     alpha = np.where(bg_mask, 0.0, 1.0)
     band = cv2.dilate(bg_mask.astype(np.uint8),
                       np.ones((2 * EDGE_BAND + 1,) * 2, np.uint8)) > 0
@@ -79,6 +121,8 @@ def key_out(rgb, bg):
     # take the background colour out of semi-transparent edge pixels
     a = np.maximum(alpha, 1e-3)[..., None]
     fg = np.clip(bg + (img - bg) / a, 0, 255)
+    if spill is not None:          # no screen colour left on the edges
+        fg = despill(fg, bg)
     out = np.dstack([np.where(alpha[..., None] > 0, fg, 0),
                      alpha * 255]).astype(np.uint8)
     return out
