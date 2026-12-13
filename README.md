@@ -52,6 +52,12 @@ Heroes with art show animated sprites; the rest use an emoji until their art
 arrives. No hero has animations right now: they are being redone from a
 consistent template.
 
+- **From a video (preferred):** a 2-3 second clip of the hero on a flat
+  background with a still camera gives much smoother frames than a generated
+  sheet. Keep it as `art/<hero>_<anim>.mp4`, run
+  `python tools/video_to_sheet.py art/<hero>_<anim>.mp4 art/<hero>_<anim>.png`
+  (needs ffmpeg and OpenCV), then slice that sheet as usual. No
+  `clear_below` is needed in the spec.
 - **Portraits:** square character art shown on the hero's profile. Keep the
   original in `art/<hero>_portrait.jpg`, put a 512x512 copy at
   `assets/heroes/<hero>/portrait.jpg` and add `"portrait": "<hero>/portrait.jpg"`

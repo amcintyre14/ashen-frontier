@@ -58,7 +58,7 @@
       "sprites": {
           "set": "darric",
           "idle": "idle",
-          "scale": 0.9
+          "scale": 0.86
       },
       "portrait": "darric/portrait.jpg"
   },
