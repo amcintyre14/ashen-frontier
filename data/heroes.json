@@ -121,7 +121,7 @@
       "sprites": {
           "set": "ysolde",
           "idle": "idle",
-          "scale": 0.8
+          "scale": 0.78
       }
   },
   "fenn": {

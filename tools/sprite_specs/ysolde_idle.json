@@ -1,1 +1,1 @@
-{"grid": [6, 5], "clear_below": [20, 60], "pin_feet_x": true, "anims": [{"name": "idle", "frames": 30}]}
+{"grid": [6, 5], "pin_feet_x": true, "anims": [{"name": "idle", "frames": 30}]}

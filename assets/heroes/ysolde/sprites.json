@@ -2,15 +2,15 @@
   "anims": {
     "idle": {
       "frames": 30,
-      "file": "idle_6401b9_{:02d}.png",
+      "file": "idle_197c3f_{:02d}.png",
       "size": [
-        142,
-        223
+        148,
+        282
       ]
     }
   },
   "frame_size": [
-    142,
-    223
+    148,
+    282
   ]
 }
