@@ -2,16 +2,15 @@
   "anims": {
     "idle": {
       "frames": 30,
-      "file": "idle_ed1031_{:02d}.png",
+      "file": "idle_6b298c_{:02d}.png",
       "size": [
-        158,
-        222
-      ],
-      "mode": "pingpong"
+        174,
+        282
+      ]
     }
   },
   "frame_size": [
-    158,
-    222
+    174,
+    282
   ]
 }

@@ -4,7 +4,7 @@ Usage (from the repo root, on a computer with ffmpeg, Pillow, numpy and
 OpenCV):
 
     python tools/video_to_sheet.py VIDEO.mp4 OUT_SHEET.png [--frames 30]
-        [--figure-height 400]
+        [--figure-height 280] [--protect]
 
 The video should show one character on a flat background (white, green,
 magenta...) with a still camera. The background colour is read from the
@@ -19,7 +19,10 @@ background colour is taken out of edge pixels so no halo is left.
 With a green (or magenta) screen, background-coloured specks inside the
 character are painted over from the surrounding colours, and any colour
 spill left on the edges is removed. Use green only for characters with no
-green in their design, magenta for those that wear green.
+green in their design, magenta for those that wear green. If a character
+that wears the screen colour was filmed on it anyway, pass --protect: then
+only specks close to the bright screen colour are painted over and spill
+is removed from the outline only, so their own green (or magenta) stays.
 
 The sheet then goes through tools/slice_sprites.py like any other sheet.
 """
@@ -43,6 +46,8 @@ CELL_PAD = 0.12       # empty space around the figure, share of the cell
 GRID = (6, 5)
 SPILL = 18            # a screen colour this far above the other channels is
                       # a speck of background, painted over from around it
+PROTECT_NEAR = 90     # with --protect, a speck must also be this close to
+                      # the screen colour (dark or muted greens are kept)
 
 
 def extract_frames(video, count, workdir):
@@ -87,7 +92,7 @@ def despill(img, bg):
     return out
 
 
-def key_out(rgb, bg):
+def key_out(rgb, bg, protect=False):
     """Return an RGBA image with the background removed."""
     img = rgb.astype(np.float32)
     dist = np.abs(img - bg).max(axis=2)
@@ -107,6 +112,8 @@ def key_out(rgb, bg):
     spill = screen_spill(img, bg)
     if spill is not None:
         specks = (spill > SPILL) & ~bg_mask
+        if protect:
+            specks &= dist < PROTECT_NEAR
         specks = cv2.dilate(specks.astype(np.uint8), np.ones((3, 3), np.uint8))
         specks &= ~bg_mask
         img = cv2.inpaint(rgb, specks.astype(np.uint8), 3,
@@ -122,14 +129,20 @@ def key_out(rgb, bg):
     a = np.maximum(alpha, 1e-3)[..., None]
     fg = np.clip(bg + (img - bg) / a, 0, 255)
     if spill is not None:          # no screen colour left on the edges
-        fg = despill(fg, bg)
+        clean = despill(fg, bg)
+        if protect:
+            edge = (band | (alpha < 1))[..., None]
+            fg = np.where(edge, clean, fg)
+        else:
+            fg = clean
     out = np.dstack([np.where(alpha[..., None] > 0, fg, 0),
                      alpha * 255]).astype(np.uint8)
     return out
 
 
-def build_sheet(frames, figure_height):
-    keyed = [key_out(f, background_colour(frames)) for f in frames]
+def build_sheet(frames, figure_height, protect=False):
+    bg = background_colour(frames)
+    keyed = [key_out(f, bg, protect) for f in frames]
     # one crop box for every frame, so the character never shifts
     ys, xs = np.nonzero(np.max([k[..., 3] for k in keyed], axis=0) > 8)
     crop = [k[ys.min():ys.max() + 1, xs.min():xs.max() + 1] for k in keyed]
@@ -154,13 +167,15 @@ def main():
     ap.add_argument('out')
     ap.add_argument('--frames', type=int, default=30)
     ap.add_argument('--figure-height', type=int, default=280)
+    ap.add_argument('--protect', action='store_true',
+                    help='the character wears the screen colour')
     args = ap.parse_args()
     work = tempfile.mkdtemp()
     try:
         frames = extract_frames(args.video, args.frames, work)
     finally:
         shutil.rmtree(work)
-    sheet = build_sheet(frames, args.figure_height)
+    sheet = build_sheet(frames, args.figure_height, args.protect)
     sheet.save(args.out)
     print('{}: {} frames, sheet {}x{}'.format(args.out, len(frames),
                                               *sheet.size))

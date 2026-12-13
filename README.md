@@ -58,7 +58,7 @@ consistent template.
   sheet. Keep it as `art/<hero>_<anim>.mp4`, run
   `python tools/video_to_sheet.py art/<hero>_<anim>.mp4 art/<hero>_<anim>.png`
   (needs ffmpeg and OpenCV; it also paints over specks of screen colour on
-  the hero), then slice that sheet as usual. No
+  the hero; add `--protect` if the hero wears the screen colour), then slice that sheet as usual. No
   `clear_below` is needed in the spec.
 - **Portraits:** square character art shown on the hero's profile. Keep the
   original in `art/<hero>_portrait.jpg`, put a 512x512 copy at
