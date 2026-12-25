@@ -14,7 +14,7 @@ from engine.data import load
 from engine.units import short_name
 
 from .game import Screen
-from .sprites import RUN_IN_DISTANCE, hero_figure
+from .sprites import RUN_IN_DISTANCE, hero_figure, stage_background
 
 RUN_SPEED = 520           # points per second when a hero runs on screen
 RUN_ANIM_SPEED = 2.2      # run cycle plays faster to match that pace
@@ -89,6 +89,7 @@ class BattleScreen(Screen):
         ph = self.panel_h
         self.menu_key = None
         self.overlay = None
+        stage_background(g, self.stage_id, (w, h))
         rect((w / 2, ph / 2), (w, ph), PANEL, g)
 
         self.title = label('', (24, h - 36), g, self.small + 6, TEXT,
