@@ -226,7 +226,7 @@ class RegenTests(unittest.TestCase):
         # Ticks happen at the start of Garrick's next two turns, then stop.
         gains = [ticks[0] - after_heal, ticks[1] - ticks[0], ticks[2] - ticks[1]]
         # The test enemy still deals 1-damage hits, so allow a little slack.
-        lo, hi = int(garrick.max_hp * 0.01) - 2, round(garrick.max_hp * 0.03) + 1
+        lo, hi = int(garrick.max_hp * 0.04) - 2, round(garrick.max_hp * 0.08) + 1
         self.assertTrue(lo <= gains[0] <= hi, gains)
         self.assertTrue(lo <= gains[1] <= hi, gains)
         self.assertLessEqual(gains[2], 0, gains)

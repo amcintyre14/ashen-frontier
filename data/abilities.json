@@ -38,7 +38,7 @@
   "evasive_step": {"name": "Evasive Step", "cd": 4, "target": "self", "ai": "stance", "desc": "+30% Evasion for 2 turns.", "effects": []},
   "execute": {"name": "Execute", "cd": 4, "target": "enemy", "ai": "attack", "desc": "200% ATK to one enemy; double damage if it is below 30% HP.", "effects": []},
   "dance_of_blades": {"name": "Dance of Blades", "cd": 6, "target": "all_enemies", "ai": "aoe", "desc": "Six hits of 50% ATK to random enemies.", "effects": []},
-  "quick_bandage": {"name": "Quick Bandage", "cd": 2, "target": "ally", "ai": "heal", "desc": "Heals one ally for 180% MAG, then they regenerate 1-3% of max HP at the start of each of their next 2 turns.", "effects": [{"type": "heal", "stat": "mag", "pct": 1.8}, {"type": "regen", "min": 0.01, "max": 0.03, "turns": 2}]},
+  "quick_bandage": {"name": "Quick Bandage", "cd": 2, "target": "ally", "ai": "heal", "desc": "Heals one ally for 180% MAG, then they regenerate 4-8% of max HP at the start of each of their next 2 turns.", "effects": [{"type": "heal", "stat": "mag", "pct": 1.8}, {"type": "regen", "min": 0.04, "max": 0.08, "turns": 2}]},
   "smelling_salts": {"name": "Smelling Salts", "cd": 3, "target": "all_allies", "ai": "heal", "desc": "Heals all allies for 75% MAG.", "effects": [{"type": "heal", "stat": "mag", "pct": 0.75}]},
   "antidote": {"name": "Antidote", "cd": 3, "target": "ally", "ai": "heal", "desc": "Removes all debuffs from one ally and heals them for 120% MAG.", "effects": []},
   "stimulant": {"name": "Stimulant", "cd": 4, "target": "ally", "ai": "buff", "desc": "One ally gains +25% ATK, MAG and SPD for 2 turns.", "effects": []},

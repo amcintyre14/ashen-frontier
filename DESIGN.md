@@ -110,6 +110,10 @@ Findings:
   on 1-5 and 1-7.
 - Fenn's party is the slowest: boss fights take about 32 turns per hero
   against about 24 for the others.
+- Regen (Nell's Quick Bandage) raised from 1-3% to 4-8% of max HP per
+  tick, boosted by the healer's Healing Bonus: about 12-23 HP a tick on a
+  level 6 Darric instead of 2-8. Clear rates unchanged; a few more 3-star
+  wins for Nell's parties.
 - Gear (balance_report.py's third argument dresses every hero in a full set):
   a full Uncommon set at the stage's level is worth about 2 levels. With it,
   every World 1 stage is 3 stars nearly every time at the recommended level,

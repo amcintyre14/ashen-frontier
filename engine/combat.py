@@ -179,7 +179,7 @@ class Battle:
         regen = unit.status('regen')
         if regen and unit.alive:
             amount = max(1, int(round(unit.max_hp * self.rng.uniform(
-                regen['min'], regen['max']))))
+                regen['min'], regen['max']) * (1 + regen.get('bonus', 0)))))
             healed = self._heal(unit, unit, amount, quiet=True)
             if healed:
                 self._log('{} regenerates {} HP.'.format(unit.name, healed))
@@ -293,6 +293,7 @@ class Battle:
                     if t.alive:
                         self._add_status(t, {'kind': 'regen', 'min': eff['min'],
                                              'max': eff['max'],
+                                             'bonus': unit.stat('heal_bonus'),
                                              'turns': eff['turns']})
             elif kind == 'drain_heal':
                 allies = self.living(self.allies_of(unit))
