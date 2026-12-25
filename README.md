@@ -63,7 +63,8 @@ consistent template.
 - **Stage backgrounds:** prompts in `docs/background_prompts.md`. Keep the
   original as `art/backgrounds/<stage>.jpg` and a game copy (JPEG, quality
   85) at `assets/backgrounds/<stage>.jpg`. The battle screen fills the screen
-  with it under a light dark veil; stages without one keep the plain colour.
+  with it under a dark veil set per stage in `data/backgrounds.json`
+  (stronger on bright scenes); stages without art keep the plain colour.
 - **Portraits:** square character art shown on the hero's profile. Keep the
   original in `art/<hero>_portrait.jpg`, put a 512x512 copy at
   `assets/heroes/<hero>/portrait.jpg` and add `"portrait": "<hero>/portrait.jpg"`

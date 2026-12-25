@@ -283,7 +283,7 @@ def hero_portrait(parent, hero_id, center, side):
     return node
 
 
-BG_DIM = 0.30            # dark veil over stage backgrounds, for readability
+BG_DIM = 0.30            # dark veil if data/backgrounds.json has no value
 BG_TOP_SHADE = 0.35      # extra shade behind the title and top buttons
 
 
@@ -302,7 +302,7 @@ def stage_background(parent, stage_id, size):
     node.size = (iw * k, ih * k)
     veil = SpriteNode(color='#000000', size=(w, h), position=(w / 2, h / 2),
                       parent=parent)
-    veil.alpha = BG_DIM
+    veil.alpha = load('backgrounds').get(stage_id, BG_DIM)
     # solid shade behind the title row, fading out below it in steps
     solid, fade, steps = 80, 60, 6
     band = SpriteNode(color='#000000', size=(w, solid),
