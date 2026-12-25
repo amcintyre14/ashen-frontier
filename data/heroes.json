@@ -55,11 +55,6 @@
               45
           ]
       ],
-      "sprites": {
-          "set": "darric",
-          "idle": "idle",
-          "scale": 0.86
-      },
       "portrait": "darric/portrait.jpg"
   },
   "ysolde": {
@@ -117,12 +112,7 @@
               "phoenix_ember",
               45
           ]
-      ],
-      "sprites": {
-          "set": "ysolde",
-          "idle": "idle",
-          "scale": 0.78
-      }
+      ]
   },
   "fenn": {
       "name": "Fenn Lark",
@@ -179,12 +169,7 @@
               "virtuoso",
               45
           ]
-      ],
-      "sprites": {
-          "set": "fenn",
-          "idle": "idle",
-          "scale": 0.8
-      }
+      ]
   },
   "mira": {
       "name": "Mira Solenne",
@@ -241,12 +226,7 @@
               "miracle",
               45
           ]
-      ],
-      "sprites": {
-          "set": "mira",
-          "idle": "idle",
-          "scale": 0.76
-      }
+      ]
   },
   "garrick": {
       "name": "Garrick Dunmore",
