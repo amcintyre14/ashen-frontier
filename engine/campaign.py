@@ -5,10 +5,13 @@ stage unlocks once the stage before it has been cleared.
 """
 import json
 import os
+import random
 
+from . import gear as G
 from .combat import Battle
 from .data import load
-from .units import LEVEL_CAP, make_hero, unlocked_abilities, unlocked_traits
+from .units import (LEVEL_CAP, hero_role, make_hero, unlocked_abilities,
+                    unlocked_traits)
 
 PARTY_SIZE = 4
 EXP_BASE = 40             # EXP to next level = EXP_BASE * level ** EXP_POWER
@@ -42,12 +45,14 @@ def starters():
 
 class Profile:
     def __init__(self, starter):
-        self.heroes = {starter: {'level': 1, 'exp': 0}}
+        self.heroes = {starter: {'level': 1, 'exp': 0, 'gear': {}}}
         self.party = [starter]
         self.stars = {}             # stage id -> best stars
         self.starter = starter
         self.pending_recruit = None  # 'starter' after clearing the mega boss
         self.pending_join = None     # hero id to announce after a story join
+        self.items = {}              # item id -> item dict (the bag)
+        self.next_item_id = 1
 
     # ------------------------------------------------------------ stages
     def unlocked(self, stage_id):
@@ -72,16 +77,17 @@ class Profile:
 
     # ------------------------------------------------------------ battle
     def start_battle(self, stage_id, seed=None):
-        units = [make_hero(hid, self.heroes[hid]['level']) for hid in self.party]
+        units = [make_hero(hid, self.heroes[hid]['level'],
+                           gear=self.gear_of(hid)) for hid in self.party]
         return Battle(units, stage(stage_id), seed=seed)
 
-    def finish_battle(self, stage_id, battle):
+    def finish_battle(self, stage_id, battle, rng=None):
         """Apply rewards. Returns a summary dict for the results screen."""
         st = stage(stage_id)
         summary = {'result': battle.result, 'stars': battle.stars,
                    'fallen': battle.fallen, 'exp': 0, 'levels': [],
                    'first_clear': False, 'new_best': False, 'recruit': None,
-                   'joined': None}
+                   'joined': None, 'loot': [], 'bag_full': 0}
         if battle.result != 'victory':
             return summary
         best = self.stars.get(stage_id, 0)
@@ -97,11 +103,91 @@ class Profile:
         elif summary['first_clear'] and st.get('recruit') == 'starter':
             self.pending_recruit = 'starter'
             summary['recruit'] = 'starter'
+        self.give_loot(st, summary, rng or random.Random())
         summary['exp'] = st['exp']
         for hid in self.party:
             for lv in self.add_exp(hid, st['exp']):
                 summary['levels'].append((hid, lv, self.unlocks_at(hid, lv)))
         return summary
+
+    # ------------------------------------------------------------ gear
+    def give_loot(self, st, summary, rng):
+        last = all_stages()[-1]['id'] == st['id'] or \
+            world_of(st['id'])['stages'][-1]['id'] == st['id']
+        kinds = [G.class_weapon(h) for h in self.party]
+        drops = G.roll_drops(st, G.stage_type(st, last), kinds,
+                             summary['first_clear'], battle_stars(summary),
+                             rng)
+        for slot, rarity, level, kind in drops:
+            if len(self.items) >= load('gear')['bag_limit']:
+                summary['bag_full'] += 1
+                continue
+            item = G.make_item(self.next_item_id, slot, rarity, level, rng,
+                               kind)
+            self.next_item_id += 1
+            self.items[item['id']] = item
+            summary['loot'].append(item['id'])
+
+    def gear_of(self, hero_id):
+        """Items the hero has equipped, in slot order."""
+        eq = self.heroes[hero_id].get('gear', {})
+        return [self.items[eq[s]] for s in G.slot_order()
+                if s in eq and eq[s] in self.items]
+
+    def equipped(self, hero_id, slot):
+        iid = self.heroes[hero_id].get('gear', {}).get(slot)
+        return self.items.get(iid)
+
+    def wearer(self, item_id):
+        for hid, h in self.heroes.items():
+            if item_id in h.get('gear', {}).values():
+                return hid
+        return None
+
+    def items_for(self, hero_id, slot):
+        """Bag items that fit this slot and hero, best first."""
+        role = hero_role(hero_id)
+        items = [it for it in self.items.values()
+                 if it['slot'] == slot and G.can_use(hero_id, it)]
+        return sorted(items, key=lambda it: -G.score(it, role))
+
+    def equip(self, hero_id, item_id):
+        """Put an item on a hero, taking it off whoever wore it."""
+        item = self.items.get(item_id)
+        if not item or not G.can_use(hero_id, item):
+            return False
+        other = self.wearer(item_id)
+        if other:
+            self.unequip(other, item['slot'])
+        self.heroes[hero_id].setdefault('gear', {})[item['slot']] = item_id
+        return True
+
+    def unequip(self, hero_id, slot):
+        self.heroes[hero_id].get('gear', {}).pop(slot, None)
+
+    def discard(self, item_id):
+        hid = self.wearer(item_id)
+        if hid:
+            self.unequip(hid, self.items[item_id]['slot'])
+        self.items.pop(item_id, None)
+
+    def auto_equip(self, hero_id):
+        """Equip the best free item in every slot (never takes gear off
+        another hero). Returns how many slots changed."""
+        role = hero_role(hero_id)
+        changed = 0
+        for slot in G.slot_order():
+            current = self.equipped(hero_id, slot)
+            best = current
+            for it in self.items_for(hero_id, slot):
+                if self.wearer(it['id']) not in (None, hero_id):
+                    continue
+                if best is None or G.score(it, role) > G.score(best, role):
+                    best = it
+            if best is not current:
+                self.equip(hero_id, best['id'])
+                changed += 1
+        return changed
 
     # ------------------------------------------------------------ heroes
     def add_exp(self, hero_id, amount):
@@ -139,7 +225,7 @@ class Profile:
 
     def add_hero(self, hero_id):
         level = max(h['level'] for h in self.heroes.values())
-        self.heroes[hero_id] = {'level': level, 'exp': 0}
+        self.heroes[hero_id] = {'level': level, 'exp': 0, 'gear': {}}
         if len(self.party) < PARTY_SIZE:
             self.party.append(hero_id)
 
@@ -165,7 +251,9 @@ class Profile:
         return {'heroes': self.heroes, 'party': self.party,
                 'stars': self.stars, 'starter': self.starter,
                 'pending_recruit': self.pending_recruit,
-                'pending_join': self.pending_join}
+                'pending_join': self.pending_join,
+                'items': list(self.items.values()),
+                'next_item_id': self.next_item_id}
 
     @classmethod
     def from_dict(cls, d):
@@ -181,7 +269,21 @@ class Profile:
         p.pending_join = d.get('pending_join')
         if p.pending_join not in p.heroes:
             p.pending_join = None
+        slots = load('gear')['slots']
+        p.items = {it['id']: it for it in d.get('items', [])
+                   if it.get('slot') in slots}
+        p.next_item_id = max([d.get('next_item_id', 1)] +
+                             [i + 1 for i in p.items])
+        for hid, h in p.heroes.items():      # drop gear that no longer fits
+            eq = h.get('gear', {})
+            h['gear'] = {s: i for s, i in eq.items()
+                         if i in p.items and p.items[i]['slot'] == s
+                         and G.can_use(hid, p.items[i])}
         return p
+
+
+def battle_stars(summary):
+    return summary['stars'] if summary['result'] == 'victory' else 0
 
 
 def save_profile(profile, path):

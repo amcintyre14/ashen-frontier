@@ -5,8 +5,8 @@ from engine.units import ROLE_NAMES, hero_stats, playable
 
 from .game import Screen
 from .sprites import hero_portrait
-from .widgets import (ACCENT, DIM, GOLD, PANEL, TEXT, Bar, Button, frame,
-                      label, paragraph)
+from .widgets import (ACCENT, DIM, GOLD, GOOD, PANEL, TEXT, Bar, Button,
+                      frame, label, paragraph)
 
 STAT_ROWS = [
     ('HP', 'hp', False), ('ATK', 'atk', False), ('MAG', 'mag', False),
@@ -41,6 +41,11 @@ class HeroCardScreen(Screen):
               width=5)
         self.buttons.append(Button(g, 'Back', (90, h - 50), (120, 44),
                                    g.show_home, font_size=small + 3))
+        n = len(g.profile.gear_of(hid))
+        self.buttons.append(Button(g, 'Gear ({}/7)'.format(n),
+                                   (250, h - 50), (170, 44),
+                                   lambda: g.show_gear(hid),
+                                   font_size=small + 3))
 
         # ---- left column: identity
         lx, lw = 40, w * 0.30
@@ -81,17 +86,24 @@ class HeroCardScreen(Screen):
 
         # ---- middle column: stats
         sx = w * 0.36
-        stats = hero_stats(hid, level)
+        base = hero_stats(hid, level)
+        stats = hero_stats(hid, level, g.profile.gear_of(hid))
         label('Stats', (sx, h - 110), g, small + 5, TEXT, bold=True,
               anchor=(0, 0.5))
         y = h - 142
+        vx = sx + min(190, w * 0.56 - sx - 52)   # value column, leaves room
         for name, key, pct in STAT_ROWS:
             v = stats[key]
             text = '{:.0f}%'.format(v * 100) if pct else str(v)
             color = TEXT if not pct else DIM
             label(name, (sx, y), g, small, color, anchor=(0, 0.5))
-            label(text, (sx + 190, y), g, small, TEXT, bold=not pct,
+            label(text, (vx, y), g, small, TEXT, bold=not pct,
                   anchor=(1, 0.5))
+            extra = v - base[key]
+            if (pct and extra >= 0.0005) or (not pct and extra > 0):
+                label('+{:.1f}%'.format(extra * 100).replace('.0%', '%')
+                      if pct else '+{}'.format(extra), (vx + 5, y), g,
+                      small - 2, GOOD, anchor=(0, 0.5))
             y -= small * 1.75
 
         # ---- right column: abilities and traits

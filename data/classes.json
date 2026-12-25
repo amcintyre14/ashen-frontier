@@ -1,43 +1,43 @@
 {
   "_comment": "Level 1 stats at Rare rarity. Core stats (hp..spd) grow with level and scale with rarity; the rest stay as written.",
   "gladiator": {
-    "name": "Gladiator", "role": "tank", "attack_stat": "atk",
+    "name": "Gladiator", "role": "tank", "attack_stat": "atk", "weapon": "sword",
     "desc": "A skilled fighter with a short sword and buckler, balanced between attack and defense.",
     "stats": {"hp": 180, "atk": 24, "mag": 5, "def": 14, "res": 10, "spd": 100,
               "crit": 0.08, "crit_dmg": 1.5, "acc": 0.0, "eva": 0.06, "ehit": 0.0, "eres": 0.10, "heal_bonus": 0.0}
   },
   "fire_mage": {
-    "name": "Fire Mage", "role": "striker", "attack_stat": "mag",
+    "name": "Fire Mage", "role": "striker", "attack_stat": "mag", "weapon": "staff",
     "desc": "A spellcaster who sets enemies alight and keeps them burning.",
     "stats": {"hp": 110, "atk": 8, "mag": 30, "def": 8, "res": 14, "spd": 102,
               "crit": 0.10, "crit_dmg": 1.5, "acc": 0.0, "eva": 0.05, "ehit": 0.05, "eres": 0.05, "heal_bonus": 0.0}
   },
   "bard": {
-    "name": "Bard", "role": "support", "attack_stat": "atk",
+    "name": "Bard", "role": "support", "attack_stat": "atk", "weapon": "bow",
     "desc": "A musician whose songs strengthen allies; a bow keeps them dangerous between songs.",
     "stats": {"hp": 130, "atk": 27, "mag": 14, "def": 10, "res": 10, "spd": 110,
               "crit": 0.08, "crit_dmg": 1.5, "acc": 0.0, "eva": 0.08, "ehit": 0.10, "eres": 0.05, "heal_bonus": 0.0}
   },
   "cleric": {
-    "name": "Cleric", "role": "healer", "attack_stat": "mag",
+    "name": "Cleric", "role": "healer", "attack_stat": "mag", "weapon": "mace",
     "desc": "A healer whose holy light mends wounds and wards off harm.",
     "stats": {"hp": 125, "atk": 10, "mag": 20, "def": 11, "res": 16, "spd": 100,
               "crit": 0.05, "crit_dmg": 1.5, "acc": 0.0, "eva": 0.03, "ehit": 0.0, "eres": 0.10, "heal_bonus": 0.0}
   },
   "knight": {
-    "name": "Knight", "role": "tank", "attack_stat": "atk",
+    "name": "Knight", "role": "tank", "attack_stat": "atk", "weapon": "sword",
     "desc": "A sworn defender in heavy armor with sword and kite shield: slower than a Gladiator, but much harder to hurt.",
     "stats": {"hp": 185, "atk": 20, "mag": 4, "def": 18, "res": 12, "spd": 92,
               "crit": 0.05, "crit_dmg": 1.5, "acc": 0.0, "eva": 0.02, "ehit": 0.0, "eres": 0.15, "heal_bonus": 0.0}
   },
   "mercenary": {
-    "name": "Mercenary", "role": "striker", "attack_stat": "atk",
+    "name": "Mercenary", "role": "striker", "attack_stat": "atk", "weapon": "twin_blades",
     "desc": "A sword for hire who fights with two scimitars: fast, hard-hitting and quick to land critical hits.",
     "stats": {"hp": 135, "atk": 28, "mag": 4, "def": 9, "res": 8, "spd": 108,
               "crit": 0.12, "crit_dmg": 1.6, "acc": 0.0, "eva": 0.07, "ehit": 0.0, "eres": 0.05, "heal_bonus": 0.0}
   },
   "field_medic": {
-    "name": "Field Medic", "role": "healer", "attack_stat": "atk",
+    "name": "Field Medic", "role": "healer", "attack_stat": "atk", "weapon": "knife",
     "desc": "A battlefield healer who works with bandages, tonics and steady hands rather than prayer.",
     "stats": {"hp": 130, "atk": 12, "mag": 20, "def": 11, "res": 12, "spd": 102,
               "crit": 0.05, "crit_dmg": 1.5, "acc": 0.0, "eva": 0.04, "ehit": 0.0, "eres": 0.10, "heal_bonus": 0.0}

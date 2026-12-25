@@ -1,0 +1,219 @@
+"""A hero's gear: seven slots on the left, items for the chosen slot on
+the right. Tap Equip to wear an item; Scrap twice to throw it away."""
+from engine import gear as G
+from engine.data import load
+from engine.units import short_name
+
+from .game import Screen
+from .widgets import (ACCENT, BTN, BTN_OFF, DIM, GOOD, PANEL, PANEL_HI, TEXT,
+                      Button, frame, label)
+
+PAGE_SIZE = 5            # items listed per page on the right
+
+
+def rarity_color(item):
+    return load('rarities')[item['rarity']]['color']
+
+
+def stat_line(item, attack_stat):
+    return '   '.join(G.format_stat(s, v, attack_stat)
+                      for s, v in [item['main']] + item['bonus'])
+
+
+class GearScreen(Screen):
+    def __init__(self, game, hero_id, slot='weapon'):
+        Screen.__init__(self, game)
+        self.hero_id = hero_id
+        self.slot = slot
+        self.page = 0
+        self.confirm = None      # item id waiting for a second Scrap tap
+
+    # ------------------------------------------------------------ actions
+    def pick_slot(self, slot):
+        self.slot, self.page, self.confirm = slot, 0, None
+        self.game.rebuild()
+
+    def turn_page(self, step):
+        self.page += step
+        self.confirm = None
+        self.game.rebuild()
+
+    def equip(self, item_id):
+        self.game.profile.equip(self.hero_id, item_id)
+        self.done()
+
+    def unequip(self):
+        self.game.profile.unequip(self.hero_id, self.slot)
+        self.done()
+
+    def auto(self):
+        self.game.profile.auto_equip(self.hero_id)
+        self.done()
+
+    def scrap(self, item_id):
+        if self.confirm != item_id:
+            self.confirm = item_id
+        else:
+            self.game.profile.discard(item_id)
+            self.confirm = None
+        self.done()
+
+    def done(self):
+        self.confirm = self.confirm if self.confirm in \
+            self.game.profile.items else None
+        self.game.save()
+        self.game.rebuild()
+
+    # ------------------------------------------------------------ layout
+    def build(self):
+        g = self.game
+        p = g.profile
+        w, h = g.size
+        small = max(12, int(h * 0.016))
+        hid = self.hero_id
+        hero = load('heroes')[hid]
+        cls = load('classes')[hero['class']]
+        atk_stat = cls['attack_stat']
+        rarity = load('rarities')[hero['rarity']]
+
+        frame((w / 2, h / 2), (w - 32, h - 32), rarity['color'], PANEL, g,
+              width=5)
+        self.buttons.append(Button(g, 'Back', (90, h - 50), (120, 44),
+                                   lambda: g.show_hero(hid),
+                                   font_size=small + 3))
+        label("{}'s Gear".format(hero['name']), (w / 2, h - 50), g,
+              small + 12, TEXT, bold=True)
+        label('Bag {} / {}'.format(len(p.items), load('gear')['bag_limit']),
+              (w - 50, h - 50), g, small, DIM, anchor=(1, 0.5))
+
+        # ---- left: the seven slots
+        lx0, lx1 = 40, w * 0.42
+        top = h - 100
+        row_h = min(64, (top - 190) / 7)
+        for i, slot in enumerate(G.slot_order()):
+            cy = top - row_h * (i + 0.5)
+            cx = (lx0 + lx1) / 2
+            item = p.equipped(hid, slot)
+            chosen = slot == self.slot
+            btn = Button(g, '', (cx, cy), (lx1 - lx0, row_h - 6),
+                         lambda s=slot: self.pick_slot(s),
+                         color=PANEL_HI if chosen else BTN)
+            self.buttons.append(btn)
+            if chosen:
+                frame((cx, cy), (lx1 - lx0, row_h - 6), ACCENT, PANEL_HI, g,
+                      width=2)
+            sname = load('gear')['slots'][slot]['name']
+            if slot == 'weapon':
+                sname = load('gear')['weapon_kinds'][cls['weapon']]['name']
+            label(sname, (lx0 + 14, cy + row_h * 0.18), g, small - 2, DIM,
+                  anchor=(0, 0.5))
+            if item:
+                label(item['name'], (lx0 + 14, cy - row_h * 0.14), g,
+                      small + 1, rarity_color(item), bold=True,
+                      anchor=(0, 0.5))
+                label(G.format_stat(item['main'][0], item['main'][1],
+                                    atk_stat),
+                      (lx1 - 14, cy - row_h * 0.14), g, small - 1, TEXT,
+                      anchor=(1, 0.5))
+            else:
+                label('Empty', (lx0 + 14, cy - row_h * 0.14), g, small,
+                      DIM, anchor=(0, 0.5))
+
+        by = top - row_h * 7 - 34
+        bw = (lx1 - lx0 - 12) / 2
+        self.buttons.append(Button(g, 'Auto-equip', (lx0 + bw / 2, by),
+                                   (bw, 44), self.auto, font_size=small + 1))
+        has = p.equipped(hid, self.slot) is not None
+        self.buttons.append(Button(g, 'Unequip', (lx1 - bw / 2, by),
+                                   (bw, 44), self.unequip, enabled=has,
+                                   font_size=small + 1))
+        totals = G.gear_totals(p.gear_of(hid))
+        text = '   '.join(G.format_stat(s, round(v, 3) if
+                                       load('gear')['stats'][s]['pct'] else v,
+                                       atk_stat)
+                          for s, v in sorted(totals.items(), key=lambda kv:
+                                             list(load('gear')['stats'])
+                                             .index(kv[0])))
+        label('Gear adds:', (lx0, by - 44), g, small - 1, DIM,
+              anchor=(0, 0.5))
+        self.wrapped(text or 'nothing yet', lx0, by - 66, lx1 - lx0,
+                     small - 2, GOOD if text else DIM)
+
+        # ---- right: items for the chosen slot
+        rx0, rx1 = w * 0.45, w - 40
+        items = p.items_for(hid, self.slot)
+        current = p.equipped(hid, self.slot)
+        items = [it for it in items if it is not current]
+        sname = load('gear')['slots'][self.slot]['name']
+        if self.slot == 'weapon':
+            sname = load('gear')['weapon_kinds'][cls['weapon']]['name']
+        card_h = min(104, (top - 150) / (PAGE_SIZE + 1))
+        y0 = top - 10
+        if current:
+            self.item_card(current, (rx0, rx1), y0 - card_h / 2, card_h,
+                           atk_stat, small, 'Equipped')
+            y0 -= card_h + 14
+        label('{} items in your bag'.format(sname), (rx0, y0), g,
+              small + 4, TEXT, bold=True, anchor=(0, 0.5))
+        y0 -= 22
+        if not items:
+            msg = ('No {} for {} yet. Clear stages to find gear.'.format(
+                load('gear')['weapon_kinds'][cls['weapon']]['name'].lower()
+                + 's' if self.slot == 'weapon' else 'items for this slot',
+                short_name(hid)))
+            label(msg, (rx0, y0 - 20), g, small, DIM, anchor=(0, 0.5))
+            return
+        pages = (len(items) + PAGE_SIZE - 1) // PAGE_SIZE
+        self.page = max(0, min(self.page, pages - 1))
+        shown = items[self.page * PAGE_SIZE:(self.page + 1) * PAGE_SIZE]
+        for i, it in enumerate(shown):
+            cy = y0 - card_h * (i + 0.5)
+            wearer = p.wearer(it['id'])
+            self.item_card(it, (rx0, rx1), cy, card_h, atk_stat, small,
+                           'worn by ' + short_name(wearer) if wearer else '')
+            if current:
+                diff = G.score(it, cls['role']) - G.score(current,
+                                                          cls['role'])
+                tag, col = (('better', GOOD) if diff > 0.05 else
+                            ('worse', DIM) if diff < -0.05 else
+                            ('similar', DIM))
+                label(tag, (rx1 - 220, cy + card_h * 0.22), g, small - 1,
+                      col, bold=True, anchor=(1, 0.5))
+            self.buttons.append(Button(
+                g, 'Equip', (rx1 - 150, cy), (100, 40),
+                lambda iid=it['id']: self.equip(iid), font_size=small))
+            sure = self.confirm == it['id']
+            self.buttons.append(Button(
+                g, 'Sure?' if sure else 'Scrap', (rx1 - 50, cy), (84, 40),
+                lambda iid=it['id']: self.scrap(iid), font_size=small,
+                color='#6a2f2f' if sure else None))
+        if pages > 1:
+            py = y0 - card_h * PAGE_SIZE - 26
+            self.buttons.append(Button(g, '<', (rx0 + 30, py), (60, 40),
+                                       lambda: self.turn_page(-1),
+                                       enabled=self.page > 0))
+            label('Page {} / {}'.format(self.page + 1, pages),
+                  ((rx0 + rx1) / 2, py), g, small, DIM)
+            self.buttons.append(Button(g, '>', (rx1 - 30, py), (60, 40),
+                                       lambda: self.turn_page(1),
+                                       enabled=self.page < pages - 1))
+
+    def item_card(self, it, xs, cy, card_h, atk_stat, small, note):
+        g = self.game
+        rx0, rx1 = xs
+        frame(((rx0 + rx1) / 2, cy), (rx1 - rx0, card_h - 8),
+              rarity_color(it), BTN_OFF, g, width=2)
+        x = rx0 + 14
+        label(it['name'], (x, cy + card_h * 0.22), g, small + 2,
+              rarity_color(it), bold=True, anchor=(0, 0.5))
+        info = '{} · Lv {}'.format(load('rarities')[it['rarity']]['name'],
+                                   it['level'])
+        if note:
+            info += ' · ' + note
+        label(info, (x, cy), g, small - 2, DIM, anchor=(0, 0.5))
+        label(stat_line(it, atk_stat), (x, cy - card_h * 0.22), g,
+              small - 1, TEXT, anchor=(0, 0.5))
+
+    def wrapped(self, text, x, y, width, size, color):
+        from .widgets import paragraph
+        return paragraph(text, x, y, width, self.game, size, color)

@@ -1,0 +1,67 @@
+{
+  "_comment": "Gear. Each item has a main stat set by its slot and, from Uncommon up, bonus stats (rarities.json gear_bonus_stats). A stat's value = (base + per_level * item level) * rarity gear_mult * a small random roll; bonus stats get bonus_share of that. 'power' adds to the hero's attack stat (ATK or MAG). Item level = the stage's recommended level.",
+
+  "stats": {
+    "power":      {"name": "Power",         "base": 2.0,   "per_level": 0.45,   "pct": false},
+    "hp":         {"name": "HP",            "base": 6.0,   "per_level": 2.4,    "pct": false},
+    "def":        {"name": "DEF",           "base": 1.0,   "per_level": 0.25,   "pct": false},
+    "res":        {"name": "RES",           "base": 1.0,   "per_level": 0.25,   "pct": false},
+    "spd":        {"name": "SPD",           "base": 2.0,   "per_level": 0.6,    "pct": false},
+    "crit":       {"name": "CRIT Rate",     "base": 0.02,  "per_level": 0.002,  "pct": true},
+    "crit_dmg":   {"name": "CRIT Damage",   "base": 0.04,  "per_level": 0.004,  "pct": true},
+    "acc":        {"name": "Accuracy",      "base": 0.02,  "per_level": 0.002,  "pct": true},
+    "eva":        {"name": "Evasion",       "base": 0.015, "per_level": 0.0015, "pct": true},
+    "ehit":       {"name": "Effect Hit",    "base": 0.03,  "per_level": 0.003,  "pct": true},
+    "eres":       {"name": "Effect Resist", "base": 0.03,  "per_level": 0.003,  "pct": true},
+    "heal_bonus": {"name": "Healing Bonus", "base": 0.03,  "per_level": 0.003,  "pct": true}
+  },
+  "bonus_share": 0.5,
+  "roll": [0.9, 1.1],
+
+  "slots": {
+    "weapon": {"name": "Weapon", "main": ["power"]},
+    "head":   {"name": "Head",   "main": ["res"],  "bases": ["Cap", "Helm", "Hood", "Circlet"]},
+    "body":   {"name": "Body",   "main": ["hp"],   "bases": ["Jerkin", "Brigandine", "Cuirass", "Coat"]},
+    "hands":  {"name": "Hands",  "main": ["crit"], "bases": ["Gloves", "Gauntlets", "Bracers", "Wraps"]},
+    "legs":   {"name": "Legs",   "main": ["def"],  "bases": ["Leggings", "Greaves", "Breeches", "Tassets"]},
+    "feet":   {"name": "Feet",   "main": ["spd"],  "bases": ["Boots", "Sandals", "Treads", "Shoes"]},
+    "ring":   {"name": "Ring",   "main": ["power", "hp", "crit_dmg", "heal_bonus", "ehit", "eres"],
+               "bases": ["Ring", "Band", "Signet", "Loop"]}
+  },
+  "slot_order": ["weapon", "head", "body", "hands", "legs", "feet", "ring"],
+
+  "weapon_kinds": {
+    "sword":       {"name": "Sword",       "bases": ["Gladius", "Arming Sword", "Broadblade", "Shortsword"]},
+    "twin_blades": {"name": "Twin Blades", "bases": ["Twin Scimitars", "Paired Sabers", "Twin Fangs", "Crescent Pair"]},
+    "staff":       {"name": "Staff",       "bases": ["Staff", "Rod", "Wand", "Spire"]},
+    "bow":         {"name": "Bow",         "bases": ["Shortbow", "Recurve", "Longbow", "Hornbow"]},
+    "mace":        {"name": "Mace",        "bases": ["Mace", "Morningstar", "Scepter", "Hammer"]},
+    "knife":       {"name": "Knife",       "bases": ["Field Knife", "Lancet", "Kit Knife", "Dirk"]}
+  },
+
+  "prefixes": {
+    "common":   ["Worn", "Plain", "Patched", "Sturdy", "Simple"],
+    "uncommon": ["Fine", "Tempered", "Wayfarer's", "Hunter's", "Keen"],
+    "rare":     ["Emberwrought", "Mossgate", "Duskforged", "Stormbound", "Thornwarden's"],
+    "epic":     ["Ashen", "Starlit"],
+    "legendary": ["Frontier King's"]
+  },
+
+  "drops": {
+    "_comment": "Per victory: 'guaranteed' items, then each 'chances' entry is one more roll. A first clear adds first_clear_bonus items. Rarity weights by stage type.",
+    "normal": {"guaranteed": 0, "chances": [0.75, 0.25], "rarity": {"common": 70, "uncommon": 25, "rare": 5}},
+    "boss":   {"guaranteed": 1, "chances": [0.5],        "rarity": {"common": 45, "uncommon": 40, "rare": 15}},
+    "mega":   {"guaranteed": 2, "chances": [0.5],        "rarity": {"common": 15, "uncommon": 50, "rare": 35}},
+    "first_clear_bonus": 1,
+    "three_star_rare_mult": 2.0
+  },
+  "bag_limit": 100,
+
+  "_comment_auto": "Auto-equip scores an item by its stats, each divided by that stat's level 10 value, times the weight for the hero's role (missing = 0.5).",
+  "role_weights": {
+    "tank":    {"hp": 1.2, "def": 1.2, "res": 1.0, "power": 0.7, "spd": 0.8, "eres": 0.8, "eva": 0.7},
+    "striker": {"power": 1.3, "crit": 1.2, "crit_dmg": 1.1, "spd": 1.0, "acc": 0.8, "ehit": 0.8},
+    "support": {"spd": 1.3, "power": 1.0, "ehit": 1.0, "hp": 0.8, "crit": 0.8, "eva": 0.8},
+    "healer":  {"heal_bonus": 1.3, "power": 1.1, "spd": 1.0, "hp": 0.9, "res": 0.8, "eres": 0.8}
+  }
+}

@@ -384,6 +384,137 @@ class CampaignTests(unittest.TestCase):
         self.assertEqual(back.to_dict(), p.to_dict())
 
 
+class GearTests(unittest.TestCase):
+    def setUp(self):
+        from engine import gear
+        self.G = gear
+        self.rng = random.Random(5)
+
+    def add(self, p, slot, rarity='common', level=5, kind=None):
+        it = self.G.make_item(p.next_item_id, slot, rarity, level, self.rng,
+                              kind)
+        p.next_item_id += 1
+        p.items[it['id']] = it
+        return it
+
+    def test_rarity_sets_bonus_stat_count_and_strength(self):
+        for rarity, n in (('common', 0), ('uncommon', 1), ('rare', 2)):
+            it = self.G.make_item(1, 'body', rarity, 10, self.rng)
+            self.assertEqual(len(it['bonus']), n)
+            self.assertEqual(it['main'][0], 'hp')
+        lo = [self.G.make_item(1, 'body', 'common', 10, self.rng)['main'][1]
+              for _ in range(30)]
+        hi = [self.G.make_item(1, 'body', 'rare', 10, self.rng)['main'][1]
+              for _ in range(30)]
+        self.assertGreater(min(hi), max(lo) * 1.0)
+
+    def test_every_slot_and_kind_makes_items(self):
+        for slot in self.G.slot_order():
+            it = self.G.make_item(1, slot, 'rare', 3, self.rng)
+            self.assertTrue(it['name'])
+            self.assertEqual(it['kind'] is None, slot != 'weapon')
+        for c in load('classes').values():
+            self.assertIn(c['weapon'], load('gear')['weapon_kinds'])
+
+    def test_gear_raises_stats_and_power_follows_attack_stat(self):
+        p = Profile('ysolde')
+        p.heroes['ysolde']['level'] = 5
+        staff = self.add(p, 'weapon', 'rare', 5, 'staff')
+        body = self.add(p, 'body', 'rare', 5)
+        before = hero_stats('ysolde', 5)
+        self.assertTrue(p.equip('ysolde', staff['id']))
+        self.assertTrue(p.equip('ysolde', body['id']))
+        after = hero_stats('ysolde', 5, p.gear_of('ysolde'))
+        self.assertEqual(after['mag'], before['mag'] + staff['main'][1])
+        self.assertEqual(after['atk'], before['atk'])
+        self.assertGreater(after['hp'], before['hp'])
+        unit = p.start_battle('1-1').heroes[0]
+        self.assertEqual(unit.max_hp, after['hp'])
+
+    def test_weapons_only_fit_their_class(self):
+        p = Profile('darric')
+        p.add_hero('ysolde')
+        bow = self.add(p, 'weapon', kind='bow')
+        sword = self.add(p, 'weapon', kind='sword')
+        self.assertFalse(p.equip('darric', bow['id']))
+        self.assertTrue(p.equip('darric', sword['id']))
+        self.assertEqual(p.items_for('ysolde', 'weapon'), [])
+
+    def test_equipping_moves_an_item_and_discard_removes_it(self):
+        p = Profile('darric')
+        p.add_hero('ysolde')
+        ring = self.add(p, 'ring')
+        p.equip('darric', ring['id'])
+        p.equip('ysolde', ring['id'])
+        self.assertIsNone(p.equipped('darric', 'ring'))
+        self.assertEqual(p.wearer(ring['id']), 'ysolde')
+        p.discard(ring['id'])
+        self.assertIsNone(p.equipped('ysolde', 'ring'))
+        self.assertNotIn(ring['id'], p.items)
+
+    def test_auto_equip_picks_better_items_and_leaves_others_gear(self):
+        p = Profile('darric')
+        p.add_hero('mira')
+        worse = self.add(p, 'legs', 'common', 1)
+        better = self.add(p, 'legs', 'rare', 10)
+        taken = self.add(p, 'head', 'rare', 10)
+        p.equip('darric', worse['id'])
+        p.equip('mira', taken['id'])
+        p.auto_equip('darric')
+        self.assertEqual(p.equipped('darric', 'legs'), better)
+        self.assertEqual(p.wearer(taken['id']), 'mira')
+
+    def test_victory_drops_loot_that_fits_the_party(self):
+        p = Profile('fenn')
+        b = finish(p.start_battle('1-1', seed=3))
+        self.assertEqual(b.result, 'victory')
+        s = p.finish_battle('1-1', b, rng=random.Random(1))
+        self.assertGreaterEqual(len(s['loot']), 1)      # first clear bonus
+        kinds = {load('classes')[load('heroes')[h]['class']]['weapon']
+                 for h in p.party}
+        for iid in s['loot']:
+            it = p.items[iid]
+            self.assertEqual(it['level'], 1)
+            if it['slot'] == 'weapon':
+                self.assertIn(it['kind'], kinds)
+
+    def test_mega_boss_always_drops(self):
+        from engine import gear
+        st = stage('1-9')
+        for seed in range(20):
+            drops = gear.roll_drops(st, 'mega', ['sword'], False, 1,
+                                    random.Random(seed))
+            self.assertGreaterEqual(len(drops), 2)
+
+    def test_bag_limit(self):
+        p = Profile('darric')
+        for _ in range(load('gear')['bag_limit']):
+            self.add(p, 'ring')
+        b = finish(p.start_battle('1-1', seed=3))
+        s = p.finish_battle('1-1', b, rng=random.Random(1))
+        self.assertEqual(s['loot'], [])
+        self.assertGreater(s['bag_full'], 0)
+
+    def test_gear_saves_and_loads(self):
+        p = Profile('darric')
+        it = self.add(p, 'weapon', 'rare', 4, 'sword')
+        p.equip('darric', it['id'])
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, 'save1.json')
+            save_profile(p, path)
+            back = load_profile(path)
+        self.assertEqual(back.to_dict(), p.to_dict())
+        self.assertEqual(back.gear_of('darric'), [it])
+        self.assertGreater(back.next_item_id, it['id'])
+
+    def test_save_without_gear_loads(self):
+        p = Profile.from_dict({'starter': 'mira',
+                               'heroes': {'mira': {'level': 3, 'exp': 0}},
+                               'party': ['mira']})
+        self.assertEqual(p.items, {})
+        self.assertEqual(p.gear_of('mira'), [])
+
+
 class BalanceTests(unittest.TestCase):
     """Small version of tools/balance_report.py so regressions show up."""
 

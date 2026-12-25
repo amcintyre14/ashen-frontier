@@ -64,7 +64,7 @@ class WorldScreen(Screen):
              (px1 - px0, gtop + 34 - gbot), PANEL, g)
         label('Your party', ((px0 + px1) / 2, gtop + 8), g, small + 6, TEXT,
               bold=True)
-        label('Tap a hero to see their card', ((px0 + px1) / 2, gtop - 18),
+        label('Tap a hero for their card and gear', ((px0 + px1) / 2, gtop - 18),
               g, small - 1, DIM)
         heroes = load('heroes')
         rarities = load('rarities')

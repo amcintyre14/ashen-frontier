@@ -110,6 +110,10 @@ class GameScene(Scene):
         from .hero_card import HeroCardScreen
         self.switch_to(HeroCardScreen(self, hero_id))
 
+    def show_gear(self, hero_id):
+        from .gear_screen import GearScreen
+        self.switch_to(GearScreen(self, hero_id))
+
     def start_stage(self, stage_id):
         from .battle_screen import BattleScreen
         battle = self.profile.start_battle(stage_id)

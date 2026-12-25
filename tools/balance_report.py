@@ -1,7 +1,10 @@
 """Balance report: plays every stage many times with auto-battle and prints
 clear rate, star split and fight length for each starter's likely parties.
 
-Run from the repo root:  python tools/balance_report.py [fights_per_party]
+Run from the repo root:
+    python tools/balance_report.py [fights_per_party] [level_offset] [gear]
+gear = common, uncommon or rare dresses every hero in a full set of that
+rarity at the stage's level (default: no gear).
 """
 import os
 import random
@@ -12,6 +15,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from engine.auto import choose  # noqa: E402
 from engine.campaign import all_stages, starters, story_recruits  # noqa: E402
 from engine.combat import Battle  # noqa: E402
+from engine import gear as G  # noqa: E402
 from engine.units import make_hero  # noqa: E402
 
 MAX_TURNS = 400
@@ -30,8 +34,17 @@ def parties_for(starter, stage_index):
     return [[starter] + joined]
 
 
-def run(party, level, stage, seed):
-    units = [make_hero(h, level) for h in party]
+def gear_set(hero_id, level, rarity, rng):
+    if not rarity:
+        return ()
+    return [G.make_item(0, slot, rarity, level, rng, G.class_weapon(hero_id))
+            for slot in G.slot_order()]
+
+
+def run(party, level, stage, seed, gear=None):
+    rng = random.Random(seed)
+    units = [make_hero(h, level, gear=gear_set(h, level, gear, rng))
+             for h in party]
     b = Battle(units, stage, seed=seed)
     steps = 0
     while not b.result and steps < MAX_TURNS:
@@ -42,14 +55,14 @@ def run(party, level, stage, seed):
     return b
 
 
-def stage_stats(stage, parties, level, n, rng):
+def stage_stats(stage, parties, level, n, rng, gear=None):
     wins = 0
     stars = {1: 0, 2: 0, 3: 0}
     turns = []
     falls = {}
     for party in parties:
         for _ in range(n):
-            b = run(party, level, stage, rng.random())
+            b = run(party, level, stage, rng.random(), gear)
             turns.append(b.hero_turns)
             for h in b.heroes:
                 if h.fallen:
@@ -62,7 +75,7 @@ def stage_stats(stage, parties, level, n, rng):
             'turns': sum(turns) / len(turns), 'falls': falls}
 
 
-def report(n=60, level_offset=0, seed=1, out=print):
+def report(n=60, level_offset=0, seed=1, out=print, gear=None):
     rng = random.Random(seed)
     rows = []
     out('{:<5} {:<8} {:>3} {:>6} {:>6} {:>6} {:>6} {:>6}  {}'.format(
@@ -71,7 +84,7 @@ def report(n=60, level_offset=0, seed=1, out=print):
     for i, st in enumerate(all_stages()):
         level = max(1, st['level'] + level_offset)
         for s in starters():
-            r = stage_stats(st, parties_for(s, i), level, n, rng)
+            r = stage_stats(st, parties_for(s, i), level, n, rng, gear)
             w = max(1, r['wins'])
             most = max(r['falls'], key=r['falls'].get) if r['falls'] else '-'
             out('{:<5} {:<8} {:>3} {:>5.0f}% {:>5.0f}% {:>5.0f}% {:>5.0f}% {:>6.1f}  {}'.format(
@@ -86,4 +99,5 @@ def report(n=60, level_offset=0, seed=1, out=print):
 if __name__ == '__main__':
     n = int(sys.argv[1]) if len(sys.argv) > 1 else 60
     off = int(sys.argv[2]) if len(sys.argv) > 2 else 0
-    report(n, off)
+    gear = sys.argv[3] if len(sys.argv) > 3 else None
+    report(n, off, gear=gear)

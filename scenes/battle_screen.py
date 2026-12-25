@@ -28,6 +28,7 @@ from .widgets import (ACCENT, BAD, BTN, DIM, GOLD, GOOD, PANEL, PANEL_HI,
 STEP_DELAY = 0.6          # seconds between actions at 1x
 FAST_FACTOR = 0.4         # delay multiplier at 2x
 LOG_LINES = 6
+LOOT_LINES = 4            # loot names listed on the results screen
 HIT_GAP = 0.22            # seconds between the hits of a multi-hit move
 HIT_SPREAD = 26           # each later hit's number floats a little further right
 ROW_ACTIVE = '#4a3a24'
@@ -774,6 +775,30 @@ class BattleScreen(Screen):
             nodes.append(label('+{} EXP for each hero'.format(s['exp']),
                                (w / 2, y), g, 22, TEXT))
             y -= 36
+            if s['loot']:
+                items = [g.profile.items[i] for i in s['loot']
+                         if i in g.profile.items]
+                rar = load('rarities')
+                nodes.append(label('Loot', (w / 2, y), g, 22, GOLD,
+                                   bold=True))
+                y -= 28
+                for it in items[:LOOT_LINES]:
+                    nodes.append(label(it['name'], (w / 2, y), g, 19,
+                                       rar[it['rarity']]['color'],
+                                       bold=it['rarity'] != 'common'))
+                    y -= 25
+                if len(items) > LOOT_LINES:
+                    nodes.append(label('+{} more'.format(
+                        len(items) - LOOT_LINES), (w / 2, y), g, 17, DIM))
+                    y -= 25
+                y -= 8
+            if s['bag_full']:
+                nodes.append(label('Bag full: {} item{} left behind. Scrap '
+                                   'some gear.'.format(
+                                       s['bag_full'],
+                                       '' if s['bag_full'] == 1 else 's'),
+                                   (w / 2, y), g, 18, BAD))
+                y -= 30
             for hid, lv, unlocks in s['levels']:
                 text = '{} reached level {}'.format(short_name(hid), lv)
                 if unlocks:
