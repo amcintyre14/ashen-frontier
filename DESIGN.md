@@ -159,13 +159,13 @@ All numbers are in `data/rewards.json`.
   your second, 1-9 your starter; 2-3 Tamsin, 2-6 your first recruit, 2-9
   the starter you recruited after 1-9. A win has a 60% chance of 1 stone
   (never more), and only for a hero you have. The stage panel shows whose
-  stone it is; sweeping a 3-star boss farms it.
-  stones for a hero you pick. The shop sells single stones for 2 of your
+  stone it is; sweeping a 3-star boss farms it. Star chests and login
+  days 5 and 7 give stones for a hero you pick. The shop sells single stones for 2 of your
   heroes each day (once each), priced by the hero's rarity: Common 10,000
   gold, Uncommon 50,000 gold; Rare 100, Epic 200, Legendary 400 gems (gems
   only). The Arena shop sells 5-stone packs for Rare and better heroes
-  (see Arena). More stone sources will come later. Old saves: each unspent soul crystal became 5 of the starter's
-  stones.
+  (see Arena). More stone sources will come later. Old saves: each unspent
+  soul crystal became 5 of the starter's stones.
 - Star Rewards: each world has chests at 9, 18 and 27 stars, claimed once
   from the Star Rewards screen. World 1: 500/1,000/2,000 gold, 20/30/50
   gems, 3/5/8 tomes, 10/15/25 soul stones, an Uncommon gear set at 18 and a Rare set
