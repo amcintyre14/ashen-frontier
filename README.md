@@ -48,6 +48,12 @@ After 1-9, World 2 (the Ashen Reach) opens: stages 2-1 to 2-9, levels up to
 Support) joins after 2-2; tap **Party** on the world screen to choose which
 four heroes fight. Gear matters from World 2 on.
 
+**Stars pay out.** Every new star on a stage earns gold, and each world has
+Star Rewards chests at 9, 18 and 27 stars (gold, gems, soul crystals, ability
+tomes, and full gear sets up to Epic). Spend them on a hero's **Upgrades**
+screen (ability levels with tomes, ascension ranks with soul crystals) and on
+**Enhance** for equipped gear. Gems are saved for summoning, coming later.
+
 Not yet: abilities 5-6 and traits 4-5 (levels 35-50), World 3.
 
 ## Hero art

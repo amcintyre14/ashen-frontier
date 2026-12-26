@@ -119,6 +119,38 @@ doubles the chance of Rare. The bag holds 100 items; Scrap throws one
 away. Auto-equip fills each slot with the best free item for the hero's
 role. All numbers are in data/gear.json.
 
+## Stars, currencies and upgrades
+
+All numbers are in `data/rewards.json`.
+
+- Currencies: Gold, Gems, Soul Crystals, Ability Tomes. Gems are earned and
+  saved for summoning (milestone 4); the others buy upgrades.
+- Every win pays 15 x the stage's level in gold. Every new star on a stage
+  pays 25 x the stage's level (once per star; saves from before this get
+  paid for the stars they already have). The first 3-star clear of a boss
+  stage gives 1 tome and 2 soul crystals. Any win has an 8% chance of a
+  tome and 5% of a crystal (doubled on boss stages).
+- Star Rewards: each world has chests at 9, 18 and 27 stars, claimed once
+  from the Star Rewards screen. World 1: 500/1,000/2,000 gold, 20/30/50
+  gems, 3/5/8 tomes and crystals, an Uncommon gear set at 18 and a Rare set
+  at 27. World 2: 2,500/5,000/10,000 gold, 30/50/100 gems, 6/10/15 tomes and
+  crystals, Uncommon, Rare and Epic sets. A gear set is all 7 slots at the
+  strongest hero's level (within the world's levels), with the weapon for a
+  hero the player picks.
+- Ability levels 1-5 (Upgrades screen): +8% damage, healing, shields and
+  damage over time per level; level 5 also cuts the cooldown by 1 (never
+  below 1). Costs 1/2/3/5 tomes and 300/700/1,500/3,000 gold.
+- Ascension ranks 1-5: +5% to every core stat per rank. Costs 3/6/10/15/20
+  soul crystals and 500/1,200/2,500/5,000/9,000 gold.
+- Gear enhance +1 to +5 (gear screen, equipped item): +10% to all the item's
+  stats per level. Gold = (25 + 5 x item level) x (n + 1) x rarity (Common 1,
+  Uncommon 1.5, Rare 2, Epic 3).
+- Rough income with every stage 3-starred and about two wins per stage:
+  World 1 about 8,000 gold, World 2 about 37,000; about 55 tomes and 60
+  crystals in total. That maxes one hero's abilities and ascends one hero
+  fully, with some gold left for enhancing, so upgrades are choices.
+  Balance reports don't include upgrades; they make fights easier.
+
 ## Balance status (tools/balance_report.py, 60-80 fights per stage)
 
 At recommended level, every stage clears 88% or more for every starter.
@@ -158,5 +190,6 @@ Findings:
 | 1a | Starters, World 1, combat, recruits, stars, levels to 10, auto, save, balance report | Done |
 | 1b | Gear: 7 slots, Common to Rare drops, equip screen | Done |
 | 2 | World 2, levels to 30, abilities 3-4, traits 2-3, Tamsin, party screen | Done |
+| 2b | Star rewards, currencies, ability levels, ascension, gear enhance | Done |
 | 3 | World 3, levels to 50, abilities 5-6, hero shards | Next |
 | 4 | Summoning, Epic and Legendary heroes, gear sets | |

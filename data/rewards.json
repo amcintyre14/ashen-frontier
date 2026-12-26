@@ -1,0 +1,55 @@
+{
+  "_comment": "Star rewards and upgrade costs. Gold per win and per new star = the number x the stage's recommended level. Milestone chests per world unlock at a star count and are claimed once; 'chest' = a full 7-piece gear set of that rarity at your strongest hero's level (kept within the world's levels), with the weapon for a hero you pick.",
+
+  "currencies": {
+    "gold":     {"name": "Gold",          "icon": "🪙"},
+    "gems":     {"name": "Gems",          "icon": "💎", "note": "Saved for summoning heroes (coming later)."},
+    "crystals": {"name": "Soul Crystals", "icon": "🔮", "note": "Ascend heroes."},
+    "tomes":    {"name": "Ability Tomes", "icon": "📘", "note": "Level up abilities."}
+  },
+  "currency_order": ["gold", "gems", "crystals", "tomes"],
+
+  "win_gold_per_level": 15,
+  "star_gold_per_level": 25,
+  "drop_chances": {"tomes": 0.08, "crystals": 0.05},
+  "boss_drop_mult": 2,
+  "boss_first_three_stars": {"tomes": 1, "crystals": 2},
+
+  "milestones": {
+    "w1": [
+      {"stars": 9,  "gold": 500,   "gems": 20,  "tomes": 3,  "crystals": 3},
+      {"stars": 18, "gold": 1000,  "gems": 30,  "tomes": 5,  "crystals": 5,  "chest": "uncommon"},
+      {"stars": 27, "gold": 2000,  "gems": 50,  "tomes": 8,  "crystals": 8,  "chest": "rare"}
+    ],
+    "w2": [
+      {"stars": 9,  "gold": 2500,  "gems": 30,  "tomes": 6,  "crystals": 6,  "chest": "uncommon"},
+      {"stars": 18, "gold": 5000,  "gems": 50,  "tomes": 10, "crystals": 10, "chest": "rare"},
+      {"stars": 27, "gold": 10000, "gems": 100, "tomes": 15, "crystals": 15, "chest": "epic"}
+    ]
+  },
+
+  "ability_levels": {
+    "max": 5,
+    "power_per_level": 0.08,
+    "_comment": "Each level above 1 adds power_per_level to the ability's damage, healing, shields and damage over time. At cd_cut_at the cooldown is 1 turn shorter (never below 1). costs[i] = going from level i+1 to i+2.",
+    "cd_cut_at": 5,
+    "costs": [{"tomes": 1, "gold": 300}, {"tomes": 2, "gold": 700},
+              {"tomes": 3, "gold": 1500}, {"tomes": 5, "gold": 3000}]
+  },
+  "ascension": {
+    "max": 5,
+    "stat_pct_per_rank": 0.05,
+    "_comment": "Each rank adds stat_pct_per_rank to every core stat (HP, ATK, MAG, DEF, RES, SPD). costs[i] = reaching rank i+1.",
+    "costs": [{"crystals": 3, "gold": 500}, {"crystals": 6, "gold": 1200},
+              {"crystals": 10, "gold": 2500}, {"crystals": 15, "gold": 5000},
+              {"crystals": 20, "gold": 9000}]
+  },
+  "enhance": {
+    "max": 5,
+    "stat_pct_per_level": 0.10,
+    "_comment": "Each +1 adds stat_pct_per_level to all of the item's stats. Gold for +n to +n+1 = (gold_base + gold_per_item_level x item level) x (n + 1) x rarity_cost.",
+    "gold_base": 25,
+    "gold_per_item_level": 5,
+    "rarity_cost": {"common": 1.0, "uncommon": 1.5, "rare": 2.0, "epic": 3.0, "legendary": 4.0}
+  }
+}

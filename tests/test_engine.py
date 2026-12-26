@@ -407,7 +407,10 @@ class CampaignTests(unittest.TestCase):
     def test_save_round_trip(self):
         p = Profile('fenn')
         p.stars['1-1'] = 2
+        p.settle_star_gold()
         p.add_exp('fenn', 100)
+        p.wallet['tomes'] = 4
+        p.claimed.append('w1:9')
         with tempfile.TemporaryDirectory() as d:
             path = os.path.join(d, 'saves', 'save1.json')
             save_profile(p, path)
@@ -665,6 +668,99 @@ class MidLevelSkillTests(unittest.TestCase):
         before = e.hp
         b._attack(e, b.heroes[0], {'stat': 'atk', 'pct': 1.0})
         self.assertLess(e.hp, before)
+
+
+class EconomyTests(unittest.TestCase):
+    def cleared(self, starter='darric', worlds=1):
+        p = Profile(starter)
+        for s in all_stages()[:9 * worlds]:
+            p.stars[s['id']] = 3
+        p.settle_star_gold()
+        return p
+
+    def test_new_stars_pay_gold_once(self):
+        p = Profile('darric')
+        b = finish(p.start_battle('1-1', seed=3))
+        s = p.finish_battle('1-1', b, rng=random.Random(1))
+        r = load('rewards')
+        star_gold = s['stars'] * r['star_gold_per_level'] * 1
+        self.assertEqual(s['star_gold'], star_gold)
+        self.assertGreaterEqual(p.wallet['gold'],
+                                star_gold + r['win_gold_per_level'])
+        b = finish(p.start_battle('1-1', seed=3))
+        s2 = p.finish_battle('1-1', b, rng=random.Random(1))
+        self.assertEqual(s2['star_gold'], 0 if s2['stars'] <= s['stars']
+                         else s2['star_gold'])
+
+    def test_old_saves_get_gold_for_earned_stars(self):
+        p = Profile.from_dict({'starter': 'mira',
+                               'heroes': {'mira': {'level': 3, 'exp': 0}},
+                               'party': ['mira'], 'stars': {'1-1': 3}})
+        self.assertEqual(p.wallet['gold'],
+                         3 * load('rewards')['star_gold_per_level'])
+        back = Profile.from_dict(p.to_dict())
+        self.assertEqual(back.wallet['gold'], p.wallet['gold'])
+
+    def test_milestones_claim_once_and_chests_give_a_full_set(self):
+        p = self.cleared()
+        self.assertEqual(p.claimable('w1'), 3)
+        self.assertIsNone(p.claim('w1:18'))            # chest needs a hero
+        got = p.claim('w1:18', set_for='darric', rng=random.Random(2))
+        self.assertEqual(len(got['items']), 7)
+        items = [p.items[i] for i in got['items']]
+        self.assertEqual({i['slot'] for i in items}, set(load('gear')['slot_order']))
+        self.assertTrue(all(i['rarity'] == 'uncommon' for i in items))
+        weapon = [i for i in items if i['slot'] == 'weapon'][0]
+        self.assertEqual(weapon['kind'], 'sword')
+        self.assertIsNone(p.claim('w1:18', set_for='darric'))
+        self.assertEqual(p.claimable('w1'), 2)
+        self.assertEqual(p.claim('w1:9')['wallet']['gems'], 20)
+
+    def test_unreached_milestones_cannot_be_claimed(self):
+        p = Profile('darric')
+        p.stars['1-1'] = 3
+        self.assertIsNone(p.claim('w1:9'))
+
+    def test_ability_levels_cost_tomes_and_gold_and_add_power(self):
+        p = Profile('ysolde')
+        self.assertFalse(p.level_ability('ysolde', 'firebolt'))
+        p.wallet.update(gold=100000, tomes=100)
+        for _ in range(10):
+            p.level_ability('ysolde', 'firebolt')
+        self.assertEqual(p.ability_level('ysolde', 'firebolt'), 5)
+        spent = load('rewards')['ability_levels']['costs']
+        self.assertEqual(p.wallet['tomes'], 100 - sum(c['tomes'] for c in spent))
+        self.assertFalse(p.level_ability('ysolde', 'meteor'))   # not unlocked
+        b = p.start_battle('1-1', seed=1)
+        y = b.heroes[0]
+        self.assertEqual(b.cooldown(y, 'firebolt'), 1)
+        from engine.combat import scaled_ability
+        ab = scaled_ability(load('abilities')['firebolt'], 5)
+        self.assertAlmostEqual(ab['effects'][0]['pct'], 1.1 * 1.32)
+
+    def test_ascension_raises_core_stats(self):
+        p = Profile('darric')
+        p.wallet.update(gold=100000, crystals=100)
+        before = hero_stats('darric', 1)
+        for _ in range(7):
+            p.ascend('darric')
+        self.assertEqual(p.rank('darric'), 5)
+        unit = p.start_battle('1-1').heroes[0]
+        self.assertEqual(unit.max_hp, round(before['hp'] * 1.25))
+
+    def test_enhancing_gear(self):
+        from engine import gear as G
+        p = Profile('darric')
+        it = G.make_item(1, 'body', 'rare', 10, random.Random(1))
+        p.items[1] = it
+        base = G.item_stats(it)['hp']
+        cost = G.enhance_cost(it)
+        self.assertFalse(p.enhance(1))
+        p.wallet['gold'] = cost
+        self.assertTrue(p.enhance(1))
+        self.assertEqual(p.wallet['gold'], 0)
+        self.assertEqual(G.item_stats(it)['hp'], round(base * 1.1))
+        self.assertEqual(G.display_name(it), '+1 ' + it['name'])
 
 
 class BalanceTests(unittest.TestCase):

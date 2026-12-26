@@ -6,7 +6,7 @@ from engine.units import short_name
 
 from .game import Screen
 from .widgets import (ACCENT, BTN, BTN_OFF, DIM, GOOD, PANEL, PANEL_HI, TEXT,
-                      Button, frame, label)
+                      Button, frame, label, money, wallet_bar)
 
 PAGE_SIZE = 5            # items listed per page on the right
 
@@ -17,7 +17,7 @@ def rarity_color(item):
 
 def stat_line(item, attack_stat):
     return '   '.join(G.format_stat(s, v, attack_stat)
-                      for s, v in [item['main']] + item['bonus'])
+                      for s, v in G.item_stats(item).items())
 
 
 class GearScreen(Screen):
@@ -44,6 +44,10 @@ class GearScreen(Screen):
 
     def unequip(self):
         self.game.profile.unequip(self.hero_id, self.slot)
+        self.done()
+
+    def enhance(self, item_id):
+        self.game.profile.enhance(item_id)
         self.done()
 
     def auto(self):
@@ -83,8 +87,9 @@ class GearScreen(Screen):
                                    font_size=small + 3))
         label("{}'s Gear".format(hero['name']), (w / 2, h - 50), g,
               small + 12, TEXT, bold=True)
+        wallet_bar(g, p, w - 50, h - 44, small)
         label('Bag {} / {}'.format(len(p.items), load('gear')['bag_limit']),
-              (w - 50, h - 50), g, small, DIM, anchor=(1, 0.5))
+              (w - 50, h - 70), g, small - 1, DIM, anchor=(1, 0.5))
 
         # ---- left: the seven slots
         lx0, lx1 = 40, w * 0.42
@@ -108,7 +113,7 @@ class GearScreen(Screen):
             label(sname, (lx0 + 14, cy + row_h * 0.18), g, small - 2, DIM,
                   anchor=(0, 0.5))
             if item:
-                label(item['name'], (lx0 + 14, cy - row_h * 0.14), g,
+                label(G.display_name(item), (lx0 + 14, cy - row_h * 0.14), g,
                       small + 1, rarity_color(item), bold=True,
                       anchor=(0, 0.5))
                 label(G.format_stat(item['main'][0], item['main'][1],
@@ -152,6 +157,17 @@ class GearScreen(Screen):
         if current:
             self.item_card(current, (rx0, rx1), y0 - card_h / 2, card_h,
                            atk_stat, small, 'Equipped')
+            gold = G.enhance_cost(current)
+            if gold is None:
+                label('Max +{}'.format(current['enh']),
+                      (rx1 - 70, y0 - card_h / 2), g, small, GOOD, bold=True)
+            else:
+                ok = p.can_afford({'gold': gold})
+                self.buttons.append(Button(
+                    g, 'Enhance  🪙 {}'.format(money(gold)),
+                    (rx1 - 95, y0 - card_h / 2), (170, 40),
+                    lambda iid=current['id']: self.enhance(iid), enabled=ok,
+                    font_size=small - 1, color=ACCENT if ok else None))
             y0 -= card_h + 14
         label('{} items in your bag'.format(sname), (rx0, y0), g,
               small + 4, TEXT, bold=True, anchor=(0, 0.5))
@@ -204,7 +220,7 @@ class GearScreen(Screen):
         frame(((rx0 + rx1) / 2, cy), (rx1 - rx0, card_h - 8),
               rarity_color(it), BTN_OFF, g, width=2)
         x = rx0 + 14
-        label(it['name'], (x, cy + card_h * 0.22), g, small + 2,
+        label(G.display_name(it), (x, cy + card_h * 0.22), g, small + 2,
               rarity_color(it), bold=True, anchor=(0, 0.5))
         info = '{} · Lv {}'.format(load('rarities')[it['rarity']]['name'],
                                    it['level'])

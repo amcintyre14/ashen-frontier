@@ -5,7 +5,7 @@ from engine.units import ROLE_NAMES, hero_role
 
 from .game import Screen
 from .widgets import (ACCENT, BTN, BTN_OFF, DIM, GOLD, PANEL, TEXT, Bar,
-                      Button, frame, label, rect, stars_text)
+                      Button, frame, label, rect, stars_text, wallet_bar)
 
 
 class WorldScreen(Screen):
@@ -79,25 +79,34 @@ class WorldScreen(Screen):
             label('Recommended Lv {}'.format(st['level']) if unlocked
                   else 'Locked', (cx, cy - bh * 0.36), g, small - 1, DIM)
 
-        # ---- party panel
+        # ---- wallet and star rewards, top right
         px0, px1 = w * 0.67, w - 24
-        rect(((px0 + px1) / 2, (gtop + 34 + gbot) / 2),
-             (px1 - px0, gtop + 34 - gbot), PANEL, g)
-        label('Your party', ((px0 + px1) / 2, gtop + 8), g, small + 6, TEXT,
+        wallet_bar(g, p, px1, h - 30, small + 1)
+        ready = p.claimable()
+        self.buttons.append(Button(
+            g, '★ Star Rewards' + (' ({})'.format(ready) if ready else ''),
+            ((px0 + px1) / 2, h - 72), (px1 - px0, 40), g.show_rewards,
+            font_size=small + 1, color=ACCENT if ready else None))
+
+        # ---- party panel (below the rewards button)
+        ptop = gtop - 26
+        rect(((px0 + px1) / 2, (ptop + 34 + gbot) / 2),
+             (px1 - px0, ptop + 34 - gbot), PANEL, g)
+        label('Your party', ((px0 + px1) / 2, ptop + 8), g, small + 6, TEXT,
               bold=True)
         if len(p.heroes) > 1:
-            self.buttons.append(Button(g, 'Party', (px1 - 52, gtop + 8),
+            self.buttons.append(Button(g, 'Party', (px1 - 52, ptop + 8),
                                        (88, 38), g.show_party,
                                        font_size=small + 1))
-        label('Tap a hero for their card and gear', ((px0 + px1) / 2, gtop - 18),
+        label('Tap a hero for their card and gear', ((px0 + px1) / 2, ptop - 18),
               g, small - 1, DIM)
         heroes = load('heroes')
         rarities = load('rarities')
-        row_h = min(120, (gtop - 50 - gbot) / 4)
+        row_h = min(120, (ptop - 50 - gbot) / 4)
         for i, hid in enumerate(p.party):
             hd = heroes[hid]
             state = p.heroes[hid]
-            cy = gtop - 50 - row_h * (i + 0.5)
+            cy = ptop - 50 - row_h * (i + 0.5)
             cx = (px0 + px1) / 2
             card = Button(g, '', (cx, cy), (px1 - px0 - 20, row_h - 10),
                           lambda hid=hid: g.show_hero(hid))

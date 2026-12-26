@@ -785,6 +785,14 @@ class BattleScreen(Screen):
             nodes.append(label('+{} EXP for each hero'.format(s['exp']),
                                (w / 2, y), g, 22, TEXT))
             y -= 36
+            if s.get('wallet'):
+                from .widgets import cost_text
+                text = cost_text(s['wallet'])
+                if s.get('star_gold'):
+                    text += '   (★ {} gold for new stars)'.format(
+                        s['star_gold'])
+                nodes.append(label(text, (w / 2, y), g, 20, GOLD))
+                y -= 32
             if s['loot']:
                 items = [g.profile.items[i] for i in s['loot']
                          if i in g.profile.items]

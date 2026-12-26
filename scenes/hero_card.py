@@ -46,6 +46,10 @@ class HeroCardScreen(Screen):
                                    (250, h - 50), (170, 44),
                                    lambda: g.show_gear(hid),
                                    font_size=small + 3))
+        self.buttons.append(Button(g, 'Upgrades', (440, h - 50), (170, 44),
+                                   lambda: g.show_upgrades(hid),
+                                   font_size=small + 3))
+        rank = g.profile.rank(hid)
 
         # ---- left column: identity
         lx, lw = 40, w * 0.30
@@ -66,8 +70,8 @@ class HeroCardScreen(Screen):
         label(hero['epithet'], (mid, y - 27), g, small + 1, DIM)
         label('{} · {}'.format(cls['name'], ROLE_NAMES[cls['role']]),
               (mid, y - 57), g, small + 3, ACCENT, bold=True)
-        label(rarity['name'], (mid, y - 81), g, small + 1, rarity['color'],
-              bold=True)
+        label(rarity['name'] + ('  ·  ' + '✦' * rank if rank else ''),
+              (mid, y - 81), g, small + 1, rarity['color'], bold=True)
         y = paragraph(hero['bio'], lx, y - 115, lw, g, small, TEXT)
         y = paragraph('Class: ' + cls['desc'], lx, y - 8, lw, g, small - 1,
                       DIM)
@@ -87,7 +91,7 @@ class HeroCardScreen(Screen):
         # ---- middle column: stats
         sx = w * 0.36
         base = hero_stats(hid, level)
-        stats = hero_stats(hid, level, g.profile.gear_of(hid))
+        stats = hero_stats(hid, level, g.profile.gear_of(hid), rank)
         label('Stats', (sx, h - 110), g, small + 5, TEXT, bold=True,
               anchor=(0, 0.5))
         y = h - 142
@@ -121,8 +125,14 @@ class HeroCardScreen(Screen):
             ab = load('abilities')[ab_id]
             unlocked = level >= lv
             head = '{}  (Lv {})'.format(ab['name'], lv)
-            if ab.get('cd'):
-                head += '  ·  CD {}'.format(ab['cd'])
+            alv = g.profile.ability_level(hid, ab_id)
+            if unlocked and playable(ab_id) and alv > 1:
+                head = '{}  ·  level {}'.format(ab['name'], alv)
+            cd = ab.get('cd')
+            if cd and alv >= load('rewards')['ability_levels']['cd_cut_at']:
+                cd = max(1, cd - 1)
+            if cd:
+                head += '  ·  CD {}'.format(cd)
             if unlocked and not playable(ab_id):
                 head += '  ·  coming later'
             label(head, (ax, y), g, small + 1, TEXT if unlocked else DIM,

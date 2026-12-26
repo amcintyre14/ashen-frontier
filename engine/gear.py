@@ -64,12 +64,34 @@ def make_item(item_id, slot, rarity, level, rng, kind=None):
             'main': [main, round_stat(main, value)], 'bonus': bonus}
 
 
+def enhance_mult(item):
+    e = load('rewards')['enhance']
+    return 1 + e['stat_pct_per_level'] * item.get('enh', 0)
+
+
 def item_stats(item):
-    """All stats on an item as {stat: value}."""
+    """All stats on an item as {stat: value}, including its +N enhance."""
     out = {}
+    mult = enhance_mult(item)
     for stat, v in [item['main']] + item['bonus']:
+        if mult != 1:
+            v = round_stat(stat, v * mult)
         out[stat] = out.get(stat, 0) + v
     return out
+
+
+def display_name(item):
+    return ('+{} '.format(item['enh']) if item.get('enh') else '') + item['name']
+
+
+def enhance_cost(item):
+    """Gold to take an item from +n to +n+1, or None at the max."""
+    e = load('rewards')['enhance']
+    n = item.get('enh', 0)
+    if n >= e['max']:
+        return None
+    return int(round((e['gold_base'] + e['gold_per_item_level'] * item['level'])
+                     * (n + 1) * e['rarity_cost'][item['rarity']]))
 
 
 def gear_totals(items):

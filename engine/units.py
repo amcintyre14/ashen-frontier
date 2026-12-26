@@ -15,12 +15,13 @@ def grow(value, level):
     return value * (1 + GROWTH_PER_LEVEL * (level - 1))
 
 
-def hero_stats(hero_id, level, gear=()):
-    """Final stats for a hero at a level, including passive stat traits
-    and any equipped gear (a list of item dicts)."""
+def hero_stats(hero_id, level, gear=(), rank=0):
+    """Final stats for a hero at a level, including passive stat traits,
+    any equipped gear (a list of item dicts) and ascension rank."""
     hero = load('heroes')[hero_id]
     base = load('classes')[hero['class']]['stats']
     mult = load('rarities')[hero['rarity']]['hero_mult']
+    mult *= 1 + load('rewards')['ascension']['stat_pct_per_rank'] * rank
     stats = {}
     for s in CORE:
         stats[s] = grow(base[s], level) * mult
@@ -90,6 +91,7 @@ class Unit:
         self.enrage_below = None
         self.enrage_pct = 0.0
         self.attack_stat = 'atk'        # stat used by the normal Attack
+        self.ability_levels = {}        # ability id -> level (1 if absent)
 
     @property
     def alive(self):
@@ -131,13 +133,14 @@ class Unit:
         return '<{} {}/{}>'.format(self.name, self.hp, self.max_hp)
 
 
-def make_hero(hero_id, level, uid=None, gear=()):
+def make_hero(hero_id, level, uid=None, gear=(), rank=0, ability_levels=None):
     hero = load('heroes')[hero_id]
     abilities = [a for a in unlocked_abilities(hero_id, level) if playable(a)]
     abilities.append(BASIC_ATTACK)     # every hero can always attack
     unit = Unit(uid or hero_id, short_name(hero_id), hero['icon'],
-                hero_stats(hero_id, level, gear), abilities, True, level,
+                hero_stats(hero_id, level, gear, rank), abilities, True, level,
                 traits=unlocked_traits(hero_id, level), source_id=hero_id)
+    unit.ability_levels = dict(ability_levels or {})
     unit.attack_stat = load('classes')[hero['class']]['attack_stat']
     return unit
 

@@ -124,3 +124,25 @@ class Button:
 
 def stars_text(n, out_of=3):
     return '★' * n + '☆' * (out_of - n)
+
+
+def money(n):
+    return '{:,}'.format(int(n))
+
+
+def cost_text(cost):
+    """'🔮 6  🪙 1,200' for a cost or reward dict of currencies."""
+    from engine.data import load
+    r = load('rewards')
+    return '   '.join('{} {}'.format(r['currencies'][k]['icon'], money(cost[k]))
+                      for k in r['currency_order'] if cost.get(k))
+
+
+def wallet_bar(parent, profile, right, y, size):
+    """The player's currencies, right-aligned at (right, y)."""
+    from engine.data import load
+    r = load('rewards')
+    text = '    '.join('{} {}'.format(r['currencies'][k]['icon'],
+                                     money(profile.wallet[k]))
+                       for k in r['currency_order'])
+    return label(text, (right, y), parent, size, TEXT, anchor=(1, 0.5))

@@ -106,6 +106,14 @@ class GameScene(Scene):
             from .world_screen import WorldScreen
             self.switch_to(WorldScreen(self))
 
+    def show_rewards(self):
+        from .rewards_screen import StarRewardsScreen
+        self.switch_to(StarRewardsScreen(self))
+
+    def show_upgrades(self, hero_id):
+        from .upgrade_screen import UpgradeScreen
+        self.switch_to(UpgradeScreen(self, hero_id))
+
     def show_party(self):
         from .party_screen import PartyScreen
         self.switch_to(PartyScreen(self))

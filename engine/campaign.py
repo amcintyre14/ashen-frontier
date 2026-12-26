@@ -10,6 +10,7 @@ import random
 from . import gear as G
 from .combat import Battle
 from .data import load
+from .economy import EconomyMixin
 from .units import (LEVEL_CAP, hero_role, make_hero, unlocked_abilities,
                     unlocked_traits)
 
@@ -43,7 +44,7 @@ def starters():
     return [hid for hid, h in load('heroes').items() if h['starter']]
 
 
-class Profile:
+class Profile(EconomyMixin):
     def __init__(self, starter):
         self.heroes = {starter: {'level': 1, 'exp': 0, 'gear': {}}}
         self.party = [starter]
@@ -53,6 +54,7 @@ class Profile:
         self.pending_join = None     # hero id to announce after a story join
         self.items = {}              # item id -> item dict (the bag)
         self.next_item_id = 1
+        self.init_wallet()           # gold, gems, crystals, tomes
 
     # ------------------------------------------------------------ stages
     def unlocked(self, stage_id):
@@ -78,7 +80,10 @@ class Profile:
     # ------------------------------------------------------------ battle
     def start_battle(self, stage_id, seed=None):
         units = [make_hero(hid, self.heroes[hid]['level'],
-                           gear=self.gear_of(hid)) for hid in self.party]
+                           gear=self.gear_of(hid), rank=self.rank(hid),
+                           ability_levels=self.heroes[hid].get(
+                               'ability_levels'))
+                 for hid in self.party]
         return Battle(units, stage(stage_id), seed=seed)
 
     def finish_battle(self, stage_id, battle, rng=None):
@@ -87,13 +92,16 @@ class Profile:
         summary = {'result': battle.result, 'stars': battle.stars,
                    'fallen': battle.fallen, 'exp': 0, 'levels': [],
                    'first_clear': False, 'new_best': False, 'recruit': None,
-                   'joined': None, 'loot': [], 'bag_full': 0}
+                   'joined': None, 'loot': [], 'bag_full': 0,
+                   'wallet': {}, 'star_gold': 0}
         if battle.result != 'victory':
             return summary
         best = self.stars.get(stage_id, 0)
         summary['first_clear'] = best == 0
         summary['new_best'] = battle.stars > best
         self.stars[stage_id] = max(best, battle.stars)
+        rng = rng or random.Random()
+        self.battle_rewards(st, summary, best, rng)
         if summary['first_clear'] and st.get('recruit') == 'story':
             hid = self.next_story_recruit()
             if hid:
@@ -108,7 +116,7 @@ class Profile:
         elif summary['first_clear'] and st.get('recruit') == 'starter':
             self.pending_recruit = 'starter'
             summary['recruit'] = 'starter'
-        self.give_loot(st, summary, rng or random.Random())
+        self.give_loot(st, summary, rng)
         summary['exp'] = st['exp']
         for hid in self.party:
             for lv in self.add_exp(hid, st['exp']):
@@ -258,7 +266,8 @@ class Profile:
                 'pending_recruit': self.pending_recruit,
                 'pending_join': self.pending_join,
                 'items': list(self.items.values()),
-                'next_item_id': self.next_item_id}
+                'next_item_id': self.next_item_id,
+                **self.wallet_to_dict()}
 
     @classmethod
     def from_dict(cls, d):
@@ -284,6 +293,7 @@ class Profile:
             h['gear'] = {s: i for s, i in eq.items()
                          if i in p.items and p.items[i]['slot'] == s
                          and G.can_use(hid, p.items[i])}
+        p.wallet_from_dict(d)
         return p
 
 

@@ -23,6 +23,29 @@ LOWEST_HP_BIAS = 0.5     # chance an enemy goes for the most injured hero
 LOG_LENGTH = 40
 
 
+SCALED = {'damage': ('pct',), 'heal': ('pct',), 'dot': ('pct',),
+          'shield': ('pct_maxhp',), 'heal_self': ('pct_maxhp',),
+          'regen': ('min', 'max'), 'drain_heal': ('share',)}
+
+
+def scaled_ability(ability, level):
+    """The ability with its power raised for its level (1 = as written)."""
+    if level <= 1:
+        return ability
+    mult = 1 + load('rewards')['ability_levels']['power_per_level'] * (level - 1)
+    effects = []
+    for eff in ability['effects']:
+        keys = SCALED.get(eff['type'], ())
+        if keys:
+            eff = dict(eff)
+            for k in keys:
+                eff[k] = eff[k] * mult
+        if eff['type'] == 'retaliate':
+            eff = dict(eff, dot=dict(eff['dot'], pct=eff['dot']['pct'] * mult))
+        effects.append(eff)
+    return dict(ability, effects=effects)
+
+
 def stars_for(fallen):
     if fallen == 0:
         return 3
@@ -255,9 +278,20 @@ class Battle:
             return self.living(self.allies_of(unit))
         return [unit]
 
+    def ability_level(self, unit, ability_id):
+        return unit.ability_levels.get(ability_id, 1)
+
+    def cooldown(self, unit, ability_id):
+        cfg = load('rewards')['ability_levels']
+        cd = self.ability(ability_id)['cd']
+        if cd > 1 and self.ability_level(unit, ability_id) >= cfg['cd_cut_at']:
+            cd -= 1
+        return cd
+
     def _use(self, unit, ability_id, target):
-        ability = self.ability(ability_id)
-        unit.cooldowns[ability_id] = ability['cd']
+        ability = scaled_ability(self.ability(ability_id),
+                                 self.ability_level(unit, ability_id))
+        unit.cooldowns[ability_id] = self.cooldown(unit, ability_id)
         targets = self._targets(unit, ability, target)
         self.events.append({'type': 'action', 'unit': unit,
                             'ability': ability['name'],
