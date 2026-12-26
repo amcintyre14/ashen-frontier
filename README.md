@@ -78,9 +78,13 @@ a day). Team Level 10 opens the Arena; Crusade (30), Guilds (32) and Grand
 Arena (60) are coming later. Numbers in `data/team.json`.
 
 **Battle log (for balancing).** Every battle you play is recorded: rounds
-and turns, damage dealt and taken, healing, shields, crits, misses, the
-abilities each hero used, who fell and when, your party (levels, stars,
-power, gear) and the rewards. Tap **Copy stats** on the results screen, or
+and turns, damage dealt (and overkill) and taken, healing (and overheal),
+shields, crits, misses, each ability's uses, average damage and turns left
+unused, debuffs landed and resisted, status uptime, who enemies hit and
+whether taunts held, boss telegraphs and whether you braced, the closest
+call and how close a defeat was, your party (levels, stars, power, real
+stats, gear), the state before the fight (Stamina, gold, attempt number)
+and the rewards, tagged with the game version. Tap **Copy stats** on the results screen, or
 open **? → Battle log** to copy the last battle, the last 10 or all of them,
 then paste the text to Claude. Recording can be turned off there. The log
 is `battle_log.jsonl` beside your saves (newest 300 battles), and

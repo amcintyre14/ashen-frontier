@@ -67,6 +67,9 @@ def boss_in_middle(units):
     return others[:middle] + bosses + others[middle:]
 
 
+LOG_ONLY_EVENTS = ('overheal', 'debuff_roll')
+
+
 def level_lines(levels):
     """Results lines for heroes who levelled: heroes who only reached the
     same level share a line; anyone who learned something gets their own.
@@ -351,6 +354,8 @@ class BattleScreen(Screen):
             self.recorder.observe(events)
         for ev in events:
             t = ev['type']
+            if t in LOG_ONLY_EVENTS:     # for the battle log, nothing to show
+                continue
             now = self.clock if self.cursor is None else max(self.clock,
                                                               self.cursor)
             if t == 'turn':

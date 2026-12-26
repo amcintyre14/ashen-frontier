@@ -281,15 +281,30 @@ All numbers are in `data/rewards.json`.
 ## Battle recorder (engine/recorder.py)
 
 - The battle screen feeds every event to a BattleRecorder; at the end the
-  record (stage, mode, Auto/speed, Team Level, party with level, stars,
-  power, gear and ability levels, foes by wave incl. summons, result,
-  rounds, hero turns, wave start rounds, and per unit: dealt, taken,
-  healing done and received, shield absorbed, crits, misses, parries,
-  turns, round fallen, HP left, abilities used and damage by ability) is
-  appended to battle_log.jsonl beside the saves (newest 300).
-- Copy stats (results screen) and ? → Battle log copy a text report to the
-  clipboard to paste to Claude; tools/battle_log.py sums up a log file.
-  Recording is a setting (on by default).
+  record is appended to battle_log.jsonl beside the saves (newest 300).
+- Setup: stage, mode (campaign or Arena and the rival), Auto and speed,
+  Team Level, build tag (engine/version.py: version + a hash of data/),
+  state before the fight (Stamina, gold, gems, Team EXP), best stars before,
+  attempt number on the stage and minutes since the last battle; each
+  hero's level, stars, power, gear, ability levels and real stats; foes by
+  wave, incl. summons.
+- Outcome: result, stars, rounds, hero turns, wave start rounds; the
+  closest call (lowest HP% any surviving hero reached, and when); on a
+  defeat the wave and round lost on, foes left and their HP% (the boss's
+  too).
+- Per unit: dealt (with overkill), taken, healing done (with overheal),
+  shield absorbed, crits, misses, parries, turns, round fallen, lowest HP%,
+  HP left; per ability uses, average damage, crits and turns it was ready
+  but unused; debuffs landed/tried by kind, resisted, turns lost asleep,
+  status uptime (hero turns started with each status); share of foe hits
+  taken; how often a taunted foe hit its taunter.
+- Boss telegraphs: who braced (guard, taunt, heal) and the damage that
+  followed.
+- Copy stats (results screen) and ? -> Battle log copy a text report (with
+  an overview per stage when several battles are copied) to paste to
+  Claude; tools/battle_log.py sums up a log file. Recording is a setting
+  (on by default). Combat emits two log-only events for this: overheal and
+  debuff_roll.
 
 ## Balance status (tools/balance_report.py, 60-80 fights per stage)
 

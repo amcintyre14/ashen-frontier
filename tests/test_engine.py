@@ -1362,10 +1362,11 @@ class RecorderTests(unittest.TestCase):
         n = 0
         while not b.result and n < 6000:
             b.step()
+            rec.observe(b.drain_events())     # as the battle screen does
             if b.awaiting:
                 b.act(*choose(b, b.actor))
-            rec.observe(b.drain_events())
             n += 1
+        rec.observe(b.drain_events())
         return p, b, rec.finish(p.finish_battle(stage_id, b))
 
     def test_record_adds_up(self):
@@ -1402,6 +1403,77 @@ class RecorderTests(unittest.TestCase):
         self.assertIn('Darric L5', text)
         self.assertIn('BOSS', text)
         self.assertIn('fights | wins', overview_text([r, r]))
+
+    def test_record_has_balance_details(self):
+        p, b, r = self.fight('1-3', seed=5)
+        heroes = [u for u in r['units'] if u['side'] == 'hero']
+        foes = [u for u in r['units'] if u['side'] == 'foe']
+        self.assertTrue(r['build'].startswith('v'))
+        self.assertIn('stamina', r['before'])
+        self.assertEqual(r['best_before'], 0)
+        self.assertEqual(sum(u['foe_hit_share'] for u in heroes) // 10, 10)
+        # overkill only on finishing blows, never more than was dealt
+        self.assertTrue(all(0 <= u['overkill'] <= u['dealt']
+                            for u in r['units']))
+        if b.result == 'victory':
+            self.assertTrue(sum(u['overkill'] for u in heroes) > 0)
+        self.assertTrue(all(0 <= u['min_hp'] <= 100 for u in r['units']))
+        darric = next(u for u in heroes if u['id'] == 'darric')
+        self.assertGreater(darric['debuffs_tried'], 0)      # taunts
+        self.assertGreater(darric['taunted_attacks'], 0)
+        self.assertLessEqual(darric['taunt_held'], darric['taunted_attacks'])
+        nell = next(u for u in heroes if u['id'] == 'nell')
+        self.assertIn('regen', [k for h in heroes for k in h['uptime']])
+        self.assertGreaterEqual(nell['overheal'], 0)
+        self.assertEqual(r['party'][0]['stats']['hp'],
+                         b.heroes[0].base['hp'])
+        self.assertTrue(foes)
+
+    def test_defeats_say_how_close_they_were(self):
+        from engine.recorder import BattleRecorder, report_text
+        p = Profile('darric')
+        p.team['level'] = 10
+        b = p.start_battle('1-9', seed=1)
+        rec = BattleRecorder(b, p, '1-9')
+        while not b.result:
+            b.step()
+            rec.observe(b.drain_events())     # as the battle screen does
+            if b.awaiting:
+                b.act(*choose(b, b.actor))
+        r = rec.finish()
+        self.assertEqual(r['result'], 'defeat')
+        self.assertNotIn('closest', r)        # nobody standing
+        self.assertIn('foe_hp', r['lost'])
+        self.assertIn('Lost on wave', report_text([r]))
+
+    def test_context_counts_attempts_and_time(self):
+        from engine.recorder import add_context
+        a = {'stage': '1-1', 'mode': 'campaign', 'ts': 1000}
+        b = {'stage': '1-2', 'mode': 'campaign', 'ts': 1600}
+        c = {'stage': '1-1', 'mode': 'campaign', 'ts': 1720}
+        add_context(a, [])
+        add_context(b, [a])
+        add_context(c, [a, b])
+        self.assertEqual((a['attempt'], b['attempt'], c['attempt']), (1, 1, 2))
+        self.assertEqual(c['since_last_min'], 2)
+
+    def test_arena_fights_record_rival_heroes(self):
+        from engine.recorder import BattleRecorder, report_text
+        p = Profile('darric')
+        for h in ('sable', 'nell'):
+            p.add_hero(h)
+        p.team['level'] = 10
+        b = p.start_arena(1, seed=3)
+        rec = BattleRecorder(b, p, 'arena', mode='arena',
+                             extra={'rival': 'X', 'difficulty': 'even'})
+        while not b.result:
+            b.step()
+            rec.observe(b.drain_events())     # as the battle screen does
+            if b.awaiting:
+                b.act(*choose(b, b.actor))
+        text = report_text([rec.finish()])
+        self.assertIn('Rival', text)
+        self.assertIn('vs X (even)', text)
 
     def test_log_file_keeps_the_newest_records(self):
         from engine import recorder

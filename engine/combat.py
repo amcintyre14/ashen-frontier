@@ -312,9 +312,12 @@ class Battle:
         unit.cooldowns[ability_id] = self.cooldown(unit, ability_id)
         unit.statuses = [s for s in unit.statuses if s['kind'] != 'charging']
         targets = self._targets(unit, ability, target)
+        taunt = unit.status('taunt')
         self.events.append({'type': 'action', 'unit': unit,
                             'ability': ability['name'],
-                            'ability_id': ability_id, 'targets': targets})
+                            'ability_id': ability_id, 'targets': targets,
+                            'taunter': taunt['source'] if taunt and
+                            taunt['source'].alive else None})
         has_damage = any(e['type'] == 'damage' for e in ability['effects'])
         landed = [] if has_damage else list(targets)
         dealt = 0
@@ -534,6 +537,9 @@ class Battle:
         before = target.hp
         target.hp = min(target.max_hp, target.hp + amount)
         healed = target.hp - before
+        if amount > healed:            # for the battle log
+            self.events.append({'type': 'overheal', 'source': source,
+                                'target': target, 'amount': amount - healed})
         radiance = source.trait('overheal_shield') if source else None
         if radiance and amount > healed:
             cap = int(target.max_hp * radiance['cap'])
@@ -558,7 +564,11 @@ class Battle:
 
     def _debuff_lands(self, unit, target, eff):
         chance = eff.get('chance', 1.0) + unit.stat('ehit') - target.stat('eres')
-        return self.rng.random() < max(DEBUFF_MIN, min(DEBUFF_MAX, chance))
+        landed = self.rng.random() < max(DEBUFF_MIN, min(DEBUFF_MAX, chance))
+        self.events.append({'type': 'debuff_roll', 'source': unit,
+                            'target': target, 'landed': landed,
+                            'status': eff.get('status', eff.get('type'))})
+        return landed
 
     def _apply_debuff(self, unit, target, eff):
         kind = eff['type']
