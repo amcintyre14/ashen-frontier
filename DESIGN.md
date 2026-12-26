@@ -12,8 +12,9 @@ the rules as implemented, so code and plan stay in step.
   Accuracy, Evasion, Effect Hit, Effect Resist, Healing Bonus) don't grow.
 - Rarity multipliers: Common 0.85, Uncommon 0.92, Rare 1.00, Epic 1.10,
   Legendary 1.20 (`data/rarities.json`).
-- Abilities unlock at 1/10/20/30/40/50, traits at 5/15/25/35/45. Abilities
-  and traits past level 10 are designed (shown on cards) but not playable.
+- Abilities unlock at 1/10/20/30/40/50, traits at 5/15/25/35/45. Everything
+  up to level 30 is playable; abilities 5-6 and traits 4-5 (levels 35-50) are
+  designed (shown on cards) but not playable yet.
 
 | Hero | Class | Role | Rarity |
 | --- | --- | --- | --- |
@@ -24,6 +25,7 @@ the rules as implemented, so code and plan stay in step.
 | Garrick Dunmore | Knight | Tank | Common (story recruit) |
 | Sable Korr | Mercenary | Striker | Common (story recruit) |
 | Nell Hartley | Field Medic | Healer | Common (story recruit) |
+| Tamsin Reed | Alchemist | Support | Common (joins after 2-2, everyone) |
 
 - Every hero has a normal **Attack** (80% of their class's attack stat: ATK,
   or MAG for Fire Mage and Cleric), always available. Every ability,
@@ -49,8 +51,8 @@ Naming approach, so names stay unique as the roster grows:
 | --- | --- | --- |
 | Tank | Gladiator, Knight | Paladin, Sentinel, Juggernaut, Templar |
 | Striker | Fire Mage, Mercenary | Frost Mage, Storm Mage, Duelist, Berserker, Assassin, Lancer, Ranger |
-| Support | Bard | Dancer, Tactician, Enchanter, Hexer, Chronomancer |
-| Healer | Cleric, Field Medic | Druid, Shaman, Apothecary, Lightbinder |
+| Support | Bard, Alchemist | Dancer, Tactician, Enchanter, Hexer, Chronomancer |
+| Healer | Cleric, Field Medic | Druid, Shaman, Lightbinder |
 
 ## Combat
 
@@ -65,18 +67,37 @@ Naming approach, so names stay unique as the roster grows:
   of the user's turn. Enemy specials start on cooldown.
 - Enemies attack a Taunting hero, otherwise the most injured hero half the
   time and a random hero otherwise.
+- Level 15-30 mechanics: Sleep (skips the next turn, damage wakes, bosses
+  immune), Cleanse (removes debuffs: Burn, Poison, Bleed, stat debuffs,
+  Sleep), Bleed (damage over time), flat buffs to secondary stats (Evasion),
+  random multi-hits, bonus damage against Burning targets, Fire Shield (burns
+  attackers). Traits: counters on dodge (Riposte), Bodyguard (takes 30% of
+  hits on the most injured ally), overhealing becomes a capped Shield
+  (Radiance), Burn and debuff boosts, longer buffs or debuffs, bonus damage
+  against low-HP or debuffed enemies, stronger heals on badly hurt allies.
+- Auto-battle priorities: heal, cleanse and group heals, taunts, guards when
+  hurt, buffs, Sleep and area debuffs, burst and area attacks, then the
+  basic ability (`engine/auto.py`).
 
 ## Campaign
 
-- World 1: 9 stages x 3 waves, bosses 1-3 and 1-6, mega boss 1-9, level cap
-  10. Stage data in `data/campaign.json`.
+- World 1, the Mossgate Wilds: 9 stages x 3 waves, bosses 1-3 and 1-6, mega
+  boss 1-9, level cap 10. World 2, the Ashen Reach (volcanic badlands):
+  stages 2-1 to 2-9 at recommended levels 12-30, bosses 2-3 (Cindermaw), 2-6
+  (Ash Widow, summons Ember Bats) and mega boss 2-9 (Kiln Colossus, enrages
+  at half HP); level cap 30. Clearing 1-9 opens World 2, and the world
+  screen switches between open worlds. Stage data in `data/campaign.json`.
+- Party: up to 4 heroes fight; the Party screen swaps resting heroes in and
+  out. Only party heroes earn EXP.
 - Stars: 0 falls = 3, 1 = 2, 2+ = 1. Best result kept.
 - EXP to next level = 40 x level^1.5. Every party hero gets the stage EXP.
 - Story recruits are fixed per starter (`story_recruits` in
   `data/campaign.json`) and join automatically after 1-1 and 1-2:
   Gladiator start gets a Striker and a Healer; Fire Mage or Bard start gets a
   Tank and a Healer; Cleric start gets a Tank and a Striker. 1-9 offers the
-  unpicked starters. Recruits join at the strongest hero's level.
+  unpicked starters. Recruits join at the strongest hero's level. Tamsin Reed
+  (Alchemist) joins every player after 2-2; with a full party she rests
+  until swapped in.
 
 ## Gear
 
@@ -119,7 +140,16 @@ Findings:
   every World 1 stage is 3 stars nearly every time at the recommended level,
   and fights are about 25% shorter. Two levels under, it still clears 95%+.
   Players gather gear gradually, so World 1 balance is left as it is; World
-  2 should be tuned assuming a mostly Uncommon set.
+  2 is tuned assuming a mostly Uncommon set.
+- World 2 (balance_report.py 10 0 uncommon 2; party = starter, both story
+  recruits and each possible recruited starter) with a full Uncommon set at
+  the recommended level: normal stages 90-100% clears, bosses 2-3 and 2-6
+  93-100%, the mega boss 2-9 77-87%. 3-star rates 30-100%, lowest on 2-7 to
+  2-9 for the Fire Mage and Cleric starts. With Common gear clears drop to
+  52-100%; without gear World 2 is close to impossible, so gear matters
+  from here on. Rare gear makes it easy (96-100%). The Knight (Garrick)
+  falls most often, as the tank of three of the four starts. Parties with
+  Tamsin instead of a fourth Rare starter do somewhat worse, as a Common.
 
 ## Roadmap
 
@@ -127,6 +157,6 @@ Findings:
 | --- | --- | --- |
 | 1a | Starters, World 1, combat, recruits, stars, levels to 10, auto, save, balance report | Done |
 | 1b | Gear: 7 slots, Common to Rare drops, equip screen | Done |
-| 2 | World 2, levels to 30, abilities 3-4 | Next |
-| 3 | World 3, levels to 50, abilities 5-6, hero shards | |
+| 2 | World 2, levels to 30, abilities 3-4, traits 2-3, Tamsin, party screen | Done |
+| 3 | World 3, levels to 50, abilities 5-6, hero shards | Next |
 | 4 | Summoning, Epic and Legendary heroes, gear sets | |

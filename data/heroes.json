@@ -398,5 +398,62 @@
               45
           ]
       ]
+  },
+  "tamsin": {
+      "name": "Tamsin Reed",
+      "epithet": "the Cinder Chemist",
+      "class": "alchemist",
+      "rarity": "common",
+      "icon": "⚗️",
+      "starter": false,
+      "bio": "A wandering alchemist who came to the Ashlands to study cinder salts and stayed because nobody else could patch a burn like she could. Her flasks fix most problems; the rest, they blow up.",
+      "abilities": [
+          [
+              "caustic_flask",
+              1
+          ],
+          [
+              "smoke_bomb",
+              10
+          ],
+          [
+              "tonic_mist",
+              20
+          ],
+          [
+              "volatile_mixture",
+              30
+          ],
+          [
+              "transmute",
+              40
+          ],
+          [
+              "philosophers_gambit",
+              50
+          ]
+      ],
+      "traits": [
+          [
+              "steady_hands",
+              5
+          ],
+          [
+              "potent_brews",
+              15
+          ],
+          [
+              "catalyst",
+              25
+          ],
+          [
+              "fireproof_coat",
+              35
+          ],
+          [
+              "grand_reaction",
+              45
+          ]
+      ]
   }
 }

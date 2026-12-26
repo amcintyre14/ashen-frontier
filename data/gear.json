@@ -36,7 +36,8 @@
     "staff":       {"name": "Staff",       "bases": ["Staff", "Rod", "Wand", "Spire"]},
     "bow":         {"name": "Bow",         "bases": ["Shortbow", "Recurve", "Longbow", "Hornbow"]},
     "mace":        {"name": "Mace",        "bases": ["Mace", "Morningstar", "Scepter", "Hammer"]},
-    "knife":       {"name": "Knife",       "bases": ["Field Knife", "Lancet", "Kit Knife", "Dirk"]}
+    "knife":       {"name": "Knife",       "bases": ["Field Knife", "Lancet", "Kit Knife", "Dirk"]},
+    "flasks":      {"name": "Flasks",      "bases": ["Flask Bandolier", "Alembic", "Vial Sling", "Crucible"]}
   },
 
   "prefixes": {

@@ -64,11 +64,42 @@ class DataTests(unittest.TestCase):
                 for spec in wave:
                     self.assertIn(spec[0], en)
 
-    def test_world1_shape(self):
-        ids = [s['id'] for s in all_stages()]
-        self.assertEqual(ids, ['1-{}'.format(i) for i in range(1, 10)])
-        bosses = [s['id'] for s in all_stages() if s.get('boss')]
-        self.assertEqual(bosses, ['1-3', '1-6', '1-9'])
+    def test_world_shape(self):
+        for n, world in enumerate(load('campaign')['worlds'], 1):
+            ids = [s['id'] for s in world['stages']]
+            self.assertEqual(ids, ['{}-{}'.format(n, i) for i in range(1, 10)])
+            bosses = [s['id'] for s in world['stages'] if s.get('boss')]
+            self.assertEqual(bosses, ['{}-{}'.format(n, i) for i in (3, 6, 9)])
+            levels = [s['level'] for s in world['stages']]
+            self.assertEqual(levels, sorted(levels))
+            self.assertLessEqual(levels[-1], world['level_cap'])
+
+    def test_world2_follows_world1(self):
+        p = Profile('darric')
+        for s in load('campaign')['worlds'][0]['stages']:
+            p.stars[s['id']] = 3
+        self.assertTrue(p.unlocked('2-1'))
+        self.assertFalse(p.unlocked('2-2'))
+        self.assertEqual(p.level_cap(), 30)
+
+    def test_tamsin_joins_on_the_bench_when_the_party_is_full(self):
+        p = Profile('darric')
+        for h in ('sable', 'nell', 'ysolde'):
+            p.add_hero(h)
+        for h in p.heroes.values():
+            h['level'] = 14
+        for s in all_stages()[:10]:
+            p.stars[s['id']] = 3
+        b = finish(p.start_battle('2-2', seed=2))
+        if b.result != 'victory':
+            b.result = 'victory'
+        s = p.finish_battle('2-2', b, rng=random.Random(1))
+        self.assertEqual(s['joined'], 'tamsin')
+        self.assertIn('tamsin', p.heroes)
+        self.assertNotIn('tamsin', p.party)
+        self.assertEqual(p.heroes['tamsin']['level'], 14)
+        p.set_party(['darric', 'tamsin', 'nell', 'ysolde'])
+        self.assertIn('tamsin', p.party)
 
 
 class StatTests(unittest.TestCase):
@@ -513,6 +544,127 @@ class GearTests(unittest.TestCase):
                                'party': ['mira']})
         self.assertEqual(p.items, {})
         self.assertEqual(p.gear_of('mira'), [])
+
+
+class MidLevelSkillTests(unittest.TestCase):
+    """Abilities unlocked at 20 and 30 and traits at 15 and 25."""
+
+    def battle(self, heroes, enemies, level=30, seed=1):
+        stage_ = {'id': 't', 'level': level, 'exp': 0,
+                  'waves': [[[e, level] for e in enemies]]}
+        units = [make_hero(h, level) for h in heroes]
+        return Battle(units, stage_, seed=seed)
+
+    def test_every_ability_and_trait_to_level_30_is_playable(self):
+        abilities, traits = load('abilities'), load('traits')
+        for hid, h in load('heroes').items():
+            for a, lv in h['abilities']:
+                if lv <= 30:
+                    self.assertTrue(abilities[a]['effects'], (hid, a))
+            for t, lv in h['traits']:
+                if lv <= 30:
+                    self.assertNotEqual(traits[t]['type'], 'design', (hid, t))
+
+    def test_every_hero_wins_a_level_30_fight_on_auto(self):
+        for hid in load('heroes'):
+            wins = 0
+            for seed in range(4):
+                b = finish(self.battle([hid], ['mossling', 'mossling'],
+                                       seed=seed))
+                wins += b.result == 'victory'
+            self.assertGreaterEqual(wins, 3, hid)
+
+    def test_sleep_skips_a_turn_and_damage_wakes(self):
+        b = self.battle(['fenn'], ['mossling', 'mossling'])
+        e = b.enemies[0]
+        b._add_status(e, {'kind': 'sleep', 'debuff': True})
+        b._hurt(b.heroes[0], e, 1, 'phys')
+        self.assertFalse(e.has('sleep'))
+        b._add_status(e, {'kind': 'sleep', 'debuff': True})
+        hp_before = b.heroes[0].hp
+        b.queue = [e]
+        b.step()
+        self.assertFalse(e.has('sleep'))
+        self.assertEqual(b.heroes[0].hp, hp_before)
+
+    def test_bosses_are_immune_to_sleep(self):
+        b = self.battle(['fenn'], ['briarback'])
+        b.actor = b.heroes[0]
+        b._use(b.heroes[0], 'lullaby', None)
+        self.assertFalse(b.enemies[0].has('sleep'))
+
+    def test_cleanse_removes_debuffs_only(self):
+        b = self.battle(['nell', 'darric'], ['mossling'])
+        d = b.heroes[1]
+        b._apply_debuff(b.enemies[0], d, {'type': 'dot', 'status': 'poison',
+                                         'stat': 'mag', 'pct': 0.2,
+                                         'turns': 2})
+        b._add_status(d, {'kind': 'valor', 'stat': 'atk', 'pct': 0.2,
+                          'turns': 2})
+        b.actor = b.heroes[0]
+        b._use(b.heroes[0], 'antidote', d)
+        self.assertFalse(d.has('poison'))
+        self.assertTrue(d.has('valor'))
+
+    def test_ignite_hits_harder_on_burning_targets(self):
+        def hit(burning):
+            b = self.battle(['ysolde'], ['bramble_boar'], seed=4)
+            e = b.enemies[0]
+            if burning:
+                b._add_status(e, {'kind': 'burn', 'dmg': 1, 'turns': 2})
+            before = e.hp
+            b.rng.random = lambda: 0.99          # no crit
+            b._attack(b.heroes[0], e, load('abilities')['ignite']['effects'][0])
+            return before - e.hp
+        self.assertGreater(hit(True), hit(False) * 1.3)
+
+    def test_flurry_hits_four_times(self):
+        b = self.battle(['sable'], ['bramble_boar', 'bramble_boar'])
+        b.actor = b.heroes[0]
+        b._use(b.heroes[0], 'flurry', None)
+        hits = [e for e in b.events if e['type'] in ('damage', 'miss')
+                and e.get('source') is b.heroes[0]]
+        self.assertEqual(len(hits), 4)
+
+    def test_buff_extend_and_flat_secondary_buffs(self):
+        b = self.battle(['fenn', 'sable'], ['mossling'], level=25)
+        b.actor = None
+        b._use(b.heroes[0], 'song_of_valor', None)
+        self.assertEqual(b.heroes[1].status('valor')['turns'], 3)  # Resonance
+        before = b.heroes[1].stat('eva')
+        b._use(b.heroes[1], 'evasive_step', None)
+        self.assertAlmostEqual(b.heroes[1].stat('eva'), before + 0.3)
+
+    def test_bodyguard_takes_part_of_hits_on_the_most_injured(self):
+        b = self.battle(['garrick', 'ysolde'], ['bramble_boar'], level=15)
+        g, y = b.heroes
+        y.hp = y.max_hp // 3
+        b.rng.random = lambda: 0.0               # always hits
+        g_before = g.hp
+        b._attack(b.enemies[0], y, {'stat': 'atk', 'pct': 1.0})
+        self.assertLess(g.hp, g_before)
+
+    def test_fire_shield_burns_attackers(self):
+        b = self.battle(['ysolde'], ['bramble_boar'])
+        b.actor = b.heroes[0]
+        b._use(b.heroes[0], 'fire_shield', None)
+        b.rng.random = lambda: 0.0
+        b._attack(b.enemies[0], b.heroes[0], {'stat': 'atk', 'pct': 1.0})
+        self.assertTrue(b.enemies[0].has('burn'))
+
+    def test_radiance_turns_overhealing_into_a_capped_shield(self):
+        b = self.battle(['mira', 'darric'], ['mossling'], level=25)
+        d = b.heroes[1]
+        b._heal(b.heroes[0], d, d.max_hp)
+        self.assertEqual(d.shield, int(d.max_hp * 0.10))
+
+    def test_riposte_counters_a_dodge(self):
+        b = self.battle(['darric'], ['bramble_boar'], level=25)
+        e = b.enemies[0]
+        b.rng.random = lambda: 0.999             # always misses
+        before = e.hp
+        b._attack(e, b.heroes[0], {'stat': 'atk', 'pct': 1.0})
+        self.assertLess(e.hp, before)
 
 
 class BalanceTests(unittest.TestCase):

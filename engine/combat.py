@@ -107,6 +107,13 @@ class Battle:
             return
         if not unit.alive:
             return
+        sleep = unit.status('sleep')
+        if sleep:                      # asleep: lose this turn, then wake
+            unit.statuses.remove(sleep)
+            self._log('{} is asleep.'.format(unit.name))
+            self.events.append({'type': 'asleep', 'unit': unit})
+            self._end_turn(unit)
+            return
         if unit.is_hero:
             self.awaiting = True
             return
@@ -172,7 +179,7 @@ class Battle:
         for a in unit.cooldowns:
             unit.cooldowns[a] = max(0, unit.cooldowns[a] - 1)
         for s in list(unit.statuses):
-            if s['kind'] in ('burn', 'poison') and unit.alive:
+            if 'dmg' in s and unit.alive:
                 self._log('{} takes {} {} damage.'.format(
                     unit.name, s['dmg'], s['kind']))
                 self._hurt(s.get('source'), unit, s['dmg'], s['kind'])
@@ -242,7 +249,7 @@ class Battle:
         kind = ability['target']
         if kind in ('enemy', 'ally'):
             return [target] if target is not None and target.alive else []
-        if kind == 'all_enemies':
+        if kind in ('all_enemies', 'random_enemies'):
             return self.living(self.foes_of(unit))
         if kind == 'all_allies':
             return self.living(self.allies_of(unit))
@@ -261,12 +268,42 @@ class Battle:
         for eff in ability['effects']:
             kind = eff['type']
             if kind == 'damage':
-                for t in targets:
+                hits = targets
+                if eff.get('random_hits'):
+                    hits = [None] * eff['random_hits']
+                for t in hits:
+                    if t is None:           # a random living foe per hit
+                        foes = self.living(self.foes_of(unit))
+                        if not foes:
+                            break
+                        t = self.rng.choice(foes)
                     amount = self._attack(unit, t, eff)
                     if amount is not None:
                         dealt += amount
                         if t not in landed:
                             landed.append(t)
+            elif kind == 'sleep':
+                for t in targets:
+                    if not t.alive:
+                        continue
+                    if t.boss:
+                        self._log('{} is immune to Sleep.'.format(t.name))
+                    elif self._debuff_lands(unit, t, eff):
+                        self._add_status(t, {'kind': 'sleep', 'debuff': True})
+                        self._log('{} falls asleep.'.format(t.name))
+            elif kind == 'cleanse':
+                for t in targets:
+                    bad = t.debuffs()
+                    if bad:
+                        t.statuses = [x for x in t.statuses if x not in bad]
+                        self._log('{} is cleansed.'.format(t.name))
+                        self.events.append({'type': 'cleanse', 'target': t})
+            elif kind == 'heal_self':
+                self._heal(unit, unit, int(unit.max_hp * eff['pct_maxhp']))
+            elif kind == 'retaliate':
+                self._add_status(unit, {'kind': eff['status'],
+                                        'dot': eff['dot'],
+                                        'turns': eff['turns']})
             elif kind in ('dot', 'debuff', 'taunt'):
                 for t in landed:
                     if t.alive and self._debuff_lands(unit, t, eff):
@@ -280,13 +317,23 @@ class Battle:
                                         'counter': eff['counter'],
                                         'turns': eff['turns']})
             elif kind == 'buff':
+                extend = unit.trait('buff_extend')
+                turns = eff['turns'] + (extend['turns'] if extend else 0)
                 for t in targets:
-                    self._add_status(t, {'kind': eff['status'], 'stat': eff['stat'],
-                                         'pct': eff['pct'], 'turns': eff['turns']})
+                    st = {'kind': eff['status'], 'stat': eff['stat'],
+                          'turns': turns}
+                    if 'pct' in eff:
+                        st['pct'] = eff['pct']
+                    else:
+                        st['flat'] = eff['flat']
+                    self._add_status(t, st)
             elif kind == 'heal':
+                triage = unit.trait('low_hp_heal')
                 for t in targets:
                     amount = unit.stat(eff['stat']) * eff['pct'] \
                         * (1 + unit.stat('heal_bonus')) * self._variance()
+                    if triage and t.alive and t.hp < t.max_hp * triage['below']:
+                        amount *= 1 + triage['pct']
                     self._heal(unit, t, int(amount))
             elif kind == 'regen':
                 for t in targets:
@@ -320,32 +367,80 @@ class Battle:
         physical = eff['stat'] == 'atk'
         if physical:
             hit = HIT_BASE + unit.stat('acc') - target.stat('eva')
+            riposte = target.trait('riposte')
             if self.rng.random() >= max(HIT_MIN, min(HIT_MAX, hit)):
                 self._log('{} misses {}.'.format(unit.name, target.name))
                 self.events.append({'type': 'miss', 'source': unit,
                                     'target': target})
+                if riposte and target.alive and unit.alive:
+                    self._counter(target, unit, riposte['dodge_counter'])
                 return None
             parry = target.status('parry')
             if parry and self.rng.random() < parry['chance']:
                 self._log('{} parries!'.format(target.name))
                 self.events.append({'type': 'parry', 'unit': target})
-                counter = self._damage_amount(target, unit, 'atk',
-                                              parry['counter'])
-                self._hurt(target, unit, counter, 'counter')
+                self._counter(target, unit, parry['counter'] + (
+                    riposte['parry_bonus'] if riposte else 0))
                 return None
-        dmg, crit = self._damage_amount(unit, target, eff['stat'], eff['pct'],
+        pct = eff['pct']
+        bonus = eff.get('bonus_vs')
+        if bonus and target.has(bonus['status']):
+            pct *= 1 + bonus['pct']
+        dmg, crit = self._damage_amount(unit, target, eff['stat'], pct,
                                         with_crit=True)
+        kind = 'crit' if crit else ('phys' if physical else 'magic')
+        guard = self._bodyguard_for(target)
+        if guard:
+            share = int(dmg * guard.trait('bodyguard')['share'])
+            if share:
+                dmg -= share
+                self._log('{} shields {} and takes {}.'.format(
+                    guard.name, target.name, share))
+                self._hurt(unit, guard, share, kind)
         self._log('{} hits {} for {}{}.'.format(
             unit.name, target.name, dmg, ' (critical)' if crit else ''))
-        self._hurt(unit, target, dmg, 'crit' if crit else
-                   ('phys' if physical else 'magic'))
+        self._hurt(unit, target, dmg, kind)
+        fire = target.status('fire_shield')
+        if fire and unit.alive:
+            if self._debuff_lands(target, unit, {}):
+                self._apply_debuff(target, unit, dict(fire['dot'], type='dot'))
+        proc = unit.trait('proc_dot')
+        if proc and target.alive and self.rng.random() < proc['chance']:
+            if self._debuff_lands(unit, target, {}):
+                self._apply_debuff(unit, target, dict(proc['dot'], type='dot'))
+                self._log('{} is bleeding.'.format(target.name))
         return dmg
+
+    def _counter(self, unit, target, pct):
+        counter = self._damage_amount(unit, target, 'atk', pct)
+        self._log('{} counters {} for {}.'.format(unit.name, target.name,
+                                                  counter))
+        self._hurt(unit, target, counter, 'counter')
+
+    def _bodyguard_for(self, target):
+        """An ally with Bodyguard who takes a share of hits on the most
+        injured ally, if this target is that ally."""
+        if not target.is_hero:
+            return None
+        allies = self.living(self.heroes)
+        if target is not min(allies, key=lambda h: h.hp / h.max_hp):
+            return None
+        return next((h for h in allies if h is not target
+                     and h.trait('bodyguard')), None)
 
     def _damage_amount(self, unit, target, stat, pct, with_crit=False):
         physical = stat == 'atk'
         defense = target.stat('def' if physical else 'res')
         k = DEF_K_BASE + DEF_K_PER_LEVEL * unit.level
         dmg = unit.stat(stat) * pct * k / (k + defense) * self._variance()
+        for st in target.statuses:      # e.g. Searing: Burning foes take more
+            dmg *= 1 + st.get('vuln', 0)
+        catalyst = unit.trait('debuffed_bonus')
+        if catalyst and target.debuffs():
+            dmg *= 1 + catalyst['pct']
+        execute = unit.trait('execute_bonus')
+        if execute and target.hp < target.max_hp * execute['below']:
+            dmg *= 1 + execute['pct']
         crit = False
         if with_crit and self.rng.random() < unit.stat('crit'):
             crit = True
@@ -362,6 +457,10 @@ class Battle:
             if shield['amount'] <= 0:
                 target.statuses.remove(shield)
         target.hp = max(0, target.hp - (amount - absorbed))
+        sleep = target.status('sleep')
+        if sleep and amount > 0:
+            target.statuses.remove(sleep)
+            self._log('{} wakes up.'.format(target.name))
         self.events.append({'type': 'damage', 'source': source,
                             'target': target, 'amount': amount, 'kind': kind,
                             'absorbed': absorbed, 'hp': target.hp})
@@ -383,6 +482,19 @@ class Battle:
         before = target.hp
         target.hp = min(target.max_hp, target.hp + amount)
         healed = target.hp - before
+        radiance = source.trait('overheal_shield') if source else None
+        if radiance and amount > healed:
+            cap = int(target.max_hp * radiance['cap'])
+            current = target.shield
+            add = min(amount - healed, cap - current)
+            if add > 0:
+                shield = target.status('shield')
+                if shield:
+                    shield['amount'] += add
+                else:
+                    target.statuses.append({'kind': 'shield', 'amount': add})
+                self.events.append({'type': 'status', 'target': target,
+                                    'kind': 'shield'})
         if healed:
             if not quiet:
                 self._log('{} heals {} for {}.'.format(
@@ -398,12 +510,23 @@ class Battle:
     def _apply_debuff(self, unit, target, eff):
         kind = eff['type']
         if kind == 'dot':
-            dmg = max(1, int(unit.stat(eff['stat']) * eff['pct']))
-            self._add_status(target, {'kind': eff['status'], 'dmg': dmg,
-                                      'turns': eff['turns'], 'source': unit})
+            dmg = unit.stat(eff['stat']) * eff['pct']
+            boost = unit.trait('dot_boost')
+            if boost and boost['status'] == eff['status']:
+                dmg *= 1 + boost['pct']
+            st = {'kind': eff['status'], 'dmg': max(1, int(dmg)),
+                  'turns': eff['turns'], 'source': unit, 'debuff': True}
+            vuln = unit.trait('mark_vuln')
+            if vuln and vuln['status'] == eff['status']:
+                st['vuln'] = vuln['pct']
+            self._add_status(target, st)
         elif kind == 'debuff':
+            extend = unit.trait('debuff_extend')
             self._add_status(target, {'kind': eff['status'], 'stat': eff['stat'],
-                                      'pct': eff['pct'], 'turns': eff['turns']})
+                                      'pct': eff['pct'],
+                                      'turns': eff['turns'] + (
+                                          extend['turns'] if extend else 0),
+                                      'debuff': True})
         elif kind == 'taunt':
             self._add_status(target, {'kind': 'taunt', 'source': unit,
                                       'turns': eff['turns']})

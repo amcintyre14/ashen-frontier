@@ -100,6 +100,11 @@ class Profile:
                 self.add_hero(hid)
                 self.pending_join = hid
                 summary['joined'] = hid
+        elif summary['first_clear'] and st.get('joins') \
+                and st['joins'] not in self.heroes:
+            self.add_hero(st['joins'])       # the same hero for every starter
+            self.pending_join = st['joins']
+            summary['joined'] = st['joins']
         elif summary['first_clear'] and st.get('recruit') == 'starter':
             self.pending_recruit = 'starter'
             summary['recruit'] = 'starter'

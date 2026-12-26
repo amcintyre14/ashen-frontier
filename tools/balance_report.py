@@ -2,9 +2,10 @@
 clear rate, star split and fight length for each starter's likely parties.
 
 Run from the repo root:
-    python tools/balance_report.py [fights_per_party] [level_offset] [gear]
+    python tools/balance_report.py [fights_per_party] [level_offset] [gear] [world]
 gear = common, uncommon or rare dresses every hero in a full set of that
-rarity at the stage's level (default: no gear).
+rarity at the stage's level ('-' or left out: no gear). world = 1, 2...
+to report only that world's stages.
 """
 import os
 import random
@@ -28,10 +29,15 @@ TARGETS = {
 
 
 def parties_for(starter, stage_index):
-    """The party you have when reaching this stage (index 0 = stage 1-1).
-    Story recruits join after 1-1 and 1-2 and are fixed per starter."""
+    """The parties you can have when reaching this stage (index 0 = stage
+    1-1). Story recruits join after 1-1 and 1-2 and are fixed per starter;
+    after 1-9 you also recruit one of the other starters (any of the three,
+    so each is tried)."""
     joined = story_recruits(starter)[:min(stage_index, 2)]
-    return [[starter] + joined]
+    if stage_index < 9:
+        return [[starter] + joined]
+    return [[starter] + joined + [other] for other in starters()
+            if other != starter]
 
 
 def gear_set(hero_id, level, rarity, rng):
@@ -75,13 +81,15 @@ def stage_stats(stage, parties, level, n, rng, gear=None):
             'turns': sum(turns) / len(turns), 'falls': falls}
 
 
-def report(n=60, level_offset=0, seed=1, out=print, gear=None):
+def report(n=60, level_offset=0, seed=1, out=print, gear=None, world=None):
     rng = random.Random(seed)
     rows = []
     out('{:<5} {:<8} {:>3} {:>6} {:>6} {:>6} {:>6} {:>6}  {}'.format(
         'Stage', 'Starter', 'Lv', 'Clear', '3*', '2*', '1*', 'Turns',
         'Falls most'))
     for i, st in enumerate(all_stages()):
+        if world and not st['id'].startswith(world + '-'):
+            continue
         level = max(1, st['level'] + level_offset)
         for s in starters():
             r = stage_stats(st, parties_for(s, i), level, n, rng, gear)
@@ -99,5 +107,6 @@ def report(n=60, level_offset=0, seed=1, out=print, gear=None):
 if __name__ == '__main__':
     n = int(sys.argv[1]) if len(sys.argv) > 1 else 60
     off = int(sys.argv[2]) if len(sys.argv) > 2 else 0
-    gear = sys.argv[3] if len(sys.argv) > 3 else None
-    report(n, off, gear=gear)
+    gear = sys.argv[3] if len(sys.argv) > 3 and sys.argv[3] != '-' else None
+    world = sys.argv[4] if len(sys.argv) > 4 else None
+    report(n, off, gear=gear, world=world)

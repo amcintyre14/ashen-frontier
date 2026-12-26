@@ -29,10 +29,11 @@ def hero_stats(hero_id, level, gear=()):
     for trait_id in unlocked_traits(hero_id, level):
         t = load('traits')[trait_id]
         if t['type'] == 'stat':
-            if 'pct' in t:
-                stats[t['stat']] *= 1 + t['pct']
-            else:
-                stats[t['stat']] += t['flat']
+            for m in t.get('mods', [t]):
+                if 'pct' in m:
+                    stats[m['stat']] *= 1 + m['pct']
+                else:
+                    stats[m['stat']] += m['flat']
     if gear:
         from .gear import gear_totals
         attack_stat = load('classes')[hero['class']]['attack_stat']
@@ -103,7 +104,17 @@ class Unit:
             if name == 'atk' and self.enraged:
                 mod += self.enrage_pct
             return max(1.0, value * (1 + mod))
-        return value
+        return value + sum(s['flat'] for s in self.statuses
+                           if s.get('stat') == name and 'flat' in s)
+
+    def trait(self, kind):
+        """The first of this unit's traits of a type, as data, or None."""
+        traits = load('traits')
+        return next((traits[t] for t in self.traits
+                     if traits[t]['type'] == kind), None)
+
+    def debuffs(self):
+        return [s for s in self.statuses if s.get('debuff')]
 
     def has(self, kind):
         return any(s['kind'] == kind for s in self.statuses)

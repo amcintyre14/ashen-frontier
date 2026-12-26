@@ -1,53 +1,29 @@
 {
-  "_comment": "Each wave is a list of [enemy id, level] or [enemy id, level, 'elite']. recruit 'story' = the next hero in story_recruits for your starter joins automatically; 'starter' = choose one of the starters you did not pick.",
-  "story_recruits": {
-    "darric": ["sable", "nell"],
-    "ysolde": ["garrick", "nell"],
-    "fenn": ["garrick", "nell"],
-    "mira": ["garrick", "sable"]
-  },
+  "_comment": "Each wave is a list of [enemy id, level] or [enemy id, level, 'elite']. recruit 'story' = the next hero in story_recruits for your starter joins automatically; 'starter' = choose one of the starters you did not pick; joins = this hero joins (the same for every starter).",
+  "story_recruits": {"darric": ["sable", "nell"], "ysolde": ["garrick", "nell"], "fenn": ["garrick", "nell"], "mira": ["garrick", "sable"]},
   "elite": {"hp": 2.0, "atk": 1.3, "mag": 1.3, "def": 1.2, "res": 1.2},
   "worlds": [
-    {
-      "id": "w1", "name": "Mossgate Wilds", "level_cap": 10,
-      "stages": [
-        {"id": "1-1", "level": 1, "exp": 45, "recruit": "story",
-         "waves": [[["mossling", 1]],
-                   [["mossling", 1], ["mossling", 1]],
-                   [["mossling", 1], ["thornpup", 1]]]},
-        {"id": "1-2", "level": 2, "exp": 60, "recruit": "story",
-         "waves": [[["mossling", 2], ["mossling", 2], ["thornpup", 2]],
-                   [["thornpup", 2], ["thornpup", 2]],
-                   [["mossling", 2], ["mossling", 2], ["thornpup", 2], ["thornpup", 2]]]},
-        {"id": "1-3", "level": 3, "exp": 105, "boss": true,
-         "waves": [[["thornpup", 4], ["thornpup", 4], ["thornpup", 4]],
-                   [["mossling", 4], ["mossling", 4], ["gloomcap", 4]],
-                   [["briarback", 5], ["thornpup", 4], ["thornpup", 4]]]},
-        {"id": "1-4", "level": 4, "exp": 130,
-         "waves": [[["gloomcap", 7], ["gloomcap", 7]],
-                   [["gloomcap", 7], ["thornpup", 7], ["thornpup", 7]],
-                   [["gloomcap", 7], ["gloomcap", 7], ["gloomcap", 7]]]},
-        {"id": "1-5", "level": 5, "exp": 180,
-         "waves": [[["bramble_boar", 8], ["mossling", 8], ["mossling", 8]],
-                   [["bramble_boar", 8], ["bramble_boar", 8]],
-                   [["bramble_boar", 8], ["gloomcap", 8], ["gloomcap", 8]]]},
-        {"id": "1-6", "level": 6, "exp": 295, "boss": true,
-         "waves": [[["thornpup", 7], ["thornpup", 7], ["gloomcap", 7]],
-                   [["bramble_boar", 7], ["gloomcap", 7], ["gloomcap", 7]],
-                   [["gloomcap_matron", 8], ["gloomcap", 7], ["gloomcap", 7]]]},
-        {"id": "1-7", "level": 7, "exp": 300,
-         "waves": [[["thornpup", 9], ["thornpup", 9], ["thornpup", 9]],
-                   [["bramble_boar", 9], ["bramble_boar", 9], ["gloomcap", 9]],
-                   [["bramble_boar", 9, "elite"], ["mossling", 9], ["mossling", 9]]]},
-        {"id": "1-8", "level": 8, "exp": 360,
-         "waves": [[["bramble_boar", 9], ["bramble_boar", 9], ["thornpup", 9]],
-                   [["gloomcap", 9, "elite"], ["gloomcap", 9], ["gloomcap", 9]],
-                   [["bramble_boar", 9, "elite"], ["gloomcap", 9, "elite"]]]},
-        {"id": "1-9", "level": 10, "exp": 540, "boss": true, "recruit": "starter",
-         "waves": [[["thornpup", 10, "elite"], ["thornpup", 10], ["thornpup", 10]],
-                   [["bramble_boar", 10, "elite"], ["gloomcap", 10], ["gloomcap", 10]],
-                   [["old_rootjaw", 12], ["mossling", 11], ["mossling", 11]]]}
-      ]
-    }
+    {"id": "w1", "name": "Mossgate Wilds", "level_cap": 10, "stages": [
+      {"id": "1-1", "level": 1, "exp": 45, "recruit": "story", "waves": [[["mossling", 1]], [["mossling", 1], ["mossling", 1]], [["mossling", 1], ["thornpup", 1]]]},
+      {"id": "1-2", "level": 2, "exp": 60, "recruit": "story", "waves": [[["mossling", 2], ["mossling", 2], ["thornpup", 2]], [["thornpup", 2], ["thornpup", 2]], [["mossling", 2], ["mossling", 2], ["thornpup", 2], ["thornpup", 2]]]},
+      {"id": "1-3", "level": 3, "exp": 105, "boss": true, "waves": [[["thornpup", 4], ["thornpup", 4], ["thornpup", 4]], [["mossling", 4], ["mossling", 4], ["gloomcap", 4]], [["briarback", 5], ["thornpup", 4], ["thornpup", 4]]]},
+      {"id": "1-4", "level": 4, "exp": 130, "waves": [[["gloomcap", 7], ["gloomcap", 7]], [["gloomcap", 7], ["thornpup", 7], ["thornpup", 7]], [["gloomcap", 7], ["gloomcap", 7], ["gloomcap", 7]]]},
+      {"id": "1-5", "level": 5, "exp": 180, "waves": [[["bramble_boar", 8], ["mossling", 8], ["mossling", 8]], [["bramble_boar", 8], ["bramble_boar", 8]], [["bramble_boar", 8], ["gloomcap", 8], ["gloomcap", 8]]]},
+      {"id": "1-6", "level": 6, "exp": 295, "boss": true, "waves": [[["thornpup", 7], ["thornpup", 7], ["gloomcap", 7]], [["bramble_boar", 7], ["gloomcap", 7], ["gloomcap", 7]], [["gloomcap_matron", 8], ["gloomcap", 7], ["gloomcap", 7]]]},
+      {"id": "1-7", "level": 7, "exp": 300, "waves": [[["thornpup", 9], ["thornpup", 9], ["thornpup", 9]], [["bramble_boar", 9], ["bramble_boar", 9], ["gloomcap", 9]], [["bramble_boar", 9, "elite"], ["mossling", 9], ["mossling", 9]]]},
+      {"id": "1-8", "level": 8, "exp": 360, "waves": [[["bramble_boar", 9], ["bramble_boar", 9], ["thornpup", 9]], [["gloomcap", 9, "elite"], ["gloomcap", 9], ["gloomcap", 9]], [["bramble_boar", 9, "elite"], ["gloomcap", 9, "elite"]]]},
+      {"id": "1-9", "level": 10, "exp": 540, "boss": true, "recruit": "starter", "waves": [[["thornpup", 10, "elite"], ["thornpup", 10], ["thornpup", 10]], [["bramble_boar", 10, "elite"], ["gloomcap", 10], ["gloomcap", 10]], [["old_rootjaw", 12], ["mossling", 11], ["mossling", 11]]]}
+    ]},
+    {"id": "w2", "name": "The Ashen Reach", "level_cap": 30, "stages": [
+      {"id": "2-1", "level": 12, "exp": 665, "waves": [[["ashskink", 12], ["ashskink", 12], ["ember_bat", 12]], [["ashskink", 12], ["slag_scorpion", 12], ["ember_bat", 12]], [["slag_scorpion", 12], ["ashskink", 12], ["ashskink", 12]]]},
+      {"id": "2-2", "level": 14, "exp": 840, "joins": "tamsin", "waves": [[["ember_bat", 14], ["ember_bat", 14], ["ashskink", 14]], [["cinder_shade", 14], ["ashskink", 14], ["slag_scorpion", 14]], [["slag_scorpion", 14], ["slag_scorpion", 14], ["cinder_shade", 14]]]},
+      {"id": "2-3", "level": 16, "exp": 1280, "boss": true, "waves": [[["ashskink", 16], ["ember_bat", 16], ["cinder_shade", 16]], [["slag_scorpion", 16, "elite"], ["ashskink", 16], ["ember_bat", 16]], [["cindermaw", 18], ["ashskink", 16], ["ashskink", 16]]]},
+      {"id": "2-4", "level": 18, "exp": 1220, "waves": [[["clinker_golem", 18], ["ashskink", 18], ["ember_bat", 18]], [["cinder_shade", 18], ["cinder_shade", 18], ["slag_scorpion", 18]], [["clinker_golem", 18], ["ember_bat", 18], ["ember_bat", 18], ["ashskink", 18]]]},
+      {"id": "2-5", "level": 20, "exp": 1430, "waves": [[["clinker_golem", 20], ["slag_scorpion", 20], ["cinder_shade", 20]], [["ember_bat", 20], ["ember_bat", 20], ["ashskink", 20], ["ashskink", 20]], [["clinker_golem", 20, "elite"], ["cinder_shade", 20], ["slag_scorpion", 20]]]},
+      {"id": "2-6", "level": 22, "exp": 2065, "boss": true, "waves": [[["cinder_shade", 22], ["ember_bat", 22], ["ember_bat", 22], ["ashskink", 22]], [["slag_scorpion", 22, "elite"], ["clinker_golem", 22], ["cinder_shade", 22]], [["ash_widow", 24], ["ember_bat", 22], ["ember_bat", 22]]]},
+      {"id": "2-7", "level": 25, "exp": 2000, "waves": [[["clinker_golem", 25], ["clinker_golem", 25], ["cinder_shade", 25]], [["ashskink", 25], ["ember_bat", 25], ["ember_bat", 25], ["slag_scorpion", 25]], [["cinder_shade", 25], ["clinker_golem", 25], ["ashskink", 25], ["ashskink", 25]]]},
+      {"id": "2-8", "level": 27, "exp": 2245, "waves": [[["clinker_golem", 27], ["cinder_shade", 27], ["cinder_shade", 27]], [["slag_scorpion", 27], ["slag_scorpion", 27], ["ember_bat", 27], ["ember_bat", 27]], [["clinker_golem", 27, "elite"], ["clinker_golem", 27], ["ashskink", 27]]]},
+      {"id": "2-9", "level": 30, "exp": 3945, "boss": true, "waves": [[["clinker_golem", 30, "elite"], ["cinder_shade", 30], ["ember_bat", 30], ["ember_bat", 30]], [["slag_scorpion", 30, "elite"], ["ashskink", 30], ["clinker_golem", 30]], [["kiln_colossus", 30], ["clinker_golem", 29], ["cinder_shade", 29]]]}
+    ]}
   ]
 }

@@ -103,10 +103,14 @@ class JoinScreen(Screen):
         small = max(12, int(h * 0.016))
         hid = g.profile.pending_join
         name = load('heroes')[hid]['name']
-        label('{} joins your party!'.format(name), (w / 2, h - 44), g,
-              small + 16, TEXT, bold=True)
-        label('They join at your strongest hero\'s level.', (w / 2, h - 80),
-              g, small + 2, DIM)
+        benched = hid not in g.profile.party
+        label('{} joins {}!'.format(name, 'your heroes' if benched
+                                    else 'your party'),
+              (w / 2, h - 44), g, small + 16, TEXT, bold=True)
+        label('They join at your strongest hero\'s level.' + (
+            ' Your party is full: tap Party on the world screen to bring '
+            'them in.' if benched else ''), (w / 2, h - 80), g, small + 2,
+            DIM)
         level = g.profile.heroes[hid]['level']
         cw, ch = min(340, w * 0.32), min(h - 140, 660)
         self.buttons.append(hero_card(g, hid, (w / 2, (h - 110) / 2 + 10),

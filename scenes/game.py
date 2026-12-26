@@ -106,6 +106,14 @@ class GameScene(Scene):
             from .world_screen import WorldScreen
             self.switch_to(WorldScreen(self))
 
+    def show_party(self):
+        from .party_screen import PartyScreen
+        self.switch_to(PartyScreen(self))
+
+    def show_world(self, index):
+        self.world_view = index
+        self.show_home()
+
     def show_hero(self, hero_id):
         from .hero_card import HeroCardScreen
         self.switch_to(HeroCardScreen(self, hero_id))

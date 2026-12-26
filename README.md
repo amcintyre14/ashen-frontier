@@ -43,8 +43,12 @@ you back to it. Progress saves after every battle to
 | Fenn (Bard, Support) | Garrick Dunmore (Knight, Tank) | Nell Hartley (Field Medic, Healer) |
 | Mira (Cleric, Healer) | Garrick Dunmore (Knight, Tank) | Sable Korr (Mercenary, Striker) |
 
-Not yet: gear (next), abilities 3-6 and traits 2-5 (they unlock past level 10),
-World 2.
+After 1-9, World 2 (the Ashen Reach) opens: stages 2-1 to 2-9, levels up to
+30, and each hero's abilities 3-4 and traits 2-3. Tamsin Reed (Alchemist,
+Support) joins after 2-2; tap **Party** on the world screen to choose which
+four heroes fight. Gear matters from World 2 on.
+
+Not yet: abilities 5-6 and traits 4-5 (levels 35-50), World 3.
 
 ## Hero art
 

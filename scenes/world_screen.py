@@ -1,5 +1,5 @@
 """The world map: stages with stars on the left, your party on the right."""
-from engine.campaign import all_stages, exp_to_next
+from engine.campaign import all_stages, exp_to_next, world_of
 from engine.data import load
 from engine.units import ROLE_NAMES, hero_role
 
@@ -14,16 +14,37 @@ class WorldScreen(Screen):
         p = g.profile
         w, h = g.size
         small = max(12, int(h * 0.016))
-        world = load('campaign')['worlds'][0]
+        worlds = load('campaign')['worlds']
+        # Worlds you can open: every world whose first stage is unlocked.
+        open_worlds = [i for i, wd in enumerate(worlds)
+                       if p.unlocked(wd['stages'][0]['id'])]
+        current = p.next_stage()
+        here = (worlds.index(world_of(current)) if current
+                else open_worlds[-1])
+        index = getattr(g, 'world_view', None)
+        if index not in open_worlds or getattr(g, 'world_here', here) != here:
+            index = here               # progress moved on: show the new world
+        g.world_here = here
+        g.world_view = index
+        world = worlds[index]
         stages = [s for s in all_stages() if s in world['stages']]
 
         self.buttons.append(Button(g, 'Menu', (80, h - 44), (120, 48),
                                    g.show_title, font_size=small + 3))
-        label('World 1: {}'.format(world['name']), (w * 0.33, h - 44), g,
-              small + 14, TEXT, bold=True)
+        label('World {}: {}'.format(index + 1, world['name']),
+              (w * 0.33, h - 44), g, small + 14, TEXT, bold=True)
         label('{} / {} stars'.format(p.total_stars(world['id']),
                                      3 * len(stages)),
               (w * 0.33, h - 78), g, small + 2, GOLD)
+        if len(worlds) > 1:
+            self.buttons.append(Button(
+                g, '< World', (w * 0.33 - 175, h - 80), (110, 34),
+                lambda: g.show_world(index - 1), enabled=index - 1 in
+                open_worlds, font_size=small))
+            self.buttons.append(Button(
+                g, 'World >', (w * 0.33 + 175, h - 80), (110, 34),
+                lambda: g.show_world(index + 1), enabled=index + 1 in
+                open_worlds, font_size=small))
 
         # ---- stage grid: 3 rows of 3, each row ends in a boss
         gx0, gx1 = 24, w * 0.64
@@ -64,6 +85,10 @@ class WorldScreen(Screen):
              (px1 - px0, gtop + 34 - gbot), PANEL, g)
         label('Your party', ((px0 + px1) / 2, gtop + 8), g, small + 6, TEXT,
               bold=True)
+        if len(p.heroes) > 1:
+            self.buttons.append(Button(g, 'Party', (px1 - 52, gtop + 8),
+                                       (88, 38), g.show_party,
+                                       font_size=small + 1))
         label('Tap a hero for their card and gear', ((px0 + px1) / 2, gtop - 18),
               g, small - 1, DIM)
         heroes = load('heroes')
@@ -97,7 +122,16 @@ class WorldScreen(Screen):
                 bar_w = px1 - lx - 150
                 b = Bar(g, lx + 130, cy - 20, bar_w, 8, GOLD)
                 b.set(state['exp'] / exp_to_next(lvl))
-        if len(p.party) < 4:
+        resting = len(p.heroes) - len(p.party)
+        if len(p.party) < 4 and resting:
+            label('{} hero{} resting: tap Party to bring them in.'.format(
+                resting, '' if resting == 1 else 'es'),
+                ((px0 + px1) / 2, gbot + 24), g, small - 1, DIM)
+        elif len(p.party) < 4:
             label('{} more hero{} can join through the story.'.format(
                 4 - len(p.party), '' if len(p.party) == 3 else 'es'),
+                ((px0 + px1) / 2, gbot + 24), g, small - 1, DIM)
+        elif resting:
+            label('{} hero{} resting (tap Party to swap).'.format(
+                resting, '' if resting == 1 else 'es'),
                 ((px0 + px1) / 2, gbot + 24), g, small - 1, DIM)

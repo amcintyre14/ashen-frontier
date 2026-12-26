@@ -36,12 +36,17 @@ ROW_TARGET = '#2f4a35'
 
 FLOAT_COLORS = {'phys': TEXT, 'magic': '#8fc4ff', 'crit': GOLD,
                 'burn': '#ff9a5c', 'poison': '#b48cff', 'counter': ACCENT,
-                'heal': '#7ee08a'}
+                'heal': '#7ee08a', 'bleed': '#e05a5a'}
 
 STATUS_WORDS = {'taunt': 'TAUNT', 'burn': 'BURN', 'poison': 'POISON',
                 'slow': 'SLOW', 'parry': 'PARRY', 'valor': 'ATK+',
                 'valor_mag': 'MAG+', 'braced': 'DEF+', 'courage': 'DEF+',
-                'courage_res': 'RES+', 'regen': 'REGEN', 'stand_firm': 'DEF+'}
+                'courage_res': 'RES+', 'regen': 'REGEN', 'stand_firm': 'DEF+',
+                'sleep': 'SLEEP', 'bleed': 'BLEED', 'fire_shield': 'FIRE',
+                'evasive': 'EVA+', 'rally': 'ATK+', 'rally_def': 'DEF+',
+                'shield_wall': 'DEF+', 'stim': 'ATK+', 'stim_mag': 'MAG+',
+                'stim_spd': 'SPD+', 'weaken': 'ATK-', 'sunder': 'DEF-',
+                'scorch': 'RES-'}
 
 
 def boss_in_middle(units):
@@ -330,6 +335,10 @@ class BattleScreen(Screen):
                           FLOAT_COLORS['heal'], 26)
         elif t == 'miss':
             self.float_on(ev['target'], 'Miss', DIM, 24)
+        elif t == 'asleep':
+            self.float_on(ev['unit'], 'Zzz', '#9fb7ff', 26)
+        elif t == 'cleanse':
+            self.float_on(ev['target'], 'Cleansed', FLOAT_COLORS['heal'], 22)
         elif t == 'parry':
             self.float_on(ev['unit'], 'Parry!', GOLD, 26)
             anim = self.animators.get(ev['unit'].uid)
