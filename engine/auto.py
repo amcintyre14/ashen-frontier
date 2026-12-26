@@ -46,7 +46,9 @@ def choose(battle, unit):
                                             key=lambda h: len(h.debuffs()))
         if hurt.hp / hurt.max_hp < HEAL_AT:
             return by_ai['cleanse'][0], hurt
-    if 'heal_all' in by_ai and len(low) >= 2:
+    if 'heal_all' in by_ai and (len(low) >= 2 or (
+            any(e.has('charging') for e in foes)
+            and sum(h.hp / h.max_hp for h in allies) / len(allies) < 0.85)):
         return by_ai['heal_all'][0], None
 
     # 3. taunt
@@ -60,8 +62,9 @@ def choose(battle, unit):
             target = _weakest(foes)
         return by_ai['taunt'][0], target
 
-    # 4. guard yourself when hurt
-    if unit.hp / unit.max_hp < GUARD_AT:
+    # 4. guard yourself when hurt, or when a boss is about to unleash
+    bracing = any(e.has('charging') for e in foes)
+    if unit.hp / unit.max_hp < GUARD_AT or bracing:
         for a in by_ai.get('guard', []):
             if not any(unit.has(s) for s in _statuses(abilities[a])):
                 return a, None

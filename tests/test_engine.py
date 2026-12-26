@@ -829,6 +829,48 @@ class EconomyTests(unittest.TestCase):
         self.assertEqual(G.display_name(it), '+1 ' + it['name'])
 
 
+class BattleFeelTests(unittest.TestCase):
+    def test_boss_waves_announce_the_boss(self):
+        p = Profile('darric')
+        p.heroes['darric']['level'] = 10
+        b = p.start_battle('1-3', seed=1)
+        while b.wave_index < 2 and not b.result:
+            b.step()
+            if b.awaiting:
+                b.act(*choose(b, b.actor))
+        bosses = [e for e in b.events if e['type'] == 'boss']
+        self.assertEqual(len(bosses), 1)
+        self.assertTrue(bosses[0]['intro'])
+
+    def test_bosses_warn_a_turn_before_a_big_attack(self):
+        st = {'id': 't', 'level': 10, 'exp': 0,
+              'waves': [[['cindermaw', 10]]]}
+        b = Battle([make_hero('darric', 30)], st, seed=2)
+        seen = []
+        for _ in range(200):
+            if b.result:
+                break
+            b.step()
+            for e in b.drain_events():
+                if e['type'] in ('telegraph', 'action') and \
+                        not e['unit'].is_hero:
+                    seen.append(e['type'] if e['type'] == 'telegraph'
+                                else e['ability'])
+            if b.awaiting:
+                b.act('attack', b.enemies[0])
+        self.assertIn('telegraph', seen)
+        for i, x in enumerate(seen[:-1]):     # the fight may end first
+            if x == 'telegraph':
+                self.assertEqual(seen[i + 1], 'Ash Breath')
+
+    def test_upcoming_lists_the_turn_order(self):
+        b = Battle([make_hero(h, 5) for h in ('darric', 'fenn')],
+                   ONE_WAVE, seed=1)
+        order = b.upcoming(6)
+        self.assertEqual(len(order), 6)
+        self.assertTrue(all(u.alive for u in order))
+
+
 class BalanceTests(unittest.TestCase):
     """Small version of tools/balance_report.py so regressions show up."""
 

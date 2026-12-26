@@ -14,6 +14,7 @@ from engine.data import load
 from engine.units import short_name
 
 from .game import Screen
+from . import sounds
 from .sprites import RUN_IN_DISTANCE, hero_figure, stage_background
 
 RUN_SPEED = 520           # points per second when a hero runs on screen
@@ -27,6 +28,11 @@ from .widgets import (text_size, ACCENT, BAD, BTN, DIM, GOLD, GOOD, PANEL, PANEL
 
 STEP_DELAY = 0.6          # seconds between actions at 1x
 SPEED_FACTORS = {1: 1.0, 2: 0.4, 3: 0.25}   # delay multiplier per speed
+ORDER_SHOWN = 7           # units in the turn-order bar
+FLASH_ALPHA = 0.45        # white flash on a unit that is hit
+SHAKE = 9                 # screen shake on crits and boss hits (points)
+BANNER_TIME = 2.2         # seconds a boss intro holds the fight
+DMG_SIZE, CRIT_SIZE = 32, 46   # floating damage number sizes
 LOG_LINES = 6
 LOOT_LINES = 4            # loot names listed on the results screen
 HIT_GAP = 0.22            # seconds between the hits of a multi-hit move
@@ -46,7 +52,8 @@ STATUS_WORDS = {'taunt': 'TAUNT', 'burn': 'BURN', 'poison': 'POISON',
                 'evasive': 'EVA+', 'rally': 'ATK+', 'rally_def': 'DEF+',
                 'shield_wall': 'DEF+', 'stim': 'ATK+', 'stim_mag': 'MAG+',
                 'stim_spd': 'SPD+', 'weaken': 'ATK-', 'sunder': 'DEF-',
-                'scorch': 'RES-'}
+                'scorch': 'RES-', 'charging': 'CHARGING!', 'tonic': 'SPD+',
+                'weaken_mag': 'MAG-'}
 
 
 def boss_in_middle(units):
@@ -137,9 +144,11 @@ class BattleScreen(Screen):
             specs = [('Retreat', self.retreat, BTN, True),
                      ('Auto  🔒', self.toggle_auto, None, False),
                      ('Speed  🔒', self.toggle_speed, None, False)]
+        specs.insert(0, ('Sound: On' if g.sound else 'Sound: Off',
+                         self.toggle_sound, BTN, True))
         x = w - 24
         for text, cb, color, enabled in reversed(specs):
-            bw = 130
+            bw = 130 if w >= 1100 else 118
             self.top_buttons.append(Button(self.top_layer, text,
                                            (x - bw / 2, h - 36), (bw, 44), cb,
                                            enabled=enabled, font_size=s,
@@ -161,7 +170,7 @@ class BattleScreen(Screen):
             n['block'].remove_from_parent()
             del self.unit_nodes[uid]
             self.animators.pop(uid, None)
-        field_top, field_bot = h - 76, self.panel_h + 10
+        field_top, field_bot = h - 104, self.panel_h + 10   # order bar above
         enemies = boss_in_middle(self.battle.enemies)
         sides = [(1, enemies, w * 0.72)]
         if not enemies_only:
@@ -184,6 +193,9 @@ class BattleScreen(Screen):
                  'block': layer, 'shown_hp': u.hp}
         nodes['bg'] = rect((cx, cy), (bw, bh), PANEL, layer)
         nodes['bg'].alpha = 0.0
+        nodes['flash'] = rect((cx, cy), (bw, bh), '#ffffff', layer)
+        nodes['flash'].alpha = 0.0
+        nodes['flash'].z_position = 3
         icon_size = 52 if u.boss else 40
         anim = None
         if u.is_hero:
@@ -335,9 +347,21 @@ class BattleScreen(Screen):
         elif t == 'heal':
             self.set_shown_hp(ev['target'], ev.get('hp'))
             self.float_on(ev['target'], '+{}'.format(ev['amount']),
-                          FLOAT_COLORS['heal'], 26)
+                          FLOAT_COLORS['heal'], 30)
+            sounds.play('heal')
         elif t == 'miss':
-            self.float_on(ev['target'], 'Miss', DIM, 24)
+            self.float_on(ev['target'], 'Miss', DIM, 28)
+            sounds.play('miss')
+        elif t == 'boss':
+            self.banner(ev['unit'].name, ev.get('intro', ''), BAD)
+            sounds.play('boss')
+            self.hold(BANNER_TIME * self.time_factor() + 0.3)
+        elif t == 'telegraph':
+            self.banner('Warning!', ev['text'], GOLD, 1.4)
+            self.float_on(ev['unit'], ev['ability'] + '...', GOLD, 24, dy=46,
+                          duration=1.4)
+            sounds.play('telegraph')
+            self.hold(1.4 * self.time_factor() + 0.2)
         elif t == 'asleep':
             self.float_on(ev['unit'], 'Zzz', '#9fb7ff', 26)
         elif t == 'cleanse':
@@ -369,21 +393,29 @@ class BattleScreen(Screen):
             self.run_off()
         elif t == 'enrage':
             self.float_on(ev['unit'], 'Enraged!', BAD, 30, dy=46)
+            self.banner('{} is enraged!'.format(ev['unit'].name), '', BAD, 1.0)
+            self.screen_shake()
+            sounds.play('enrage')
         elif t == 'fall':
+            sounds.play('fall')
             n = self.unit_nodes.get(ev['unit'].uid)
             anim = self.animators.get(ev['unit'].uid)
             if anim and anim.clip('fall'):
                 anim.play('fall', hold=True)
             elif n:
                 n['icon'].run_action(Action.fade_to(0.25, 0.5))
-        elif t == 'end' and ev['result'] == 'victory':
+        elif t == 'end':
+            sounds.play('victory' if ev['result'] == 'victory' else 'defeat')
+        if t == 'end' and ev['result'] == 'victory':
             for h in self.battle.living(self.battle.heroes):
                 anim = self.animators.get(h.uid)
                 if anim:
                     anim.play('victory', hold=True)
         elif t == 'wave':
             self.run_in()
-            if ev['index'] > 0:
+            if ev['index'] > 0 and not any(e.boss for e in
+                                           self.battle.enemies):
+                sounds.play('wave')
                 w, h = self.game.size
                 self.float_text('Wave {}'.format(ev['index'] + 1),
                                 (w / 2, h * 0.62), GOLD, 46, 1.4)
@@ -538,10 +570,16 @@ class BattleScreen(Screen):
             self.lunge(attacker, delay)
             self.lunges = index + 1
         crit = ev['kind'] == 'crit'
-        self.float_on(target, str(ev['amount']),
-                      FLOAT_COLORS.get(ev['kind'], TEXT), 34 if crit else 28,
-                      dx=index * HIT_SPREAD, delay=delay)
+        self.float_on(target, str(ev['amount']) + ('!' if crit else ''),
+                      FLOAT_COLORS.get(ev['kind'], TEXT),
+                      CRIT_SIZE if crit else DMG_SIZE,
+                      dx=index * HIT_SPREAD, delay=delay, pop=crit)
         self.shake(target, delay)
+        self.flash(target, delay)
+        source = ev.get('source')
+        if crit or (source is not None and getattr(source, 'boss', False)):
+            self.screen_shake(delay)
+        sounds.play('crit' if crit else 'hit')
         # Hold the next turn until every hit has played.
         self.hold(delay + 0.05)
 
@@ -588,6 +626,8 @@ class BattleScreen(Screen):
             words = []
             for s in u.statuses:
                 word = STATUS_WORDS.get(s['kind'])
+                if word and s.get('turns'):
+                    word = '{} {}'.format(word, s['turns'])   # turns left
                 if word and word not in words:
                     words.append(word)
             if u.enraged:
@@ -603,11 +643,44 @@ class BattleScreen(Screen):
                 n['bg'].color, n['bg'].alpha = ROW_ACTIVE, 1.0
             else:
                 n['bg'].alpha = 0.0
+        self.draw_order()
         lines = b.log[-LOG_LINES:]
         for i, lab in enumerate(self.log_labels):
             idx = len(lines) - 1 - i
             lab.text = lines[idx][:56] if idx >= 0 else ''
             lab.color = TEXT if i == 0 else DIM
+
+    def draw_order(self):
+        """Who acts next, left to right, under the title."""
+        g = self.game
+        w, h = g.size
+        b = self.battle
+        units = ([b.actor] if b.awaiting and b.actor else []) + \
+            b.upcoming(ORDER_SHOWN)
+        units = units[:ORDER_SHOWN]
+        key = (b.awaiting, tuple(u.uid for u in units))
+        layer = getattr(self, 'order_layer', None)
+        if layer is not None and layer.parent is not None and \
+                key == getattr(self, 'order_key', None):
+            return                     # unchanged: redraw only when it moves
+        self.order_key = key
+        if layer is None or layer.parent is None:
+            layer = self.order_layer = Node(parent=g)
+        for n in list(layer.children):
+            n.remove_from_parent()
+        if not units:
+            return
+        y, x = h - 76, 24
+        label('Next:', (x, y), layer, self.small - 1, DIM, anchor=(0, 0.5))
+        x += self.small * 3.4
+        cw = min(92, (w * 0.55 - x) / ORDER_SHOWN - 6)
+        for i, u in enumerate(units):
+            color = (ACCENT if i == 0 and b.awaiting else
+                     (PANEL_HI if u.is_hero else '#4a2830'))
+            rect((x + cw / 2, y), (cw, 26), color, layer)
+            label('{} {}'.format(u.icon, u.name.replace('Elite ', '')[:8]),
+                  (x + cw / 2, y), layer, self.small - 3, TEXT)
+            x += cw + 6
 
     # ------------------------------------------------------------ menu
     def rebuild_menu(self):
@@ -657,6 +730,14 @@ class BattleScreen(Screen):
             label(name, (cx - bw / 2 + 12, cy + bh * 0.22), self.menu_layer,
                   self.small + 2, TEXT if ready else DIM, bold=True,
                   anchor=(0, 0.5))
+            lv = u.ability_levels.get(ab_id, 1)
+            badge = 'Lv {}'.format(lv) if lv > 1 else ''
+            full = self.battle.cooldown(u, ab_id)
+            if full:
+                badge += ('  ·  ' if badge else '') + 'CD {}'.format(full)
+            if badge:
+                label(badge, (cx + bw / 2 - 10, cy + bh * 0.22),
+                      self.menu_layer, self.small - 3, GOLD, anchor=(1, 0.5))
             desc = ab['desc']
             if ab_id == 'attack':
                 desc = '80% {} to one enemy. Always available.'.format(
@@ -697,6 +778,7 @@ class BattleScreen(Screen):
         if not self.unlocked:
             return
         self.game.auto = not self.game.auto
+        self.game.save_settings()
         self.set_mode('idle')
         self.make_top_buttons()
 
@@ -704,6 +786,11 @@ class BattleScreen(Screen):
         if not self.unlocked:
             return
         self.game.speed = self.game.speed % max(SPEED_FACTORS) + 1   # 1, 2, 3
+        self.game.save_settings()
+        self.make_top_buttons()
+
+    def toggle_sound(self):
+        self.game.toggle_sound()
         self.make_top_buttons()
 
     def retreat(self):
@@ -738,15 +825,16 @@ class BattleScreen(Screen):
 
     # ------------------------------------------------------------ effects
     def float_on(self, unit, text, color, size, dy=0, duration=0.9, dx=0,
-                 delay=0.0):
+                 delay=0.0, pop=False):
         n = self.unit_nodes.get(unit.uid)
         if not n:
             return
         cx, cy = n['center']
         self.float_text(text, (cx - 60 + dx, cy + dy), color, size, duration,
-                        delay)
+                        delay, pop)
 
-    def float_text(self, text, pos, color, size, duration=0.9, delay=0.0):
+    def float_text(self, text, pos, color, size, duration=0.9, delay=0.0,
+                   pop=False):
         n = label(text, (pos[0], pos[1] + 10), self.game, size, color,
                   bold=True)
         n.z_position = 5
@@ -754,10 +842,46 @@ class BattleScreen(Screen):
         if delay > 0:
             n.alpha = 0.0
             steps += [Action.wait(delay), Action.fade_to(1.0, 0.01)]
+        if pop:                      # crits swell, then settle
+            steps += [Action.scale_to(1.45, 0.08), Action.scale_to(1.0, 0.12)]
         steps += [Action.group(Action.move_by(0, 60, duration),
                                Action.fade_to(0, duration)),
                   Action.remove()]
         n.run_action(Action.sequence(*steps))
+
+    def flash(self, unit, delay=0.0):
+        n = self.unit_nodes.get(unit.uid)
+        if n:
+            n['flash'].run_action(Action.sequence(
+                Action.wait(delay), Action.fade_to(FLASH_ALPHA, 0.03),
+                Action.fade_to(0.0, 0.22)))
+
+    def screen_shake(self, delay=0.0):
+        layer = self.unit_layer
+        layer.run_action(Action.sequence(
+            Action.wait(delay), Action.move_by(SHAKE, 0, 0.03),
+            Action.move_by(-2 * SHAKE, SHAKE / 2, 0.05),
+            Action.move_by(SHAKE, -SHAKE / 2, 0.04),
+            Action.move_to(0, 0, 0.03)))       # always back where it was
+
+    def banner(self, title, line, color=GOLD, seconds=BANNER_TIME):
+        """A band across the field: a boss's name and entrance line, or a
+        warning that a big attack is coming."""
+        g = self.game
+        w, h = g.size
+        y = h * 0.62
+        layer = Node(parent=g)
+        layer.z_position = 8
+        band = rect((w / 2, y), (w, 120 if line else 70), '#000000', layer)
+        band.alpha = 0.72
+        label(title, (w / 2, y + (20 if line else 0)), layer, 44, color,
+              bold=True)
+        if line:
+            label(line, (w / 2, y - 26), layer, self.small + 3, TEXT)
+        layer.alpha = 0.0
+        layer.run_action(Action.sequence(
+            Action.fade_to(1.0, 0.2), Action.wait(seconds * self.time_factor()),
+            Action.fade_to(0.0, 0.3), Action.remove()))
 
     def shake(self, unit, delay=0.0):
         n = self.unit_nodes.get(unit.uid)

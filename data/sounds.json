@@ -1,0 +1,16 @@
+{
+  "_comment": "Pythonista's built-in sound effects for each moment in battle ('name', volume 0-1). Change any name to another built-in effect, or set it to null for silence.",
+  "hit":      ["arcade:Hit_1", 0.35],
+  "crit":     ["arcade:Explosion_1", 0.45],
+  "heal":     ["game:Ding_3", 0.3],
+  "miss":     ["ui:click1", 0.25],
+  "fall":     ["arcade:Hit_4", 0.45],
+  "telegraph": ["game:Beep", 0.5],
+  "boss":     ["arcade:Powerup_3", 0.5],
+  "enrage":   ["arcade:Explosion_3", 0.5],
+  "wave":     ["ui:switch19", 0.4],
+  "level":    ["arcade:Powerup_1", 0.5],
+  "victory":  ["arcade:Coin_5", 0.6],
+  "defeat":   ["game:Error", 0.5],
+  "tap":      ["ui:click2", 0.25]
+}

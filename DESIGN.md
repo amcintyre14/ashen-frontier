@@ -95,6 +95,18 @@ Naming approach, so names stay unique as the roster grows:
   results screen has Again (replay the stage, Auto and Speed kept; hidden
   while a new hero waits to be met) and Continue.
 - Resting heroes (owned, not in the party) earn 50% of a win's EXP.
+- Battle feedback: a white flash on the unit hit, bigger damage numbers
+  (crits larger, gold, with "!"), a screen shake on crits and boss hits, a
+  turn-order bar of the next 7 units under the title, turns left on every
+  status, a cooldown badge (and level) on each ability button, and sound
+  effects (`data/sounds.json`, Pythonista's built-in effects) with a Sound
+  button in battle. Sound, Auto and Speed are remembered in
+  `settings.json` next to the saves.
+- Bosses enter with a banner and a line (`intro` in `data/enemies.json`).
+  A boss's big area attack is announced a turn ahead (`telegraph` in
+  `data/abilities.json`: Thorn Volley, Uproot, Ash Breath, Eruption) with
+  a Warning banner and CHARGING on the boss; auto-battle braces for it
+  (guards and group heals). Enrage shows a banner and shakes the screen.
 - EXP to next level = 40 x level^1.5. Every party hero gets the stage EXP.
 - Story recruits are fixed per starter (`story_recruits` in
   `data/campaign.json`) and join automatically after 1-1 and 1-2:
@@ -203,6 +215,7 @@ Findings:
 | 2 | World 2, levels to 30, abilities 3-4, traits 2-3, Tamsin, party screen | Done |
 | 2b | Star rewards, currencies, ability levels, ascension, gear enhance | Done |
 | 2c | Improvement plan phase 1: stage names, larger text, red dots, Auto after first clear, Speed 3x, Again, scrap for gold, bulk scrap, resting EXP | Done |
-| 2d | Improvement plan phase 2: battle feel (hit effects, sound, turn order, ability cards, boss banners, telegraphs) | Next |
+| 2d | Improvement plan phase 2: battle feel (hit effects, sound, turn order, ability cards, boss banners, telegraphs) | Done |
+| 2e | Improvement plan phase 3: hub and tab bar, Heroes and Bag tabs, team power, stage panel, sweep, shop, daily goals, help | Next |
 | 3 | World 3, levels to 50, abilities 5-6, hero shards | Next |
 | 4 | Summoning, Epic and Legendary heroes, gear sets | |

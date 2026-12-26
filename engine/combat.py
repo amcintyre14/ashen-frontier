@@ -144,6 +144,7 @@ class Battle:
         if ability_id:
             self._use(unit, ability_id, target)
         self._end_turn(unit)
+        self._telegraph(unit)
 
     def act(self, ability_id, target=None):
         """The waiting hero uses an ability. Returns False if not allowed."""
@@ -189,6 +190,11 @@ class Battle:
         self.queue = []
         self.events.append({'type': 'wave', 'index': self.wave_index})
         self._log('Wave {} of {}'.format(self.wave_index + 1, self.wave_count))
+        for e in self.enemies:
+            if e.boss:
+                self.events.append({'type': 'boss', 'unit': e,
+                                    'intro': load('enemies')[e.source_id]
+                                    .get('intro', '')})
 
     def _spawn(self, enemy_id, level, elite=False):
         self._uid += 1
@@ -292,6 +298,7 @@ class Battle:
         ability = scaled_ability(self.ability(ability_id),
                                  self.ability_level(unit, ability_id))
         unit.cooldowns[ability_id] = self.cooldown(unit, ability_id)
+        unit.statuses = [s for s in unit.statuses if s['kind'] != 'charging']
         targets = self._targets(unit, ability, target)
         self.events.append({'type': 'action', 'unit': unit,
                             'ability': ability['name'],
@@ -591,6 +598,34 @@ class Battle:
                 target = self._enemy_target(unit, foes)
             return ability_id, target
         return None, None
+
+    def _telegraph(self, unit):
+        """A boss whose warned ability will be ready next turn says so, so
+        the party can brace (shield, taunt, heal) before it lands."""
+        if not unit.alive or unit.is_hero or not unit.boss or \
+                unit.has('charging'):
+            return
+        for a in unit.abilities:
+            if unit.cooldowns.get(a, 0) > 1:
+                continue
+            ab = self.ability(a)
+            if unit.cooldowns.get(a, 0) == 1 and ab.get('telegraph'):
+                unit.statuses.append({'kind': 'charging', 'ability': a})
+                text = '{} {}!'.format(unit.name, ab['telegraph'])
+                self._log(text)
+                self.events.append({'type': 'telegraph', 'unit': unit,
+                                    'ability': ab['name'], 'text': text})
+            return          # only the next ability in its order matters
+
+    def upcoming(self, n=6):
+        """The next n units to act: the rest of this round, then the next
+        round by SPD (before the small random wobble)."""
+        order = [u for u in self.queue if u.alive]
+        nxt = sorted(self.living(self.heroes) + self.living(self.enemies),
+                     key=lambda u: u.stat('spd'), reverse=True)
+        while len(order) < n and nxt:
+            order += nxt
+        return order[:n]
 
     def _enemy_target(self, unit, foes):
         taunt = unit.status('taunt')

@@ -1,4 +1,5 @@
 """Root Pythonista scene: holds the profile and switches screens."""
+import json
 import os
 
 from scene import Scene
@@ -49,9 +50,47 @@ class GameScene(Scene):
         self.background_color = BG
         self.auto = False
         self.speed = 1               # battle speed 1x, 2x or 3x
+        self.sound = True
+        self.load_settings()
         self.profile = load_profile(self.save_path)
         self.screen = None
         self.show_title()
+
+    # ------------------------------------------------------------ settings
+    @property
+    def settings_path(self):
+        return os.path.join(os.path.dirname(self.save_path), 'settings.json')
+
+    def load_settings(self):
+        """Sound, Auto and battle speed, kept between sessions (next to the
+        saves, not in them)."""
+        from . import sounds
+        try:
+            with open(self.settings_path) as f:
+                d = json.load(f)
+        except (OSError, ValueError):
+            d = {}
+        self.sound = bool(d.get('sound', True))
+        self.auto = bool(d.get('auto', False))
+        self.speed = d.get('speed', 1) if d.get('speed') in (1, 2, 3) else 1
+        sounds.enabled = self.sound
+
+    def save_settings(self):
+        from . import sounds
+        sounds.enabled = self.sound
+        try:
+            folder = os.path.dirname(self.settings_path)
+            if folder and not os.path.isdir(folder):
+                os.makedirs(folder)
+            with open(self.settings_path, 'w') as f:
+                json.dump({'sound': self.sound, 'auto': self.auto,
+                           'speed': self.speed}, f)
+        except OSError:
+            pass
+
+    def toggle_sound(self):
+        self.sound = not self.sound
+        self.save_settings()
 
     # ------------------------------------------------------------ screens
     def switch_to(self, screen):
