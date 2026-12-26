@@ -29,7 +29,7 @@ class ArenaMixin:
 
     # ------------------------------------------------------------ state
     def arena_open(self):
-        return self.stars.get(cfg()['unlock_stage'], 0) > 0
+        return self.mode_open('arena')       # Team Level 10
 
     def arena_tier(self, rating=None):
         rating = self.arena['rating'] if rating is None else rating

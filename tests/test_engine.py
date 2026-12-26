@@ -80,6 +80,8 @@ class DataTests(unittest.TestCase):
             p.stars[s['id']] = 3
         self.assertTrue(p.unlocked('2-1'))
         self.assertFalse(p.unlocked('2-2'))
+        self.assertEqual(p.story_cap(), 30)
+        p.team['level'] = 70
         self.assertEqual(p.level_cap(), 30)
 
     def test_tamsin_joins_on_the_bench_when_the_party_is_full(self):
@@ -98,7 +100,7 @@ class DataTests(unittest.TestCase):
         self.assertEqual(s['joined'], 'tamsin')
         self.assertIn('tamsin', p.heroes)
         self.assertNotIn('tamsin', p.party)
-        self.assertEqual(p.heroes['tamsin']['level'], 14)
+        self.assertLessEqual(p.heroes['tamsin']['level'], 2)  # joined at 1
         p.set_party(['darric', 'tamsin', 'nell', 'ysolde', 'fenn', 'sable'])
         self.assertIn('tamsin', p.party)
         self.assertEqual(len(p.party), 5)      # never more than five
@@ -400,6 +402,10 @@ class CampaignTests(unittest.TestCase):
     def test_exp_and_level_cap(self):
         p = Profile('mira')
         self.assertEqual(exp_to_next(1), 40)
+        p.team['level'] = 3
+        p.add_exp('mira', 10 ** 6)
+        self.assertEqual(p.heroes['mira']['level'], 3)     # Team Level cap
+        p.team['level'] = 50
         gained = p.add_exp('mira', 10 ** 6)
         self.assertEqual(p.heroes['mira']['level'], 10)    # World 1 cap
         self.assertEqual(gained[-1], 10)
@@ -1102,6 +1108,104 @@ class HubTests(unittest.TestCase):
         self.assertTrue(back.tip_seen('gear'))
 
 
+class TeamTests(unittest.TestCase):
+    def profile(self):
+        p = Profile('darric')
+        p.clock = '2026-12-26'
+        p.time_now = 1000000.0
+        p.init_team()
+        return p
+
+    def test_team_exp_curve_and_level_ups(self):
+        from engine.team import team_exp_to_next
+        self.assertEqual([team_exp_to_next(n) for n in (1, 4, 9)], [5, 10, 15])
+        p = self.profile()
+        before = p.stamina()
+        self.assertEqual(p.add_team_exp(5 + 3), [2])
+        self.assertEqual((p.team_level, p.team['exp']), (2, 3))
+        self.assertEqual(p.stamina(), before + 10)    # level-up Stamina
+
+    def test_a_win_spends_stamina_for_team_exp(self):
+        p = self.profile()
+        start = p.stamina()
+        b = finish(p.start_battle('1-1', seed=4))
+        s = p.finish_battle('1-1', b)
+        self.assertEqual(s['team']['exp'], 6)
+        self.assertEqual(s['team']['levels'], [2])
+        self.assertEqual(p.stamina(), start - 6 + 10)
+        self.assertEqual(p.heroes['darric']['level'], 2)
+
+    def test_a_defeat_costs_one_stamina(self):
+        p = self.profile()
+        start = p.stamina()
+
+        class Lost:
+            result, stars, fallen = 'defeat', 0, 5
+        s = p.finish_battle('1-3', Lost())
+        self.assertEqual(p.stamina(), start - 1)
+        self.assertEqual(s['team']['exp'], 1)
+
+    def test_stamina_refills_over_time_up_to_the_max(self):
+        p = self.profile()
+        full = p.max_stamina()
+        self.assertEqual(full, 52)
+        p.team['stamina'] = full - 20
+        p.team['stamina_time'] = p.time_now
+        self.assertEqual(p.stamina(), full - 20)
+        p.time_now += 5 * 60 * 3 + 30                 # 3 refills and a bit
+        self.assertEqual(p.stamina(), full - 17)
+        self.assertEqual(p.next_stamina_in(), 270)
+        p.time_now += 10 ** 6
+        self.assertEqual(p.stamina(), p.max_stamina())
+
+    def test_stages_need_stamina_and_cost_more_in_world_2(self):
+        p = self.profile()
+        self.assertEqual((p.stage_cost('1-1'), p.stage_cost('2-1')), (6, 10))
+        p.team['stamina'] = 5
+        self.assertFalse(p.can_start_stage('1-1'))
+        p.stars['1-1'] = 3
+        self.assertFalse(p.can_sweep('1-1'))
+
+    def test_refills_cost_gems_a_few_times_a_day(self):
+        p = self.profile()
+        p.wallet['gems'] = 1000
+        start = p.stamina()
+        for _ in range(5):
+            self.assertTrue(p.refill_stamina())
+        self.assertFalse(p.refill_stamina())
+        self.assertEqual(p.stamina(), start + 5 * 60)
+        self.assertEqual(p.wallet['gems'], 1000 - 5 * 30)
+
+    def test_daily_goals_give_team_exp(self):
+        p = self.profile()
+        for g_, _, _ in p.todays_goals():
+            p.count(g_['key'], g_['count'])
+        got = p.claim_goal(p.todays_goals()[0][0]['id'])
+        self.assertEqual(got['team_exp'], 10)
+        self.assertEqual(p.team_level, 2)
+
+    def test_new_heroes_start_at_level_1(self):
+        p = self.profile()
+        p.heroes['darric']['level'] = 9
+        p.add_hero('sable')
+        self.assertEqual(p.heroes['sable']['level'], 1)
+
+    def test_old_saves_get_a_team_level_matching_their_heroes(self):
+        p = self.profile()
+        p.heroes['darric']['level'] = 12
+        d = p.to_dict()
+        del d['team']
+        back = Profile.from_dict(d)
+        self.assertEqual(back.team_level, 12)
+        self.assertEqual(back.stamina(), back.max_stamina())
+
+    def test_team_saves(self):
+        p = self.profile()
+        p.add_team_exp(40)
+        back = Profile.from_dict(p.to_dict())
+        self.assertEqual(back.team, p.team)
+
+
 class ArenaTests(unittest.TestCase):
     def profile(self):
         p = Profile('darric')
@@ -1122,11 +1226,12 @@ class ArenaTests(unittest.TestCase):
             n += 1
         return b
 
-    def test_arena_opens_after_1_9(self):
+    def test_arena_opens_at_team_level_10(self):
         p = self.profile()
+        p.team['level'] = 9
         self.assertFalse(p.arena_open())
         self.assertIsNone(p.start_arena(0))
-        p.stars['1-9'] = 1
+        p.team['level'] = 10
         self.assertTrue(p.arena_open())
 
     def test_rivals_are_hero_teams_scaled_to_your_power(self):
@@ -1145,7 +1250,7 @@ class ArenaTests(unittest.TestCase):
 
     def test_five_free_fights_then_gems(self):
         p = self.profile()
-        p.stars['1-9'] = 1
+        p.team['level'] = 10
         for _ in range(5):
             self.assertIsNotNone(p.start_arena(0))
         self.assertEqual(p.arena_fights_left(), 0)
@@ -1158,7 +1263,7 @@ class ArenaTests(unittest.TestCase):
 
     def test_rival_heroes_fight_back_and_results_pay(self):
         p = self.profile()
-        p.stars['1-9'] = 1
+        p.team['level'] = 10
         b = self.fight(p, 0)
         self.assertIn(b.result, ('victory', 'defeat'))
         self.assertTrue(any('Rival' in line for line in b.log))

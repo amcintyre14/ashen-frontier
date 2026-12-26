@@ -1,6 +1,5 @@
 {
-  "_comment": "The Arena (engine/arena.py). Opens after unlock_stage is cleared. Each day you get fights_per_day free fights; more cost extra_fight_gems each. You choose one of 3 rival teams of heroes, one per difficulty; a rival team's power is your party's power x 'power' (the units' core stats are scaled to hit it). Wins pay win_points Arena Points and win_rating rating; a loss pays loss_points and loss_rating. New rivals come after every fight, or for free on request.",
-  "unlock_stage": "1-9",
+  "_comment": "The Arena (engine/arena.py). Opens at the Team Level set in data/team.json (unlocks). Each day you get fights_per_day free fights; more cost extra_fight_gems each. You choose one of 3 rival teams of heroes, one per difficulty; a rival team's power is your party's power x 'power' (the units' core stats are scaled to hit it). Wins pay win_points Arena Points and win_rating rating; a loss pays loss_points and loss_rating. New rivals come after every fight, or for free on request.",
   "fights_per_day": 5,
   "extra_fight_gems": 20,
   "start_rating": 1000,

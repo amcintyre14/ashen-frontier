@@ -210,6 +210,8 @@ class GameScene(Scene):
 
     def start_stage(self, stage_id):
         from .battle_screen import BattleScreen
+        if not self.profile.can_start_stage(stage_id):
+            return                   # the stage panel says why
         battle = self.profile.start_battle(stage_id)
         self.switch_to(BattleScreen(self, stage_id, battle))
 

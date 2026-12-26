@@ -1,0 +1,26 @@
+{
+  "_comment": "Team Level (engine/team.py): your account level. Heroes can never be a higher level than it. Team EXP comes only from spending Stamina on campaign stages (1 EXP per Stamina) and from Team EXP rewards (daily goals). Team EXP to the next level = exp_scale x level ^ exp_power (5 at level 1, 15 at 9, 27 at 29): quick at first, then steady.",
+  "max_level": 70,
+  "exp_scale": 5,
+  "exp_power": 0.5,
+  "_comment_stamina": "Stamina refills 1 every regen_minutes up to max_base + max_per_level x Team Level (rewards can push it over the max; it then stops refilling until it drops below). A win costs the stage's stamina cost for its world; a defeat costs defeat_cost; retreating costs nothing. Sweeps cost the same as a win. Each Team Level gained gives level_up_stamina. Refills: 'amount' Stamina for 'gems', up to per_day times a day.",
+  "stamina": {
+    "max_base": 50,
+    "max_per_level": 2,
+    "regen_minutes": 5,
+    "defeat_cost": 1,
+    "level_up_stamina": 10,
+    "refill": {"amount": 60, "gems": 30, "per_day": 5}
+  },
+  "stage_cost": {"w1": 6, "w2": 10},
+  "_comment_goals": "Team EXP for each claimed daily goal, and for the all-three bonus.",
+  "goal_exp": 10,
+  "all_done_exp": 30,
+  "_comment_unlocks": "Game modes that open at a Team Level. 'ready': false means the mode is not built yet (shown as coming later).",
+  "unlocks": [
+    {"level": 10, "id": "arena",       "name": "Arena",       "ready": true},
+    {"level": 30, "id": "crusade",     "name": "Crusade",     "ready": false},
+    {"level": 32, "id": "guilds",      "name": "Guilds",      "ready": false},
+    {"level": 60, "id": "grand_arena", "name": "Grand Arena", "ready": false}
+  ]
+}

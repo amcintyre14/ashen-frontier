@@ -13,6 +13,7 @@ from .data import load
 from .economy import EconomyMixin
 from .arena import ArenaMixin
 from .hub import HubMixin
+from .team import TeamMixin
 from .units import (LEVEL_CAP, hero_role, make_hero, unlocked_abilities,
                     unlocked_traits)
 
@@ -46,7 +47,7 @@ def starters():
     return [hid for hid, h in load('heroes').items() if h['starter']]
 
 
-class Profile(EconomyMixin, HubMixin, ArenaMixin):
+class Profile(EconomyMixin, HubMixin, ArenaMixin, TeamMixin):
     def __init__(self, starter):
         self.heroes = {starter: {'level': 1, 'exp': 0, 'gear': {}}}
         self.party = [starter]
@@ -59,6 +60,7 @@ class Profile(EconomyMixin, HubMixin, ArenaMixin):
         self.init_wallet()           # gold, gems, tomes; soul stones
         self.init_hub()              # daily goals, login, shop, bag, tips
         self.init_arena()            # rating, rivals, stone packs bought
+        self.init_team()             # Team Level, Stamina
 
     # ------------------------------------------------------------ stages
     def unlocked(self, stage_id):
@@ -72,9 +74,14 @@ class Profile(EconomyMixin, HubMixin, ArenaMixin):
                 return s['id'] if self.unlocked(s['id']) else None
         return None
 
-    def level_cap(self):
+    def story_cap(self):
+        """The highest hero level the story so far allows."""
         nxt = self.next_stage() or all_stages()[-1]['id']
         return min(LEVEL_CAP, world_of(nxt)['level_cap'])
+
+    def level_cap(self):
+        """Heroes can't pass the Team Level or the story cap."""
+        return min(self.story_cap(), self.team_level)
 
     def total_stars(self, world_id=None):
         stages = all_stages() if world_id is None else next(
@@ -99,7 +106,9 @@ class Profile(EconomyMixin, HubMixin, ArenaMixin):
                    'joined': None, 'loot': [], 'bag_full': 0,
                    'wallet': {}, 'star_gold': 0}
         if battle.result != 'victory':
+            self.spend_stamina(load('team')['stamina']['defeat_cost'], summary)
             return summary
+        self.spend_stamina(self.stage_cost(stage_id), summary)
         best = self.stars.get(stage_id, 0)
         summary['first_clear'] = best == 0
         summary['new_best'] = battle.stars > best
@@ -284,8 +293,8 @@ class Profile(EconomyMixin, HubMixin, ArenaMixin):
         return None
 
     def add_hero(self, hero_id):
-        level = max(h['level'] for h in self.heroes.values())
-        self.heroes[hero_id] = {'level': level, 'exp': 0, 'gear': {}}
+        """A new hero always starts at level 1."""
+        self.heroes[hero_id] = {'level': 1, 'exp': 0, 'gear': {}}
         if len(self.party) < PARTY_SIZE:
             self.party.append(hero_id)
 
@@ -315,7 +324,7 @@ class Profile(EconomyMixin, HubMixin, ArenaMixin):
                 'items': list(self.items.values()),
                 'next_item_id': self.next_item_id,
                 **self.wallet_to_dict(), **self.hub_to_dict(),
-                **self.arena_to_dict()}
+                **self.arena_to_dict(), **self.team_to_dict()}
 
     @classmethod
     def from_dict(cls, d):
@@ -344,6 +353,7 @@ class Profile(EconomyMixin, HubMixin, ArenaMixin):
         p.wallet_from_dict(d)
         p.hub_from_dict(d)
         p.arena_from_dict(d)
+        p.team_from_dict(d)
         return p
 
 

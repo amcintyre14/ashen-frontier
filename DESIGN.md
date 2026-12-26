@@ -224,9 +224,35 @@ All numbers are in `data/rewards.json`.
   three. Login track of 7 days (gold, gems, tomes, soul stones; day 7 is the
   biggest), one claim a day, then it repeats.
 
+## Team Level and Stamina (data/team.json, engine/team.py)
+
+- Team Level is the account level, shown as the Team bar on the Campaign
+  screen (tap it for details, refills and unlocks). Heroes can never be a
+  higher level than the Team Level (nor past the story cap: 10 in World 1,
+  30 in World 2). New heroes always join at level 1.
+- Team EXP comes only from Stamina spent on campaign stages (1 per Stamina)
+  and daily goals (10 per goal, 30 for all three). To the next level:
+  5 x sqrt(level) (5 at 1, 15 at 9, 27 at 29); max level 70. Each Team
+  Level gained gives 10 Stamina.
+- Stamina: max 50 + 2 x Team Level, +1 every 5 minutes. A win costs 6 in
+  World 1 and 10 in World 2, a sweep the same; a defeat costs 1; retreat is
+  free. Refill: +60 for 30 gems, 5 times a day. Arena fights cost none.
+- Unlocks: Arena at 10; Crusade 30, Guilds 32, Grand Arena 60 are listed as
+  coming later.
+- Pacing (simulated: win each stage twice, more until the party is within a
+  level of the recommended level): the team stays 1-2 levels ahead of the
+  heroes, reaching about 10 at the end of World 1 (Arena) and 29 at the
+  end of World 2; about 520 Stamina for both worlds, so a few days of
+  play at the refill rate. Older saves start at their highest hero's level
+  with full Stamina.
+- Balance report note: tools/balance_report.py still puts every hero at the
+  stage's level. Since new heroes join at level 1, the starter recruited
+  after 1-9 and Tamsin (after 2-2) need levelling (resting heroes earn 50%
+  EXP) before they match it.
+
 ## Arena (data/arena.json, engine/arena.py)
 
-- Opens after 1-9. Tab: Arena. 5 free fights a day, then 20 gems each.
+- Opens at Team Level 10. Tab: Arena. 5 free fights a day, then 20 gems each.
 - Three rival teams at a time, one per difficulty: Weaker (0.88 x your
   party power), Even (0.97) and Stronger (1.05). A rival team has as many
   heroes as your party, drawn from all 8 heroes, at your party's average
@@ -292,6 +318,7 @@ Findings:
 | 2d | Improvement plan phase 2: battle feel (hit effects, sound, turn order, ability cards, boss banners, telegraphs) | Done |
 | 2e | Improvement plan phase 3: hub and tab bar, Heroes and Bag tabs, team power, stage panel, sweep, shop, daily goals, help | Done |
 | 2g | Arena: rival hero teams, rating and tiers, Arena Points, Arena shop with gear and 5-stone packs | Done |
+| 2h | Team Level (hero cap, unlocks) and Stamina; new heroes join at level 1 | Done |
 | 2f | Improvement plan phase 4: content and art (World 2 backgrounds, hero and enemy portraits, ability and status icons, music) | Next |
 | 3 | World 3, levels to 50, abilities 5-6, hero shards | |
 | 4 | Summoning, Epic and Legendary heroes, gear sets | |

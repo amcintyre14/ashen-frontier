@@ -65,8 +65,11 @@ class ArenaScreen(Screen):
               anchor=(0, 0.5))
         wallet_bar(g, p, w - 30, h - 44, small + 1)
         if not p.arena_open():
-            stage = arena_cfg()['unlock_stage']
-            label('The Arena opens after you clear {}.'.format(stage),
+            from engine.team import cfg as team_cfg
+            need = next(u['level'] for u in team_cfg()['unlocks']
+                        if u['id'] == 'arena')
+            label('The Arena opens at Team Level {} (you are {}).'.format(
+                need, p.team_level),
                   (w / 2, h / 2 + 20), g, small + 6, TEXT, bold=True)
             label('Fight rival teams of heroes for Arena Points, then spend '
                   'them on gear and soul stones.', (w / 2, h / 2 - 20), g,

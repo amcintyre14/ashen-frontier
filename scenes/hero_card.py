@@ -105,8 +105,11 @@ class HeroCardScreen(Screen):
         if owned:                   # no EXP for a hero you don't have yet
             y -= 22
             need = exp_to_next(level)
+            why = ('Raise your Team Level to level further'
+                   if p.level_cap() < p.story_cap()
+                   else 'Clear more of the story to level further')
             label('EXP {} / {}'.format(state['exp'], need) if level < cap
-                  else 'Clear more of the story to level further',
+                  else why,
                   (lx, y), g, small - 1, DIM, anchor=(0, 0.5))
             Bar(g, lx, y - 16, lw, 8, GOLD).set(
                 1 if level >= cap else state['exp'] / need)

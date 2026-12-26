@@ -120,7 +120,8 @@ class HubMixin:
 
     def can_sweep(self, stage_id):
         return self.stars.get(stage_id, 0) >= 3 and \
-            self.can_afford(self.sweep_cost())
+            self.can_afford(self.sweep_cost()) and \
+            self.can_start_stage(stage_id)
 
     def sweep(self, stage_id, rng=None):
         """Clear a 3-star stage instantly for its win rewards: EXP, gold,
@@ -138,6 +139,7 @@ class HubMixin:
                    'new_best': False, 'recruit': None, 'joined': None,
                    'loot': [], 'bag_full': 0, 'wallet': {}, 'star_gold': 0,
                    'swept': True}
+        self.spend_stamina(self.stage_cost(stage_id), summary)
         self.battle_rewards(st, summary, 3, rng)
         self.give_loot(st, summary, rng)
         self.give_exp(st, summary)
@@ -245,7 +247,9 @@ class HubMixin:
         for g_, done, claimed in self.todays_goals():
             if g_['id'] == goal_id and done >= g_['count'] and not claimed:
                 self.daily['claimed'].append(goal_id)
-                return self.give({'gems': g_['gems']})
+                self.add_team_exp(load('team')['goal_exp'])
+                return dict(self.give({'gems': g_['gems']}),
+                            team_exp=load('team')['goal_exp'])
         return None
 
     def all_done_ready(self):
@@ -256,7 +260,9 @@ class HubMixin:
         if not self.all_done_ready():
             return None
         self.daily['all_done'] = True
-        return self.give(cfg()['daily']['all_done'])
+        self.add_team_exp(load('team')['all_done_exp'])
+        return dict(self.give(cfg()['daily']['all_done']),
+                    team_exp=load('team')['all_done_exp'])
 
     def login_reward(self):
         self.new_day()

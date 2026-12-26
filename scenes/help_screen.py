@@ -29,7 +29,13 @@ SECTIONS = [
     ('Currencies', 'Gold pays for upgrades, enhancing and the shop. Ability '
      'tomes level abilities. Gems buy shop '
      'offers, extra sweeps and bag space, and will summon heroes later.'),
-    ('Arena', 'Opens after 1-9. Pick one of three rival hero teams (weaker, '
+    ('Team Level', 'Your account level (the Team bar on the Campaign '
+     'screen). Heroes can never pass it. It rises only from Stamina spent on '
+     'stages (1 Team EXP per Stamina) and daily goals. Stamina refills 1 '
+     'every 5 minutes; stages cost 6 in World 1 and 10 in World 2, a defeat '
+     '1. Opens the Arena at 10; Crusade (30), Guilds (32) and Grand Arena '
+     '(60) are coming later.'),
+    ('Arena', 'Opens at Team Level 10. Pick one of three rival hero teams (weaker, '
      'even or stronger than you) and win Arena Points and rating; 5 free '
      'fights a day, then gems. Points buy gear and 5-stone packs for Rare '
      'and better heroes. Ranks: Bronze, Silver, Gold, Platinum, Diamond.'),

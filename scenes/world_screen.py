@@ -6,7 +6,7 @@ from engine.units import ROLE_NAMES, hero_role
 from .game import Screen
 from .hub import TAB_H, tab_bar, tip
 from .sprites import stone_count
-from .widgets import (cost_text, money, GOOD, dot, text_size, ACCENT, BTN, BTN_OFF, DIM, GOLD, PANEL, TEXT, Bar,
+from .widgets import (BAD, paragraph, cost_text, money, GOOD, dot, text_size, ACCENT, BTN, BTN_OFF, DIM, GOLD, PANEL, TEXT, Bar,
                       Button, frame, label, rect, stars_text, wallet_bar)
 
 
@@ -115,14 +115,10 @@ class WorldScreen(Screen):
             else:
                 label('Locked', (cx, cy - bh * 0.36), g, small - 1, DIM)
 
-        # ---- wallet and star rewards, top right
+        # ---- wallet and the Team Level / Stamina panel, top right
         px0, px1 = w * 0.67, w - 24
         wallet_bar(g, p, px1, h - 30, small + 1)
-        ready = p.claimable()
-        self.buttons.append(Button(
-            g, '★ Star Rewards' + (' ({})'.format(ready) if ready else ''),
-            ((px0 + px1) / 2, h - 72), (px1 - px0, 40), g.show_rewards,
-            font_size=small + 1, color=ACCENT if ready else None))
+        self.team_strip(px0, px1, h - 72, small)
 
         # ---- party panel (below the rewards button)
         ptop = gtop - 26
@@ -162,7 +158,10 @@ class WorldScreen(Screen):
             cap = p.level_cap()
             lvl = state['level']
             if lvl >= cap:          # no EXP bar to fill: say so instead
-                label('Lv {}  ·  Max level'.format(lvl), (lx + 60, cy - 20),
+                label('Lv {}  ·  {}'.format(lvl, 'Team Level cap'
+                                            if cap < p.story_cap()
+                                            else 'Max level'),
+                      (lx + 60, cy - 20),
                       g, small, GOLD, bold=True, anchor=(0, 0.5))
             else:
                 label('Lv {}'.format(lvl), (lx + 60, cy - 20), g, small,
@@ -184,7 +183,9 @@ class WorldScreen(Screen):
             label('{} hero{} resting (tap Party to swap).'.format(
                 resting, '' if resting == 1 else 'es'),
                 ((px0 + px1) / 2, gbot + 18), g, small - 1, DIM)
-        if self.panel:
+        if getattr(self, 'team_open', False):
+            self.team_panel(small)
+        elif self.panel:
             self.stage_panel(small)
         else:
             tip(self, 'campaign', 'Welcome to the frontier',
@@ -192,6 +193,98 @@ class WorldScreen(Screen):
                 'is what the stage asks for: green means your party is '
                 'ready, yellow close, red risky. Clear a stage with no one '
                 'falling for 3 stars; 3-star stages can be swept.')
+
+    def team_strip(self, x0, x1, cy, small):
+        """Team Level with its EXP bar, and Stamina; tap for details."""
+        from engine.team import team_exp_to_next
+        g = self.game
+        p = g.profile
+        self.buttons.append(Button(g, '', ((x0 + x1) / 2, cy), (x1 - x0, 40),
+                                   self.open_team, color=PANEL))
+        label('Team Lv {}'.format(p.team_level), (x0 + 10, cy + 6), g,
+              small + 1, GOLD, bold=True, anchor=(0, 0.5))
+        bar_w = (x1 - x0) * 0.36
+        Bar(g, x0 + 10, cy - 12, bar_w, 6, GOLD).set(
+            p.team['exp'] / float(team_exp_to_next(p.team_level)))
+        stamina, top = p.stamina(), p.max_stamina()
+        label('⚡ {} / {}'.format(stamina, top), (x1 - 10, cy), g, small + 2,
+              TEXT if stamina >= 6 else BAD, bold=True, anchor=(1, 0.5))
+
+    def open_team(self):
+        self.team_open = True
+        self.game.rebuild()
+
+    def close_team(self):
+        self.team_open = False
+        self.game.rebuild()
+
+    def refill(self):
+        if self.game.profile.refill_stamina():
+            self.game.save()
+        self.game.rebuild()
+
+    def team_panel(self, small):
+        """Team Level details, Stamina refills and the modes it opens."""
+        from engine.team import cfg as team_cfg, team_exp_to_next
+        g = self.game
+        p = g.profile
+        w, h = g.size
+        c = team_cfg()
+        shade = rect((w / 2, h / 2), (w, h), '#000000', g)
+        shade.alpha = 0.55
+        pw, ph = min(700, w * 0.7), h * 0.66
+        cx, cy = w / 2, h / 2 + TAB_H / 3
+        top = cy + ph / 2
+        x0 = cx - pw / 2 + 30
+        frame((cx, cy), (pw, ph), GOLD, PANEL, g, width=3)
+        label('Team Level {}'.format(p.team_level), (cx, top - 36), g,
+              small + 10, TEXT, bold=True)
+        need = team_exp_to_next(p.team_level)
+        label('Team EXP {} / {}'.format(p.team['exp'], need), (x0, top - 76),
+              g, small, DIM, anchor=(0, 0.5))
+        Bar(g, x0, top - 96, pw - 60, 8, GOLD).set(p.team['exp'] / float(need))
+        y = top - 126
+        for line in ('Heroes can never be a higher level than your Team '
+                     'Level (now {}).'.format(p.team_level),
+                     'Team EXP comes from Stamina spent on stages (1 per '
+                     'Stamina) and from daily goals.'):
+            y = paragraph(line, x0, y, pw - 60, g, small, TEXT) - 6
+        st = c['stamina']
+        wait = p.next_stamina_in()
+        label('⚡ Stamina {} / {}'.format(p.stamina(), p.max_stamina()),
+              (x0, y - 12), g, small + 3, GOLD, bold=True, anchor=(0, 0.5))
+        label('+1 every {} min{}'.format(
+            st['regen_minutes'], '  ·  next in {}:{:02d}'.format(
+                wait // 60, wait % 60) if wait else '  ·  full'),
+            (x0, y - 40), g, small - 1, DIM, anchor=(0, 0.5))
+        label('World 1 stages cost {w1}, World 2 stages {w2}; a defeat costs '
+              '{d}.'.format(d=st['defeat_cost'], **c['stage_cost']),
+              (x0, y - 64), g, small - 1, DIM, anchor=(0, 0.5))
+        y -= 100
+        label('Opens at Team Level', (x0, y), g, small + 2, TEXT, bold=True,
+              anchor=(0, 0.5))
+        y -= small + 14
+        for u in c['unlocks']:
+            done = p.team_level >= u['level']
+            text = '{}  {}'.format(u['level'], u['name'])
+            note = ('open' if done and u['ready'] else
+                    'coming later' if not u['ready'] else
+                    '{} more levels'.format(u['level'] - p.team_level))
+            label(text, (x0 + 10, y), g, small, GOOD if done and u['ready']
+                  else TEXT, anchor=(0, 0.5))
+            label(note, (x0 + 260, y), g, small - 1, DIM, anchor=(0, 0.5))
+            y -= small + 10
+        by = cy - ph / 2 + 40
+        left = p.refills_left()
+        r = st['refill']
+        ok = p.can_refill()
+        self.buttons = [
+            Button(g, 'Close', (cx - pw * 0.28, by), (150, 48),
+                   self.close_team, font_size=small + 2),
+            Button(g, 'Refill +{} ({})'.format(r['amount'], cost_text(
+                {'gems': r['gems']})) if left else 'No refills left today',
+                   (cx + pw * 0.18, by), (pw * 0.46, 48), self.refill,
+                   enabled=ok, font_size=small, color=ACCENT if ok else None)]
 
     def stage_panel(self, small):
         """The stage's details over the map: foes, rewards, Start, Sweep."""
@@ -256,7 +349,9 @@ class WorldScreen(Screen):
             if s['wallet']:
                 bits.append(cost_text(s['wallet']))
             bits += [p.items[i]['name'] for i in s['loot'] if i in p.items]
-            if s['levels']:
+            if s.get('team'):
+                bits.append('+{} Team EXP'.format(s['team']['exp']))
+            if s['levels'] or (s.get('team') or {}).get('levels'):
                 bits.append('Level up!')
             label('Swept!  ' + '   '.join(bits)[:110], (cx, y - small - 14),
                   g, small, GOOD, bold=True)
@@ -266,15 +361,26 @@ class WorldScreen(Screen):
                                 '+{}'.format(n), GOOD, small + 1) + 24
         # buttons
         by = cy - ph / 2 + 44
+        cost = p.stage_cost(st['id'])
+        can = p.can_start_stage(st['id'])
         buttons = [Button(g, 'Close', (cx - pw * 0.32, by), (150, 50),
                           self.close_panel, font_size=small + 2),
-                   Button(g, 'Fight', (cx + pw * 0.32, by), (170, 54),
-                          lambda: g.start_stage(st['id']),
-                          font_size=small + 5, color=ACCENT)]
+                   Button(g, 'Fight  ⚡{}'.format(cost),
+                          (cx + pw * 0.32, by), (170, 54),
+                          lambda: g.start_stage(st['id']), enabled=can,
+                          font_size=small + 4, color=ACCENT if can else None)]
+        if not can:
+            wait = p.next_stamina_in()
+            label('Not enough Stamina ({} / {}). +1 every {} min; tap the '
+                  'Team bar to refill.'.format(
+                      p.stamina(), cost,
+                      load('team')['stamina']['regen_minutes']),
+                  (cx, by + 46), g, small - 1, BAD)
         if best >= 3:
             left = p.sweeps_left()
-            text = ('Sweep ({} free left)'.format(left) if left
-                    else 'Sweep ({})'.format(cost_text(p.sweep_cost())))
+            text = ('Sweep ⚡{} ({} free left)'.format(cost, left) if left
+                    else 'Sweep ⚡{} ({})'.format(cost,
+                                                 cost_text(p.sweep_cost())))
             buttons.append(Button(g, text, (cx, by), (pw * 0.34, 50),
                                   self.do_sweep, enabled=p.can_sweep(st['id']),
                                   font_size=small))

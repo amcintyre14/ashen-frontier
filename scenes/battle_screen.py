@@ -67,6 +67,27 @@ def boss_in_middle(units):
     return others[:middle] + bosses + others[middle:]
 
 
+def level_lines(levels):
+    """Results lines for heroes who levelled: heroes who only reached the
+    same level share a line; anyone who learned something gets their own.
+    Returns [(text, learned)]."""
+    top = {}
+    for hid, lv, unlocks in levels:          # each hero's highest level
+        top.setdefault(hid, [lv, []])
+        top[hid][0] = max(top[hid][0], lv)
+        top[hid][1] += unlocks
+    same, out = {}, []
+    for hid, (lv, unlocks) in top.items():
+        if unlocks:
+            out.append(('{} reached level {}: learned {}'.format(
+                short_name(hid), lv, ', '.join(unlocks)), True))
+        else:
+            same.setdefault(lv, []).append(short_name(hid))
+    for lv, names in sorted(same.items()):
+        out.append(('{} reached level {}'.format(', '.join(names), lv), False))
+    return out
+
+
 class BattleScreen(Screen):
     def __init__(self, game, stage_id, battle):
         Screen.__init__(self, game)
@@ -965,11 +986,16 @@ class BattleScreen(Screen):
                                    fallen, '' if fallen == 1 else 'es'),
                                (w / 2, y), g, 22, TEXT))
             y -= 36
-            nodes.append(label('+{} EXP for each hero{}'.format(
+            team = s.get('team') or {'exp': 0, 'levels': []}
+            text = '+{} EXP for each hero{}  ·  +{} Team EXP'.format(
                 s['exp'], '  (+{} resting)'.format(s['resting_exp'])
                 if s.get('resting_exp') and len(g.profile.heroes) >
-                len(g.profile.party) else ''),
-                               (w / 2, y), g, 22, TEXT))
+                len(g.profile.party) else '', team['exp'])
+            if team['levels']:
+                text += '  ·  Team Level {}!'.format(team['levels'][-1])
+            nodes.append(label(text, (w / 2, y), g, 22,
+                               ACCENT if team['levels'] else TEXT,
+                               bold=bool(team['levels'])))
             y -= 36
             if s.get('wallet'):
                 from .widgets import cost_text
@@ -1012,12 +1038,9 @@ class BattleScreen(Screen):
                                        '' if s['bag_full'] == 1 else 's'),
                                    (w / 2, y), g, 18, BAD))
                 y -= 30
-            for hid, lv, unlocks in s['levels']:
-                text = '{} reached level {}'.format(short_name(hid), lv)
-                if unlocks:
-                    text += ': learned ' + ', '.join(unlocks)
+            for text, learned in level_lines(s['levels']):
                 nodes.append(label(text, (w / 2, y), g, 20,
-                                   GOLD if unlocks else TEXT))
+                                   GOLD if learned else TEXT))
                 y -= 30
             if s['joined']:
                 nodes.append(label('{} joins your party!'.format(
@@ -1037,7 +1060,8 @@ class BattleScreen(Screen):
         self.result_buttons = []
         bw, by = 200, max(60, y - 40)
         can_again = not (p.pending_join or (p.pending_recruit and
-                                            p.recruit_options()))
+                                            p.recruit_options())) and \
+            p.can_start_stage(self.stage_id)
         layer = Node(parent=g)
         layer.z_position = 12
         if can_again:

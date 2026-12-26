@@ -69,7 +69,15 @@ for: green means your party is ready, yellow close, red risky. Stages with
 3 stars can be **swept**: instant win rewards, 10 free sweeps a day, then 5
 gems each. All these numbers are in `data/hub.json`.
 
-**The Arena** opens after 1-9. Pick one of three rival teams of heroes
+**Team Level and Stamina.** The Team bar on the Campaign screen shows your
+Team Level and Stamina. Heroes can never be a higher level than your Team
+Level, and new heroes join at level 1. Team EXP comes only from Stamina
+spent on stages (6 per World 1 stage, 10 in World 2; 1 for a defeat) and
+daily goals. Stamina refills 1 every 5 minutes, or 60 for 30 gems (5 times
+a day). Team Level 10 opens the Arena; Crusade (30), Guilds (32) and Grand
+Arena (60) are coming later. Numbers in `data/team.json`.
+
+**The Arena** opens at Team Level 10. Pick one of three rival teams of heroes
 (weaker, even or stronger than your party) and fight for Arena Points and
 rating, climbing from Bronze to Diamond. 5 free fights a day, then 20 gems
 each. Arena Points buy Rare and Epic gear and 5-stone packs for your Rare
