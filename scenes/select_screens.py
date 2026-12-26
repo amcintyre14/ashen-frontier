@@ -3,7 +3,7 @@ from engine.data import load
 from engine.units import ROLE_NAMES, hero_role, hero_stats
 
 from .game import Screen
-from .widgets import (text_size, ACCENT, DIM, PANEL, TEXT, Button, frame, label,
+from .widgets import (hero_stars_text, text_size, ACCENT, DIM, PANEL, TEXT, Button, frame, label,
                       paragraph)
 
 
@@ -26,8 +26,9 @@ def hero_card(parent, hero_id, center, size, level, on_choose, small,
     label(hero['epithet'], (cx, top - 140), parent, small, DIM)
     label('{}  ·  {}'.format(cls['name'], ROLE_NAMES[cls['role']]),
           (cx, top - 168), parent, small + 2, ACCENT, bold=True)
-    label(rarity['name'], (cx, top - 190), parent, small, rarity['color'],
-          bold=True)
+    start = load('rewards')['ascension']['start_stars'][hero['rarity']]
+    label(rarity['name'] + '  ·  ' + hero_stars_text(start), (cx, top - 190),
+          parent, small, rarity['color'], bold=True)
     y = paragraph(hero['bio'], left, top - 222, w - 36, parent, small, TEXT)
 
     stats = hero_stats(hero_id, level)
