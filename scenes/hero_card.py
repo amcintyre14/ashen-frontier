@@ -5,7 +5,7 @@ from engine.units import ROLE_NAMES, hero_stats, playable
 
 from .game import Screen
 from .sprites import hero_portrait
-from .widgets import (ACCENT, DIM, GOLD, GOOD, PANEL, TEXT, Bar, Button,
+from .widgets import (dot, text_size, ACCENT, DIM, GOLD, GOOD, PANEL, TEXT, Bar, Button,
                       frame, label, paragraph)
 
 STAT_ROWS = [
@@ -29,7 +29,7 @@ class HeroCardScreen(Screen):
     def build(self):
         g = self.game
         w, h = g.size
-        small = max(12, int(h * 0.016))
+        small = text_size(h)
         hid = self.hero_id
         hero = load('heroes')[hid]
         cls = load('classes')[hero['class']]
@@ -50,6 +50,10 @@ class HeroCardScreen(Screen):
                                    lambda: g.show_upgrades(hid),
                                    font_size=small + 3))
         rank = g.profile.rank(hid)
+        if g.profile.better_gear(hid):
+            dot(g, (250 + 85 - 6, h - 50 + 22 - 4), small + 4)
+        if g.profile.can_upgrade(hid):
+            dot(g, (440 + 85 - 6, h - 50 + 22 - 4), small + 4)
 
         # ---- left column: identity
         lx, lw = 40, w * 0.30
@@ -67,12 +71,12 @@ class HeroCardScreen(Screen):
             self.figure(g, hid, (mid, h - 186), 124)
             y = h - 205
         label(hero['name'], (mid, y), g, small + 10, TEXT, bold=True)
-        label(hero['epithet'], (mid, y - 27), g, small + 1, DIM)
+        label(hero['epithet'], (mid, y - small * 2.0), g, small + 1, DIM)
         label('{} · {}'.format(cls['name'], ROLE_NAMES[cls['role']]),
-              (mid, y - 57), g, small + 3, ACCENT, bold=True)
+              (mid, y - small * 4.1), g, small + 3, ACCENT, bold=True)
         label(rarity['name'] + ('  ·  ' + '✦' * rank if rank else ''),
-              (mid, y - 81), g, small + 1, rarity['color'], bold=True)
-        y = paragraph(hero['bio'], lx, y - 115, lw, g, small, TEXT)
+              (mid, y - small * 5.9), g, small + 1, rarity['color'], bold=True)
+        y = paragraph(hero['bio'], lx, y - small * 8.2, lw, g, small, TEXT)
         y = paragraph('Class: ' + cls['desc'], lx, y - 8, lw, g, small - 1,
                       DIM)
         cap = g.profile.level_cap()

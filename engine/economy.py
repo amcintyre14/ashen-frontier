@@ -183,6 +183,37 @@ class EconomyMixin:
         item['enh'] = item.get('enh', 0) + 1
         return True
 
+    # ------------------------------------------------------------ badges
+    def can_upgrade(self, hero_id):
+        """True if an ability level or the next ascension is affordable."""
+        cost = self.ascend_cost(hero_id)
+        if cost and self.can_afford(cost):
+            return True
+        for a in self.upgradable_abilities(hero_id):
+            cost = self.ability_cost(hero_id, a)
+            if cost and self.can_afford(cost):
+                return True
+        return False
+
+    def better_gear(self, hero_id):
+        """Slots where a free item in the bag beats what the hero wears
+        (or the slot is empty and something fits)."""
+        from .units import hero_role
+        role = hero_role(hero_id)
+        worn = {i for h in self.heroes.values()
+                for i in h.get('gear', {}).values()}
+        slots = set()
+        for item in self.items.values():
+            if item['id'] in worn or not G.can_use(hero_id, item):
+                continue
+            current = self.equipped(hero_id, item['slot'])
+            if current is None or G.score(item, role) > G.score(current, role) + 0.05:
+                slots.add(item['slot'])
+        return slots
+
+    def needs_attention(self, hero_id):
+        return self.can_upgrade(hero_id) or bool(self.better_gear(hero_id))
+
     # ------------------------------------------------------------ save
     def wallet_to_dict(self):
         return {'wallet': self.wallet, 'paid_stars': self.paid_stars,

@@ -71,9 +71,14 @@ def wrap(text, width_px, font_size):
 
 
 def paragraph(text, x, y, width, parent, size=14, color=TEXT, gap=1.35,
-              anchor_x=0.0):
-    """Draw wrapped text with its first line at y. Returns the next free y."""
-    for line in wrap(text, width, size):
+              anchor_x=0.0, max_lines=None):
+    """Draw wrapped text with its first line at y. Returns the next free y.
+    With max_lines, longer text is cut and ends in '...'."""
+    lines = wrap(text, width, size)
+    if max_lines and len(lines) > max_lines:
+        lines = lines[:max_lines]
+        lines[-1] = lines[-1].rstrip('.,;') + '...'
+    for line in lines:
         label(line, (x, y), parent, size, color, anchor=(anchor_x, 0.5))
         y -= size * gap
     return y
@@ -146,3 +151,20 @@ def wallet_bar(parent, profile, right, y, size):
                                      money(profile.wallet[k]))
                        for k in r['currency_order'])
     return label(text, (right, y), parent, size, TEXT, anchor=(1, 0.5))
+
+
+TEXT_SCALE = 0.0185      # base text size as a share of the screen height
+
+
+def text_size(h):
+    """The base text size every screen builds on (about 14-15 points on an
+    11-inch iPad in landscape, larger on a 12.9-inch)."""
+    return max(13, int(round(h * TEXT_SCALE)))
+
+
+DOT = '#e0544b'
+
+
+def dot(parent, center, size=16):
+    """A red notification dot."""
+    return label('\u25cf', center, parent, size, DOT)

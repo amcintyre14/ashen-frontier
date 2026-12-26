@@ -84,6 +84,16 @@ def display_name(item):
     return ('+{} '.format(item['enh']) if item.get('enh') else '') + item['name']
 
 
+def scrap_value(item):
+    """Gold for scrapping an item."""
+    r = load('rewards')
+    gold = r['scrap_gold'][item['rarity']] * item['level']
+    spent = 0
+    for n in range(item.get('enh', 0)):
+        spent += enhance_cost(dict(item, enh=n))
+    return int(gold + r['scrap_refund'] * spent)
+
+
 def enhance_cost(item):
     """Gold to take an item from +n to +n+1, or None at the max."""
     e = load('rewards')['enhance']

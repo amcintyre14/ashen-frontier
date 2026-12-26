@@ -33,8 +33,9 @@ you back to it. Progress saves after every battle to
   level 10. Tap any hero on the world screen for their full character card.
 - **Battle:** tap an ability, then a target. Every hero also has a normal
   **Attack** for turns when their abilities are on cooldown. **Retreat** leaves
-  without rewards. **Auto** (plays for you) and **Speed 2x** unlock on a stage
-  once you've cleared it with 3 stars.
+  without rewards. **Auto** (plays for you) and **Speed** (1x, 2x, 3x) unlock
+  on a stage once you've cleared it. **Again** on the results screen replays
+  the stage.
 
 | Your starter | Joins after 1-1 | Joins after 1-2 |
 | --- | --- | --- |

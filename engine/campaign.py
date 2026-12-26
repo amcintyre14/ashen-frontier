@@ -118,8 +118,11 @@ class Profile(EconomyMixin):
             summary['recruit'] = 'starter'
         self.give_loot(st, summary, rng)
         summary['exp'] = st['exp']
-        for hid in self.party:
-            for lv in self.add_exp(hid, st['exp']):
+        resting = int(st['exp'] * load('rewards')['resting_exp_share'])
+        summary['resting_exp'] = resting
+        for hid in list(self.heroes):
+            amount = st['exp'] if hid in self.party else resting
+            for lv in self.add_exp(hid, amount):
                 summary['levels'].append((hid, lv, self.unlocks_at(hid, lv)))
         return summary
 
@@ -186,10 +189,26 @@ class Profile(EconomyMixin):
         return n
 
     def discard(self, item_id):
+        """Scrap an item for gold (returned)."""
+        if item_id not in self.items:
+            return 0
         hid = self.wearer(item_id)
         if hid:
             self.unequip(hid, self.items[item_id]['slot'])
-        self.items.pop(item_id, None)
+        gold = G.scrap_value(self.items.pop(item_id))
+        self.wallet['gold'] += gold
+        return gold
+
+    def unused(self, rarity):
+        """Items of a rarity that nobody is wearing."""
+        return [it for it in self.items.values()
+                if it['rarity'] == rarity and not self.wearer(it['id'])]
+
+    def scrap_unused(self, rarity):
+        """Scrap every unworn item of a rarity. Returns (count, gold)."""
+        items = self.unused(rarity)
+        gold = sum(self.discard(it['id']) for it in items)
+        return len(items), gold
 
     def auto_equip(self, hero_id):
         """Equip the best free item in every slot (never takes gear off

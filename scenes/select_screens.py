@@ -3,7 +3,7 @@ from engine.data import load
 from engine.units import ROLE_NAMES, hero_role, hero_stats
 
 from .game import Screen
-from .widgets import (ACCENT, DIM, PANEL, TEXT, Button, frame, label,
+from .widgets import (text_size, ACCENT, DIM, PANEL, TEXT, Button, frame, label,
                       paragraph)
 
 
@@ -58,7 +58,7 @@ class StarterScreen(Screen):
     def build(self):
         g = self.game
         w, h = g.size
-        small = max(12, int(h * 0.016))
+        small = text_size(h)
         label('Choose your first hero', (w / 2, h - 44), g, small + 16,
               TEXT, bold=True)
         label('The others can join you later in the story.',
@@ -85,7 +85,7 @@ class RecruitScreen(StarterScreen):
     def build(self):
         g = self.game
         w, h = g.size
-        small = max(12, int(h * 0.016))
+        small = text_size(h)
         title = 'An old friend returns'
         sub = 'Choose one of the heroes you did not start with.'
         label(title, (w / 2, h - 44), g, small + 16, TEXT, bold=True)
@@ -100,7 +100,7 @@ class JoinScreen(Screen):
     def build(self):
         g = self.game
         w, h = g.size
-        small = max(12, int(h * 0.016))
+        small = text_size(h)
         hid = g.profile.pending_join
         name = load('heroes')[hid]['name']
         benched = hid not in g.profile.party

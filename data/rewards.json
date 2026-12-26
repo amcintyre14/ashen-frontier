@@ -10,6 +10,10 @@
   "currency_order": ["gold", "gems", "crystals", "tomes"],
 
   "win_gold_per_level": 15,
+  "resting_exp_share": 0.5,
+  "_comment_scrap": "Scrapping an item pays scrap_gold[rarity] x item level, plus scrap_refund of the gold spent enhancing it.",
+  "scrap_gold": {"common": 2, "uncommon": 4, "rare": 8, "epic": 16, "legendary": 32},
+  "scrap_refund": 0.5,
   "star_gold_per_level": 25,
   "drop_chances": {"tomes": 0.08, "crystals": 0.05},
   "boss_drop_mult": 2,

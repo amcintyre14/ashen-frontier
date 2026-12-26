@@ -5,10 +5,11 @@ from engine.data import load
 from engine.units import short_name
 
 from .game import Screen
-from .widgets import (ACCENT, BTN, BTN_OFF, DIM, GOOD, PANEL, PANEL_HI, TEXT,
+from .widgets import (dot, text_size, ACCENT, BTN, BTN_OFF, DIM, GOOD, PANEL, PANEL_HI, TEXT,
                       Button, frame, label, money, wallet_bar)
 
 PAGE_SIZE = 5            # items listed per page on the right
+BULK_SCRAP = ('common', 'uncommon')   # rarities offered for bulk scrap
 
 
 def rarity_color(item):
@@ -27,6 +28,7 @@ class GearScreen(Screen):
         self.slot = slot
         self.page = 0
         self.confirm = None      # item id waiting for a second Scrap tap
+        self.note = ''           # what the last scrap paid
 
     # ------------------------------------------------------------ actions
     def pick_slot(self, slot):
@@ -72,13 +74,28 @@ class GearScreen(Screen):
         if self.confirm != item_id:
             self.confirm = item_id
         else:
-            self.game.profile.discard(item_id)
+            gold = self.game.profile.discard(item_id)
+            self.note = 'Scrapped for {} gold.'.format(gold)
             self.confirm = None
         self.done()
+
+    def scrap_bulk(self, rarity):
+        key = 'bulk:' + rarity
+        if self.confirm != key:
+            self.confirm = key
+            self.game.rebuild()
+            return
+        n, gold = self.game.profile.scrap_unused(rarity)
+        self.note = 'Scrapped {} {} item{} for {} gold.'.format(
+            n, load('rarities')[rarity]['name'], '' if n == 1 else 's', gold)
+        self.confirm = None
+        self.game.save()
+        self.game.rebuild()
 
     def done(self):
         self.confirm = self.confirm if self.confirm in \
             self.game.profile.items else None
+        self.page = self.page
         self.game.save()
         self.game.rebuild()
 
@@ -87,7 +104,7 @@ class GearScreen(Screen):
         g = self.game
         p = g.profile
         w, h = g.size
-        small = max(12, int(h * 0.016))
+        small = text_size(h)
         hid = self.hero_id
         hero = load('heroes')[hid]
         cls = load('classes')[hero['class']]
@@ -134,9 +151,12 @@ class GearScreen(Screen):
                 font_size=small - (1 if len(roster) > 6 else 0),
                 color=ACCENT if other == hid else
                 (BTN if other in p.party else BTN_OFF)))
+            if p.better_gear(other):
+                dot(g, (cx + tw / 2 - 6, ty + 18), small)
 
         top = h - 146
         row_h = min(64, (top - 190) / 7)
+        better = p.better_gear(hid)
         for i, slot in enumerate(G.slot_order()):
             cy = top - row_h * (i + 0.5)
             cx = (lx0 + lx1) / 2
@@ -149,6 +169,8 @@ class GearScreen(Screen):
             if chosen:
                 frame((cx, cy), (lx1 - lx0, row_h - 6), ACCENT, PANEL_HI, g,
                       width=2)
+            if slot in better:
+                dot(g, (lx1 - 12, cy + row_h * 0.22), small)
             sname = load('gear')['slots'][slot]['name']
             if slot == 'weapon':
                 sname = load('gear')['weapon_kinds'][cls['weapon']]['name']
@@ -192,13 +214,33 @@ class GearScreen(Screen):
 
         # ---- right: items for the chosen slot
         rx0, rx1 = w * 0.45, w - 40
+
+        # bulk scrap of unworn low-rarity items, along the bottom right
+        bx = rx0
+        label('Scrap unused:', (bx, 56), g, small - 1, DIM, anchor=(0, 0.5))
+        bx += small * 7.5
+        for rarity in BULK_SCRAP:
+            items = p.unused(rarity)
+            gold = sum(G.scrap_value(it) for it in items)
+            sure = self.confirm == 'bulk:' + rarity
+            name = load('rarities')[rarity]['name']
+            text = ('Sure? {} for +{}'.format(len(items), money(gold)) if sure
+                    else '{} ({})'.format(name, len(items)))
+            self.buttons.append(Button(
+                g, text, (bx + 95, 56), (184, 40),
+                lambda r=rarity: self.scrap_bulk(r), enabled=bool(items),
+                font_size=small - 1, color='#6a2f2f' if sure else None))
+            bx += 196
+        if self.note:
+            label(self.note, (rx1, 92), g, small - 1, GOOD, anchor=(1, 0.5))
+
         items = p.items_for(hid, self.slot)
         current = p.equipped(hid, self.slot)
         items = [it for it in items if it is not current]
         sname = load('gear')['slots'][self.slot]['name']
         if self.slot == 'weapon':
             sname = load('gear')['weapon_kinds'][cls['weapon']]['name']
-        card_h = min(104, (top - 150) / (PAGE_SIZE + 1))
+        card_h = min(104, (top - 220) / (PAGE_SIZE + 1))   # room for bulk scrap
         y0 = top - 10
         if current:
             self.item_card(current, (rx0, rx1), y0 - card_h / 2, card_h,
@@ -246,7 +288,8 @@ class GearScreen(Screen):
                 lambda iid=it['id']: self.equip(iid), font_size=small))
             sure = self.confirm == it['id']
             self.buttons.append(Button(
-                g, 'Sure?' if sure else 'Scrap', (rx1 - 50, cy), (84, 40),
+                g, '+{}?'.format(money(G.scrap_value(it))) if sure else 'Scrap',
+                (rx1 - 50, cy), (84, 40),
                 lambda iid=it['id']: self.scrap(iid), font_size=small,
                 color='#6a2f2f' if sure else None))
         if pages > 1:

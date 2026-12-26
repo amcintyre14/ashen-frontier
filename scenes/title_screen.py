@@ -2,7 +2,7 @@
 from engine.data import load
 
 from .game import Screen
-from .widgets import (ACCENT, BAD, BTN, DIM, GOLD, PANEL, TEXT, Button,
+from .widgets import (text_size, ACCENT, BAD, BTN, DIM, GOLD, PANEL, TEXT, Button,
                       label, rect)
 
 
@@ -14,7 +14,7 @@ class TitleScreen(Screen):
     def build(self):
         g = self.game
         w, h = g.size
-        small = max(12, int(h * 0.016))
+        small = text_size(h)
         label('Ashen Frontier', (w / 2, h * 0.74), g, small + 40, ACCENT,
               bold=True)
         p = g.profile

@@ -4,7 +4,7 @@ from engine.data import load
 from engine.units import ROLE_NAMES
 
 from .game import Screen
-from .widgets import ACCENT, BTN, DIM, GOLD, PANEL, TEXT, Button, frame, label
+from .widgets import text_size, ACCENT, BTN, DIM, GOLD, PANEL, TEXT, Button, frame, label
 
 COLS = 4                 # hero cards per row
 
@@ -37,7 +37,7 @@ class PartyScreen(Screen):
         g = self.game
         p = g.profile
         w, h = g.size
-        small = max(12, int(h * 0.016))
+        small = text_size(h)
         heroes, classes = load('heroes'), load('classes')
         rarities = load('rarities')
 

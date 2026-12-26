@@ -4,7 +4,7 @@ from engine.data import load
 from engine.units import hero_stats
 
 from .game import Screen
-from .widgets import (ACCENT, BTN_OFF, DIM, GOLD, GOOD, PANEL, TEXT, Button,
+from .widgets import (text_size, ACCENT, BTN_OFF, DIM, GOLD, GOOD, PANEL, TEXT, Button,
                       cost_text, frame, label, paragraph, wallet_bar)
 
 PREVIEW_STATS = ('hp', 'atk', 'mag', 'def', 'res', 'spd')
@@ -41,7 +41,7 @@ class UpgradeScreen(Screen):
         g = self.game
         p = g.profile
         w, h = g.size
-        small = max(12, int(h * 0.016))
+        small = text_size(h)
         hid = self.hero_id
         hero = load('heroes')[hid]
         rewards = load('rewards')

@@ -503,6 +503,31 @@ class GearTests(unittest.TestCase):
         self.assertEqual(p.gear_of('darric'), [])
         self.assertEqual(len(p.items), 3)
 
+    def test_scrapping_pays_gold_and_bulk_scrap_spares_worn_items(self):
+        p = Profile('darric')
+        worn = self.add(p, 'head', 'common', 10)
+        p.equip('darric', worn['id'])
+        spare = [self.add(p, 'ring', 'common', 10) for _ in range(3)]
+        keep = self.add(p, 'ring', 'rare', 10)
+        per = load('rewards')['scrap_gold']['common'] * 10
+        n, gold = p.scrap_unused('common')
+        self.assertEqual((n, gold), (3, 3 * per))
+        self.assertEqual(p.wallet['gold'], 3 * per)
+        self.assertIn(worn['id'], p.items)
+        self.assertIn(keep['id'], p.items)
+        for it in spare:
+            self.assertNotIn(it['id'], p.items)
+
+    def test_scrapping_refunds_half_of_enhancing(self):
+        from engine import gear as G
+        p = Profile('darric')
+        it = self.add(p, 'body', 'rare', 10)
+        base = G.scrap_value(it)
+        spent = G.enhance_cost(it)
+        p.wallet['gold'] = spent
+        p.enhance(it['id'])
+        self.assertEqual(G.scrap_value(it), base + spent // 2)
+
     def test_auto_equip_picks_better_items_and_leaves_others_gear(self):
         p = Profile('darric')
         p.add_hero('mira')
@@ -708,6 +733,30 @@ class EconomyTests(unittest.TestCase):
         s2 = p.finish_battle('1-1', b, rng=random.Random(1))
         self.assertEqual(s2['star_gold'], 0 if s2['stars'] <= s['stars']
                          else s2['star_gold'])
+
+    def test_resting_heroes_earn_half_exp(self):
+        p = Profile('darric')
+        for h in ('sable', 'nell', 'ysolde', 'tamsin', 'fenn'):
+            p.add_hero(h)
+        self.assertNotIn('fenn', p.party)
+        b = finish(p.start_battle('1-1', seed=3))
+        s = p.finish_battle('1-1', b, rng=random.Random(1))
+        exp = load('campaign')['worlds'][0]['stages'][0]['exp']
+        self.assertEqual(s['resting_exp'], exp // 2)
+        self.assertEqual(p.heroes['fenn']['exp'], exp // 2)
+        self.assertEqual(p.heroes['darric']['level'], 2)   # 45 EXP: one level
+
+    def test_badges(self):
+        from engine import gear as G
+        p = Profile('darric')
+        self.assertFalse(p.needs_attention('darric'))
+        it = G.make_item(1, 'ring', 'common', 1, random.Random(1))
+        p.items[1] = it
+        self.assertEqual(p.better_gear('darric'), {'ring'})
+        p.equip('darric', 1)
+        self.assertEqual(p.better_gear('darric'), set())
+        p.wallet.update(gold=300, tomes=1)
+        self.assertTrue(p.can_upgrade('darric'))
 
     def test_old_saves_get_gold_for_earned_stars(self):
         p = Profile.from_dict({'starter': 'mira',

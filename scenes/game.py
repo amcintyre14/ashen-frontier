@@ -48,7 +48,7 @@ class GameScene(Scene):
     def setup(self):
         self.background_color = BG
         self.auto = False
-        self.fast = False
+        self.speed = 1               # battle speed 1x, 2x or 3x
         self.profile = load_profile(self.save_path)
         self.screen = None
         self.show_title()
@@ -75,7 +75,7 @@ class GameScene(Scene):
         starter is chosen."""
         self.profile = None
         self.auto = False
-        self.fast = False
+        self.speed = 1               # battle speed 1x, 2x or 3x
         self.show_starter_select()
 
     def quit(self):

@@ -90,6 +90,11 @@ Naming approach, so names stay unique as the roster grows:
 - Party: up to 5 heroes fight; the Party screen swaps resting heroes in and
   out. Only party heroes earn EXP.
 - Stars: 0 falls = 3, 1 = 2, 2+ = 1. Best result kept.
+- Every stage has a name (shown on its button and in the battle title).
+- Auto and Speed (1x, 2x, 3x) unlock on a stage after its first clear. The
+  results screen has Again (replay the stage, Auto and Speed kept; hidden
+  while a new hero waits to be met) and Continue.
+- Resting heroes (owned, not in the party) earn 50% of a win's EXP.
 - EXP to next level = 40 x level^1.5. Every party hero gets the stage EXP.
 - Story recruits are fixed per starter (`story_recruits` in
   `data/campaign.json`) and join automatically after 1-1 and 1-2:
@@ -125,6 +130,12 @@ All numbers are in `data/rewards.json`.
 
 - Currencies: Gold, Gems, Soul Crystals, Ability Tomes. Gems are earned and
   saved for summoning (milestone 4); the others buy upgrades.
+- Scrapping an item pays 2/4/8/16 gold x its level (Common to Epic) plus
+  half the gold spent enhancing it. The gear screen can scrap every unworn
+  Common or Uncommon item at once (two taps).
+- Red dots mark heroes with an affordable upgrade or better unworn gear (on
+  the party panel, the profile's Gear and Upgrades buttons, the gear
+  screen's hero tabs and slots).
 - Every win pays 15 x the stage's level in gold. Every new star on a stage
   pays 25 x the stage's level (once per star; saves from before this get
   paid for the stars they already have). The first 3-star clear of a boss
@@ -191,5 +202,7 @@ Findings:
 | 1b | Gear: 7 slots, Common to Rare drops, equip screen | Done |
 | 2 | World 2, levels to 30, abilities 3-4, traits 2-3, Tamsin, party screen | Done |
 | 2b | Star rewards, currencies, ability levels, ascension, gear enhance | Done |
+| 2c | Improvement plan phase 1: stage names, larger text, red dots, Auto after first clear, Speed 3x, Again, scrap for gold, bulk scrap, resting EXP | Done |
+| 2d | Improvement plan phase 2: battle feel (hit effects, sound, turn order, ability cards, boss banners, telegraphs) | Next |
 | 3 | World 3, levels to 50, abilities 5-6, hero shards | Next |
 | 4 | Summoning, Epic and Legendary heroes, gear sets | |

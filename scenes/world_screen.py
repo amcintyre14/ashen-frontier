@@ -4,7 +4,7 @@ from engine.data import load
 from engine.units import ROLE_NAMES, hero_role
 
 from .game import Screen
-from .widgets import (ACCENT, BTN, BTN_OFF, DIM, GOLD, PANEL, TEXT, Bar,
+from .widgets import (dot, text_size, ACCENT, BTN, BTN_OFF, DIM, GOLD, PANEL, TEXT, Bar,
                       Button, frame, label, rect, stars_text, wallet_bar)
 
 
@@ -13,7 +13,7 @@ class WorldScreen(Screen):
         g = self.game
         p = g.profile
         w, h = g.size
-        small = max(12, int(h * 0.016))
+        small = text_size(h)
         worlds = load('campaign')['worlds']
         # Worlds you can open: every world whose first stage is unlocked.
         open_worlds = [i for i, wd in enumerate(worlds)
@@ -68,12 +68,15 @@ class WorldScreen(Screen):
             self.buttons.append(btn)
             if boss and unlocked:
                 frame((cx, cy), (bw, bh), ACCENT, color, g, width=3)
-            label(st['id'], (cx, cy + bh * 0.24), g, small + 12,
+            label(st['id'], (cx, cy + bh * 0.25), g, small + 10,
                   TEXT if unlocked else DIM, bold=True)
+            label(st.get('name', ''), (cx, cy + bh * 0.05), g, small,
+                  TEXT if unlocked else DIM)
             tag = 'MEGA BOSS' if mega else ('BOSS' if boss else '')
             if tag:
-                label(tag, (cx, cy + bh * 0.03), g, small, ACCENT if unlocked
-                      else DIM, bold=True)
+                label(tag, (cx - bw / 2 + 12, cy + bh / 2 - 16), g, small - 2,
+                      ACCENT if unlocked else DIM, bold=True,
+                      anchor=(0, 0.5))
             label(stars_text(best), (cx, cy - bh * 0.16), g, small + 8,
                   GOLD if best else DIM)
             label('Recommended Lv {}'.format(st['level']) if unlocked
@@ -113,6 +116,8 @@ class WorldScreen(Screen):
             self.buttons.append(card)
             frame((cx, cy), (px1 - px0 - 20, row_h - 10),
                   rarities[hd['rarity']]['color'], BTN, g, width=3)
+            if p.needs_attention(hid):
+                dot(g, (px1 - 22, cy + (row_h - 10) / 2 - 2), small + 4)
             lx = px0 + 22
             self.figure(g, hid, (lx + 20, cy - row_h / 2 + 12), 66)
             label(hd['name'], (lx + 60, cy + 20), g, small + 3, TEXT,

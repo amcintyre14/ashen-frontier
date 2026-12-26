@@ -20,13 +20,13 @@ RUN_SPEED = 520           # points per second when a hero runs on screen
 RUN_ANIM_SPEED = 2.2      # run cycle plays faster to match that pace
 STRIKE_TIME = 0.4         # pause at the enemy for the blow to land
 EXIT_MARGIN = 140         # how far past the screen edge heroes run off
-from .widgets import (ACCENT, BAD, BTN, DIM, GOLD, GOOD, PANEL, PANEL_HI,
+from .widgets import (text_size, ACCENT, BAD, BTN, DIM, GOLD, GOOD, PANEL, PANEL_HI,
                       SHIELD, TEXT, Bar, Button, hp_color, label, paragraph,
                       rect,
                       stars_text)
 
 STEP_DELAY = 0.6          # seconds between actions at 1x
-FAST_FACTOR = 0.4         # delay multiplier at 2x
+SPEED_FACTORS = {1: 1.0, 2: 0.4, 3: 0.25}   # delay multiplier per speed
 LOG_LINES = 6
 LOOT_LINES = 4            # loot names listed on the results screen
 HIT_GAP = 0.22            # seconds between the hits of a multi-hit move
@@ -74,8 +74,8 @@ class BattleScreen(Screen):
         self.seq = 0
         self.busy_until = 0.0        # no new turn before this time
         self.cursor = None           # when the current action's hits land
-        # Auto and Speed unlock once this stage has been cleared with 3 stars.
-        self.unlocked = game.profile.stars.get(stage_id, 0) >= 3
+        # Auto and Speed unlock once this stage has been cleared.
+        self.unlocked = game.profile.stars.get(stage_id, 0) >= 1
 
     @property
     def auto_on(self):
@@ -83,13 +83,16 @@ class BattleScreen(Screen):
 
     @property
     def fast_on(self):
-        return self.unlocked and self.game.fast
+        return self.unlocked and self.game.speed > 1
+
+    def time_factor(self):
+        return SPEED_FACTORS[self.game.speed] if self.unlocked else 1.0
 
     # ------------------------------------------------------------ layout
     def build(self):
         g = self.game
         w, h = g.size
-        self.small = max(12, int(h * 0.016))
+        self.small = text_size(h)
         self.panel_h = h * 0.30
         ph = self.panel_h
         self.menu_key = None
@@ -128,8 +131,8 @@ class BattleScreen(Screen):
             specs = [('Retreat', self.retreat, BTN, True),
                      ('Auto: On' if g.auto else 'Auto: Off', self.toggle_auto,
                       ACCENT if g.auto else BTN, True),
-                     ('Speed 2x' if g.fast else 'Speed 1x', self.toggle_speed,
-                      ACCENT if g.fast else BTN, True)]
+                     ('Speed {}x'.format(g.speed), self.toggle_speed,
+                      ACCENT if g.speed > 1 else BTN, True)]
         else:
             specs = [('Retreat', self.retreat, BTN, True),
                      ('Auto  🔒', self.toggle_auto, None, False),
@@ -143,7 +146,7 @@ class BattleScreen(Screen):
                                            color=color))
             x -= bw + 10
         if not self.unlocked:
-            label('Clear this stage with 3 stars to unlock Auto and Speed',
+            label('Clear this stage once to unlock Auto and Speed',
                   (w - 24, h - 72), self.top_layer, self.small - 1, DIM,
                   anchor=(1, 0.5))
 
@@ -224,7 +227,7 @@ class BattleScreen(Screen):
     # ------------------------------------------------------------ frame
     def update(self, dt):
         b = self.battle
-        speed = 1.0 / FAST_FACTOR if self.fast_on else 1.0
+        speed = 1.0 / self.time_factor()
         self.clock += dt
         self.step_delay = STEP_DELAY / speed
         for anim in self.animators.values():
@@ -396,7 +399,7 @@ class BattleScreen(Screen):
 
     # ------------------------------------------------------------ running
     def time_scale(self):
-        return FAST_FACTOR if self.fast_on else 1.0
+        return self.time_factor()
 
     def runner(self, unit):
         """(node, animator, block) for a hero who can run, else None."""
@@ -568,8 +571,9 @@ class BattleScreen(Screen):
 
     def refresh(self):
         b = self.battle
-        self.title.text = 'Stage {}  ·  Wave {}/{}'.format(
-            self.stage_id, b.wave_index + 1, b.wave_count)
+        self.title.text = '{} {}  ·  Wave {}/{}'.format(
+            self.stage_id, b.stage.get('name', ''), b.wave_index + 1,
+            b.wave_count)
         targets = []
         if self.mode == 'target' and self.pending and b.awaiting:
             targets = b.valid_targets(b.actor, self.pending)
@@ -657,8 +661,10 @@ class BattleScreen(Screen):
             if ab_id == 'attack':
                 desc = '80% {} to one enemy. Always available.'.format(
                     u.attack_stat.upper())
+            size = self.small - 2
+            fit = max(1, int((bh * 0.52) // (size * 1.25)) + 1)
             paragraph(desc, cx - bw / 2 + 12, cy - bh * 0.08, bw - 24,
-                      self.menu_layer, self.small - 2, DIM, gap=1.25)
+                      self.menu_layer, size, DIM, gap=1.25, max_lines=fit)
             self.ability_buttons.append(btn)
 
     def pick(self, ability_id):
@@ -697,7 +703,7 @@ class BattleScreen(Screen):
     def toggle_speed(self):
         if not self.unlocked:
             return
-        self.game.fast = not self.game.fast
+        self.game.speed = self.game.speed % max(SPEED_FACTORS) + 1   # 1, 2, 3
         self.make_top_buttons()
 
     def retreat(self):
@@ -707,7 +713,10 @@ class BattleScreen(Screen):
     def touch(self, p):
         if self.summary is not None:
             if self.overlay is not None:
-                self.game.show_home()
+                for btn in getattr(self, 'result_buttons', []):
+                    if btn.contains(p):
+                        btn.press()
+                        return
             return
         for btn in self.top_buttons:
             if btn.contains(p):
@@ -782,7 +791,10 @@ class BattleScreen(Screen):
                                    fallen, '' if fallen == 1 else 'es'),
                                (w / 2, y), g, 22, TEXT))
             y -= 36
-            nodes.append(label('+{} EXP for each hero'.format(s['exp']),
+            nodes.append(label('+{} EXP for each hero{}'.format(
+                s['exp'], '  (+{} resting)'.format(s['resting_exp'])
+                if s.get('resting_exp') and len(g.profile.heroes) >
+                len(g.profile.party) else ''),
                                (w / 2, y), g, 22, TEXT))
             y -= 36
             if s.get('wallet'):
@@ -837,7 +849,22 @@ class BattleScreen(Screen):
             nodes.append(label('Level up on earlier stages, then try again.',
                                (w / 2, y), g, 22, TEXT))
             y -= 40
-        nodes.append(label('Tap anywhere to continue', (w / 2, y - 24), g,
-                           20, DIM))
+        # Again replays the stage, unless a new hero is waiting to be met.
+        p = g.profile
+        self.result_buttons = []
+        bw, by = 200, max(60, y - 40)
+        can_again = not (p.pending_join or (p.pending_recruit and
+                                            p.recruit_options()))
+        layer = Node(parent=g)
+        layer.z_position = 12
+        if can_again:
+            self.result_buttons.append(Button(
+                layer, 'Again', (w / 2 - bw / 2 - 12, by), (bw, 54),
+                lambda: g.start_stage(self.stage_id), font_size=22,
+                color=ACCENT))
+        self.result_buttons.append(Button(
+            layer, 'Continue', (w / 2 + (bw / 2 + 12 if can_again else 0), by),
+            (bw, 54), g.show_home, font_size=22))
+        nodes.append(layer)
         for n in nodes:
-            n.z_position = 11
+            n.z_position = max(n.z_position, 11)

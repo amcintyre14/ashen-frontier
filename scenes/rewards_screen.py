@@ -3,7 +3,7 @@ from engine import gear as G
 from engine.data import load
 
 from .game import Screen
-from .widgets import (ACCENT, BTN, BTN_OFF, DIM, GOLD, GOOD, PANEL, TEXT,
+from .widgets import (text_size, ACCENT, BTN, BTN_OFF, DIM, GOLD, GOOD, PANEL, TEXT,
                       Button, cost_text, frame, label, wallet_bar)
 
 MAX_SHOWN_ITEMS = 7
@@ -49,7 +49,7 @@ class StarRewardsScreen(Screen):
         g = self.game
         p = g.profile
         w, h = g.size
-        small = max(12, int(h * 0.016))
+        small = text_size(h)
         self.buttons.append(Button(g, 'Back', (80, h - 44), (120, 48),
                                    g.show_home, font_size=small + 3))
         label('Star Rewards', (w / 2, h - 44), g, small + 14, TEXT, bold=True)
