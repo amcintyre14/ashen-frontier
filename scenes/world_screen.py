@@ -5,6 +5,7 @@ from engine.units import ROLE_NAMES, hero_role
 
 from .game import Screen
 from .hub import TAB_H, tab_bar, tip
+from .sprites import stone_count
 from .widgets import (cost_text, money, GOOD, dot, text_size, ACCENT, BTN, BTN_OFF, DIM, GOLD, PANEL, TEXT, Bar,
                       Button, frame, label, rect, stars_text, wallet_bar)
 
@@ -236,14 +237,16 @@ class WorldScreen(Screen):
         label('Win: {} EXP for each hero, gold, and a chance of gear'.format(
             st['exp']), (x0, y), g, small, DIM, anchor=(0, 0.5))
         y -= small + 10
-        names = []
+        y -= 6
+        label('Soul stones:', (x0, y), g, small, GOLD, anchor=(0, 0.5))
+        x = x0 + small * 7
         for hid in p.stone_heroes(st['id']):
             first = load('heroes')[hid]['name'].split()[0]
-            names.append(first if hid in p.heroes else
-                         first + ' (not yours: a party hero gets them)')
-        label('🔮 Soul stones: ' + ',  '.join(names), (x0, y), g, small,
-              GOLD, anchor=(0, 0.5))
-        y -= small + 10
+            owned = hid in p.heroes
+            x = stone_count(g, hid, x, y, small * 2.2,
+                            first if owned else first + ' (not yours yet)',
+                            TEXT if owned else DIM, small) + 18
+        y -= small + 14
         if best < 3:
             label('New stars pay gold. Clear with nobody falling for 3 stars.',
                   (x0, y), g, small, DIM, anchor=(0, 0.5))
@@ -252,13 +255,15 @@ class WorldScreen(Screen):
             bits = ['+{} EXP'.format(s['exp'])]
             if s['wallet']:
                 bits.append(cost_text(s['wallet']))
-            bits += ['🔮 {} +{}'.format(load('heroes')[hid]['name'].split()[0], n)
-                     for hid, n in s.get('stones', {}).items()]
             bits += [p.items[i]['name'] for i in s['loot'] if i in p.items]
             if s['levels']:
                 bits.append('Level up!')
             label('Swept!  ' + '   '.join(bits)[:110], (cx, y - small - 14),
                   g, small, GOOD, bold=True)
+            x = x0
+            for hid, n in s.get('stones', {}).items():
+                x = stone_count(g, hid, x, y - small * 3.6, small * 2.2,
+                                '+{}'.format(n), GOOD, small + 1) + 24
         # buttons
         by = cy - ph / 2 + 44
         buttons = [Button(g, 'Close', (cx - pw * 0.32, by), (150, 50),

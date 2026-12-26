@@ -15,7 +15,8 @@ from engine.units import short_name
 
 from .game import Screen
 from . import sounds
-from .sprites import RUN_IN_DISTANCE, hero_figure, stage_background
+from .sprites import (RUN_IN_DISTANCE, hero_figure, stage_background,
+                      stone_count)
 
 RUN_SPEED = 520           # points per second when a hero runs on screen
 RUN_ANIM_SPEED = 2.2      # run cycle plays faster to match that pace
@@ -979,11 +980,14 @@ class BattleScreen(Screen):
                 nodes.append(label(text, (w / 2, y), g, 20, GOLD))
                 y -= 32
             if s.get('stones'):
-                nodes.append(label('🔮 Soul stones: ' + ',  '.join(
-                    '{} +{}'.format(short_name(hid), n)
-                    for hid, n in s['stones'].items()), (w / 2, y), g, 20,
-                    GOLD))
-                y -= 32
+                row = Node(parent=g)
+                x = 0
+                for hid, n in s['stones'].items():
+                    x = stone_count(row, hid, x, y, 40, '{} +{}'.format(
+                        short_name(hid), n), GOLD, 20) + 28
+                row.position = (w / 2 - (x - 28) / 2, 0)
+                nodes.append(row)
+                y -= 46
             if s['loot']:
                 items = [g.profile.items[i] for i in s['loot']
                          if i in g.profile.items]

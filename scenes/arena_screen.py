@@ -3,6 +3,7 @@ from engine.arena import cfg as arena_cfg
 from engine.data import load
 
 from .game import Screen
+from .sprites import stone_badge
 from .hub import hero_picker, tab_bar, tip
 from .widgets import (ACCENT, BTN, BTN_OFF, DIM, GOLD, GOOD, PANEL, TEXT,
                       Button, cost_text, frame, label, money, paragraph,
@@ -170,6 +171,10 @@ class ArenaScreen(Screen):
                   PANEL, g, width=2)
             label(o['name'], (cx, cy + ch * 0.28), g, small + 2, TEXT,
                   bold=True)
+            if o.get('stone_hero'):
+                stone_badge(g, o['stone_hero'],
+                            (cx - cw / 2 + ch * 0.28, cy + ch * 0.02),
+                            ch * 0.40)
             if o.get('stone_hero'):
                 hid = o['stone_hero']
                 nxt = p.ascend_cost(hid)

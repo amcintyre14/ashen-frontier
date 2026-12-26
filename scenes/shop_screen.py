@@ -2,6 +2,7 @@
 from engine.data import load
 
 from .game import Screen
+from .sprites import stone_badge
 from .hub import hero_picker, tab_bar, tip
 from .widgets import (ACCENT, BTN_OFF, DIM, GOLD, GOOD, PANEL, TEXT, Button,
                       cost_text, frame, label, text_size, wallet_bar)
@@ -74,6 +75,10 @@ class ShopScreen(Screen):
                   PANEL, g, width=2)
             label(offer['name'], (cx, cy + ch * 0.26), g, small + 4, TEXT,
                   bold=True)
+            if offer.get('stone_hero'):
+                stone_badge(g, offer['stone_hero'],
+                            (cx - cw / 2 + ch * 0.26, cy + ch * 0.06),
+                            ch * 0.36)
             what = ''
             if offer.get('set'):
                 what = 'All 7 slots, weapon for a hero you pick'

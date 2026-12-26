@@ -4,6 +4,7 @@ from engine.units import ROLE_NAMES
 
 from .game import Screen
 from .hub import roster, tab_bar, tip
+from .sprites import stone_count
 from .widgets import (GOOD, hero_stars_text, ACCENT, BTN, DIM, GOLD, PANEL, TEXT, Button, dot,
                       frame, label, money, text_size, wallet_bar)
 
@@ -58,10 +59,13 @@ class HeroesScreen(Screen):
                   g, small, GOLD, anchor=(0, 0.5))
             cost = p.ascend_cost(hid)
             stones = p.stones_of(hid)
-            label('🔮 {}{}'.format(stones, ' / {}'.format(cost['stones'])
-                                   if cost else ''),
-                  (cx, cy - ch * 0.44), g, small - 2,
-                  GOOD if cost and stones >= cost['stones'] else DIM)
+            text = '{}{}'.format(stones, ' / {}'.format(cost['stones'])
+                                 if cost else '')
+            bs = small * 2.4
+            width = bs + 6 + len(text) * (small - 1) * 0.55
+            stone_count(g, hid, cx - width / 2, cy - ch * 0.45, bs, text,
+                        GOOD if cost and stones >= cost['stones'] else DIM,
+                        small - 1)
             label('In party' if in_party else 'Resting',
                   (cx + cw / 2 - 30, cy + ch * 0.40), g, small - 2,
                   ACCENT if in_party else DIM, bold=in_party,

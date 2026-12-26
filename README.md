@@ -99,7 +99,9 @@ consistent template.
   original in `art/<hero>_portrait.jpg`, put a 512x512 copy at
   `assets/heroes/<hero>/portrait.jpg` and add `"portrait": "<hero>/portrait.jpg"`
   to the hero in `data/heroes.json`. Without one, the profile shows the
-  animated figure.
+  animated figure (emoji). The portrait also fills the hero's soul stone
+  badge. Darric's portrait is saved in `assets/heroes/darric/` but switched
+  off until every hero has one; add his `portrait` line back to turn it on.
 - **Requesting sheets:** use `docs/master_prompts.md` (one template
   for every animation: 30 frames, 6x5 grid, transparent, same scale).
 - **Adding a sheet:** put it in `art/`, write a spec in `tools/sprite_specs/`

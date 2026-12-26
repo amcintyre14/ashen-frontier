@@ -49,9 +49,10 @@ def roster(profile):
                                   and h not in profile.party]
 
 
-def hero_picker(screen, title, subtitle, on_pick, on_cancel):
-    """A modal: pick a hero (their weapon kind is shown). While it is open
-    only its buttons respond."""
+def hero_picker(screen, title, subtitle, on_pick, on_cancel, stones=False):
+    """A modal: pick a hero (their weapon kind is shown; with stones, their
+    soul stone and how many they have). While it is open only its buttons
+    respond."""
     g = screen.game
     w, h = g.size
     small = text_size(h)
@@ -69,10 +70,15 @@ def hero_picker(screen, title, subtitle, on_pick, on_cancel):
         cx = w / 2 - w * 0.36 + 30 + bw / 2 + c * (bw + 10)
         cy = h / 2 + h * 0.10 - r * 66
         kind = load('gear')['weapon_kinds'][G.class_weapon(hid)]['name']
-        buttons.append(Button(
-            g, '{} ({})'.format(load('heroes')[hid]['name'].split()[0], kind),
-            (cx, cy), (bw, 54), lambda hid=hid: on_pick(hid),
-            font_size=small - 1))
+        first = load('heroes')[hid]['name'].split()[0]
+        text = ('     {}  {}'.format(first, g.profile.stones_of(hid)) if stones
+                else '{} ({})'.format(first, kind))
+        buttons.append(Button(g, text, (cx, cy), (bw, 54),
+                              lambda hid=hid: on_pick(hid),
+                              font_size=small - 1))
+        if stones:
+            from .sprites import stone_badge
+            stone_badge(g, hid, (cx - bw / 2 + 28, cy), 44)
     buttons.append(Button(g, 'Cancel', (w / 2, h / 2 - h * 0.25),
                           (160, 44), on_cancel, font_size=small))
     screen.buttons = buttons

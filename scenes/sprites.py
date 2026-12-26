@@ -283,6 +283,42 @@ def hero_portrait(parent, hero_id, center, side):
     return node
 
 
+STONE_FILL = '#1d1a28'     # inside of a soul stone badge
+STONE_BORDER = 0.10        # border width as a share of the badge
+
+
+def stone_badge(parent, hero_id, center, size):
+    """A hero's soul stone: a gem (a square turned 45 degrees) in the
+    hero's rarity colour with their portrait inside, or their emoji until
+    they have portrait art. size is the badge's full width."""
+    import math
+    hero = load('heroes')[hero_id]
+    color = load('rarities')[hero['rarity']]['color']
+    side = size / math.sqrt(2)
+    outer = SpriteNode(color=color, size=(side, side), position=center,
+                       parent=parent)
+    outer.rotation = math.pi / 4
+    inner_side = side * (1 - 2 * STONE_BORDER)
+    inner = SpriteNode(color=STONE_FILL, size=(inner_side, inner_side),
+                       position=center, parent=parent)
+    inner.rotation = math.pi / 4
+    face = inner_side * 0.68
+    if hero_portrait(parent, hero_id, center, face) is None:
+        icon = LabelNode(hero['icon'], font=('Helvetica', face * 0.8),
+                         position=center, parent=parent)
+        icon.color = 'white'
+    return outer
+
+
+def stone_count(parent, hero_id, left, y, size, text, color, font):
+    """A stone badge with text after it (e.g. '15 / 50'), starting at x =
+    left. Returns the x where it ends."""
+    from .widgets import label
+    stone_badge(parent, hero_id, (left + size / 2, y), size)
+    label(text, (left + size + 6, y), parent, font, color, anchor=(0, 0.5))
+    return left + size + 6 + len(text) * font * 0.55
+
+
 BG_DIM = 0.30            # dark veil if data/backgrounds.json has no value
 BG_TOP_SHADE = 0.35      # extra shade behind the title and top buttons
 

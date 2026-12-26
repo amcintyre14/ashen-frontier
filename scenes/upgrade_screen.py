@@ -4,6 +4,7 @@ from engine.data import load
 from engine.units import hero_stats
 
 from .game import Screen
+from .sprites import stone_count
 from .widgets import (Bar, hero_stars_text, text_size, ACCENT, BTN_OFF, DIM, GOLD, GOOD, PANEL, TEXT, Button,
                       cost_text, frame, label, paragraph, wallet_bar)
 
@@ -74,13 +75,15 @@ class UpgradeScreen(Screen):
         have = p.stones_of(hid)
         y = h - 214
         if cost:
-            label('{} soul stones: {} / {}'.format(
-                hero['name'].split()[0], have, cost['stones']),
-                (lx, y), g, small + 1,
-                GOOD if have >= cost['stones'] else TEXT, anchor=(0, 0.5))
-            Bar(g, lx, y - 20, lw - 20, 10, GOLD).set(
+            end = stone_count(g, hid, lx, y, small * 2.6,
+                              '{} / {}'.format(have, cost['stones']),
+                              GOOD if have >= cost['stones'] else TEXT,
+                              small + 3)
+            label('{} soul stones'.format(hero['name'].split()[0]),
+                  (end + 10, y), g, small - 1, DIM, anchor=(0, 0.5))
+            Bar(g, lx, y - small * 1.9, lw - 20, 10, GOLD).set(
                 min(1, have / float(cost['stones'])))
-            y -= 50
+            y -= small * 1.9 + 30
             after = hero_stats(hid, level, p.gear_of(hid), rank + 1)
             label('At {} stars:'.format(stars + 1), (lx, y), g, small, DIM,
                   anchor=(0, 0.5))
@@ -102,8 +105,8 @@ class UpgradeScreen(Screen):
             label('5 stars: fully promoted.', (lx, y), g, small + 1, GOOD,
                   anchor=(0, 0.5))
             if have:
-                label('{} spare soul stones'.format(have), (lx, y - 28), g,
-                      small, DIM, anchor=(0, 0.5))
+                stone_count(g, hid, lx, y - 34, small * 2.2,
+                            '{} spare'.format(have), DIM, small)
             y -= 40
         paragraph('Soul stones belong to one hero. Each stage drops stones '
                   'for two heroes (see the stage panel). Star chests and the '

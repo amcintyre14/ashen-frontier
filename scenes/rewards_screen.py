@@ -149,14 +149,15 @@ class StarRewardsScreen(Screen):
         if self.choosing == 'login':
             hero_picker(self, 'Who gets the soul stones?',
                         'Stones belong to one hero and promote them to more '
-                        'stars.', self.pick_login, self.cancel)
+                        'stars.', self.pick_login, self.cancel, stones=True)
             return
         m = next(m for k, m, _, _ in self.game.profile.milestones(
             self.choosing.split(':')[0]) if k == self.choosing)
         hero_picker(self, 'Who is this chest for?',
                     'They get the soul stones{}.'.format(
                         ', and the gear set has a weapon they can use'
-                        if m.get('chest') else ''), self.pick, self.cancel)
+                        if m.get('chest') else ''), self.pick, self.cancel,
+                    stones=bool(m.get('stones')))
 
     def pick_login(self, hero_id):
         self.choosing = None
