@@ -1491,6 +1491,29 @@ class RecorderTests(unittest.TestCase):
         self.assertEqual(recorder.read_records(path + '.missing'), [])
 
 
+class ScreenDataTests(unittest.TestCase):
+    def test_every_stage_panel_builds(self):
+        """The stage panel must handle every wave format (elites too)."""
+        stubs = os.path.join(os.path.dirname(__file__), 'stubs')
+        if stubs not in sys.path:
+            sys.path.insert(0, stubs)
+        try:
+            import scenes.game as G
+        except ImportError as e:      # e.g. no PIL for the stub's Texture
+            self.skipTest(str(e))
+        g = G.GameScene()
+        g.size = (1024, 768)
+        g.save_path = os.path.join(tempfile.mkdtemp(), 'save1.json')
+        g.setup()
+        g.choose_starter('darric')
+        g.profile.tips = ['campaign']
+        for st in all_stages():
+            g.profile.stars[st['id']] = 3
+        for st in all_stages():
+            g.show_home()
+            g.screen.open_panel(st['id'])      # must not raise
+
+
 class BalanceTests(unittest.TestCase):
     """Small version of tools/balance_report.py so regressions show up."""
 

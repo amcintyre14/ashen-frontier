@@ -315,8 +315,11 @@ class WorldScreen(Screen):
         y = top - 140
         for i, wave in enumerate(st['waves'], 1):
             names = {}
-            for eid, lvl in wave:
-                key = (enemies[eid]['name'], lvl)
+            for spec in wave:     # [enemy id, level] or [.., 'elite']
+                eid, lvl = spec[0], spec[1]
+                elite = len(spec) > 2 and spec[2] == 'elite'
+                key = (('Elite ' if elite else '') + enemies[eid]['name'],
+                       lvl)
                 names[key] = names.get(key, 0) + 1
             text = ',  '.join('{}{} Lv {}'.format(
                 '{}x '.format(n) if n > 1 else '', name, lvl)
