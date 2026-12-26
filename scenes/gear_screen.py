@@ -33,6 +33,16 @@ class GearScreen(Screen):
         self.slot, self.page, self.confirm = slot, 0, None
         self.game.rebuild()
 
+    def switch(self, hero_id):
+        """Show another hero's gear, keeping the chosen slot."""
+        self.hero_id, self.page, self.confirm = hero_id, 0, None
+        self.game.rebuild()
+
+    def roster(self):
+        p = self.game.profile
+        return list(p.party) + [h for h in load('heroes')
+                                if h in p.heroes and h not in p.party]
+
     def turn_page(self, step):
         self.page += step
         self.confirm = None
@@ -93,7 +103,35 @@ class GearScreen(Screen):
 
         # ---- left: the seven slots
         lx0, lx1 = 40, w * 0.42
-        top = h - 100
+        # ---- hero tabs: tap a name, or the arrows, to switch heroes
+        roster = self.roster()
+        i = roster.index(hid)
+        tx0, tx1, ty = 40, w - 40, h - 108
+        arrow = 56
+        self.buttons.append(Button(
+            g, '<', (tx0 + arrow / 2, ty), (arrow, 44),
+            lambda prev=roster[(i - 1) % len(roster)]: self.switch(prev),
+            font_size=small + 6))
+        self.buttons.append(Button(
+            g, '>', (tx1 - arrow / 2, ty), (arrow, 44),
+            lambda nxt=roster[(i + 1) % len(roster)]: self.switch(nxt),
+            font_size=small + 6))
+        gap = 8
+        bx0, bx1 = tx0 + arrow + gap, tx1 - arrow - gap
+        tw = (bx1 - bx0 - gap * (len(roster) - 1)) / len(roster)
+        for n, other in enumerate(roster):
+            cx = bx0 + tw / 2 + n * (tw + gap)
+            worn = len(p.gear_of(other))
+            text = '{} {}/7'.format(load('heroes')[other]['name'].split()[0],
+                                    worn)
+            self.buttons.append(Button(
+                g, text, (cx, ty), (tw, 44),
+                lambda other=other: self.switch(other),
+                font_size=small - (1 if len(roster) > 6 else 0),
+                color=ACCENT if other == hid else
+                (BTN if other in p.party else BTN_OFF)))
+
+        top = h - 146
         row_h = min(64, (top - 190) / 7)
         for i, slot in enumerate(G.slot_order()):
             cy = top - row_h * (i + 0.5)
