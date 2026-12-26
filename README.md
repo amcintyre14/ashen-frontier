@@ -68,6 +68,12 @@ for: green means your party is ready, yellow close, red risky. Stages with
 3 stars can be **swept**: instant win rewards, 10 free sweeps a day, then 5
 gems each. All these numbers are in `data/hub.json`.
 
+**The Arena** opens after 1-9. Pick one of three rival teams of heroes
+(weaker, even or stronger than your party) and fight for Arena Points and
+rating, climbing from Bronze to Diamond. 5 free fights a day, then 20 gems
+each. Arena Points buy Rare and Epic gear and 5-stone packs for your Rare
+and better heroes. Numbers in `data/arena.json`.
+
 Not yet: abilities 5-6 and traits 4-5 (levels 35-50), World 3.
 
 ## Hero art

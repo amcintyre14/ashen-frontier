@@ -81,8 +81,10 @@ class BattleScreen(Screen):
         self.seq = 0
         self.busy_until = 0.0        # no new turn before this time
         self.cursor = None           # when the current action's hits land
-        # Auto and Speed unlock once this stage has been cleared.
-        self.unlocked = game.profile.stars.get(stage_id, 0) >= 1
+        self.arena = stage_id == 'arena'
+        # Auto and Speed unlock once this stage has been cleared (the Arena
+        # opens after 1-9, so they are always there).
+        self.unlocked = self.arena or game.profile.stars.get(stage_id, 0) >= 1
 
     @property
     def auto_on(self):
@@ -251,7 +253,11 @@ class BattleScreen(Screen):
 
         if b.result and idle:
             if self.summary is None:
-                self.summary = self.game.profile.finish_battle(self.stage_id, b)
+                if self.arena:
+                    self.summary = self.game.profile.finish_arena(b)
+                else:
+                    self.summary = self.game.profile.finish_battle(
+                        self.stage_id, b)
                 self.game.save()
             if self.overlay is None:
                 self.show_result()
@@ -609,9 +615,12 @@ class BattleScreen(Screen):
 
     def refresh(self):
         b = self.battle
-        self.title.text = '{} {}  ·  Wave {}/{}'.format(
-            self.stage_id, b.stage.get('name', ''), b.wave_index + 1,
-            b.wave_count)
+        if self.arena:
+            self.title.text = b.stage['name']
+        else:
+            self.title.text = '{} {}  ·  Wave {}/{}'.format(
+                self.stage_id, b.stage.get('name', ''), b.wave_index + 1,
+                b.wave_count)
         targets = []
         if self.mode == 'target' and self.pending and b.awaiting:
             targets = b.valid_targets(b.actor, self.pending)
@@ -794,7 +803,12 @@ class BattleScreen(Screen):
         self.make_top_buttons()
 
     def retreat(self):
-        self.game.show_home()
+        if self.arena:              # the fight is used up; no points
+            self.game.profile.new_rivals()
+            self.game.save()
+            self.game.show_arena()
+        else:
+            self.game.show_home()
 
     # ------------------------------------------------------------ touch
     def touch(self, p):
@@ -892,6 +906,38 @@ class BattleScreen(Screen):
                 Action.move_by(6, 0, 0.04), Action.move_by(-12, 0, 0.08),
                 Action.move_to(rx, ry, 0.04)))   # always lands back at rest
 
+    def show_arena_result(self):
+        g = self.game
+        p = g.profile
+        w, h = g.size
+        s = self.summary
+        won = s['result'] == 'victory'
+        nodes = [label('Victory!' if won else 'Defeated', (w / 2, h * 0.74),
+                       g, 58, GOLD if won else BAD, bold=True),
+                 label('against ' + s['rival']['name'], (w / 2, h * 0.64), g,
+                       24, TEXT),
+                 label('+{} Arena Points'.format(s['points']),
+                       (w / 2, h * 0.55), g, 26, GOLD, bold=True),
+                 label('Rating {} ({:+d})  ·  {}'.format(
+                     s['rating'], s['rating_change'], s['tier']),
+                     (w / 2, h * 0.48), g, 22, TEXT)]
+        if s['promoted']:
+            nodes.append(label('Promoted to {}!'.format(s['tier']),
+                               (w / 2, h * 0.41), g, 26, ACCENT, bold=True))
+        layer = Node(parent=g)
+        layer.z_position = 12
+        bw, by = 220, h * 0.28
+        left = p.arena_fights_left()
+        self.result_buttons = [
+            Button(layer, 'Next fight' if left else 'Arena',
+                   (w / 2 - bw / 2 - 12, by), (bw, 54), g.show_arena,
+                   font_size=22, color=ACCENT),
+            Button(layer, 'Campaign', (w / 2 + bw / 2 + 12, by), (bw, 54),
+                   g.show_home, font_size=22)]
+        nodes.append(layer)
+        for n in nodes:
+            n.z_position = max(n.z_position, 11)
+
     def show_result(self):
         g = self.game
         w, h = g.size
@@ -899,6 +945,9 @@ class BattleScreen(Screen):
         self.overlay = rect((w / 2, h / 2), (w, h), '#000000', g)
         self.overlay.alpha = 0.78
         self.overlay.z_position = 10
+        if s.get('arena'):
+            self.show_arena_result()
+            return
         nodes = []
         won = s['result'] == 'victory'
         nodes.append(label('Victory!' if won else 'Defeated',

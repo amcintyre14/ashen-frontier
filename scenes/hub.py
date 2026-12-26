@@ -7,7 +7,7 @@ from .widgets import (ACCENT, BTN, DIM, GOLD, PANEL, TEXT, Button, dot,
                       frame, label, paragraph, rect, text_size)
 
 TAB_H = 64               # height of the tab bar
-TABS = ('Campaign', 'Heroes', 'Bag', 'Shop', 'Rewards')
+TABS = ('Campaign', 'Heroes', 'Bag', 'Arena', 'Shop', 'Rewards')
 
 
 def tab_bar(screen, active):
@@ -19,10 +19,12 @@ def tab_bar(screen, active):
     small = text_size(h)
     rect((w / 2, TAB_H / 2), (w, TAB_H), PANEL, g)
     targets = {'Campaign': g.show_home, 'Heroes': g.show_heroes,
-               'Bag': g.show_bag, 'Shop': g.show_shop,
+               'Bag': g.show_bag, 'Arena': g.show_arena,
+               'Shop': g.show_shop,
                'Rewards': g.show_rewards}
     badge = {'Heroes': any(p.needs_attention(hid) for hid in p.heroes),
-             'Rewards': p.claimable() + p.daily_ready() > 0}
+             'Rewards': p.claimable() + p.daily_ready() > 0,
+             'Arena': p.arena_open() and p.arena_fights_left() > 0}
     help_w = 70
     tw = (w - help_w - 16) / len(TABS)
     for i, name in enumerate(TABS):

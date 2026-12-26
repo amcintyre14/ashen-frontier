@@ -28,6 +28,10 @@ SECTIONS = [
     ('Currencies', 'Gold pays for upgrades, enhancing and the shop. Ability '
      'tomes level abilities. Gems buy shop '
      'offers, extra sweeps and bag space, and will summon heroes later.'),
+    ('Arena', 'Opens after 1-9. Pick one of three rival hero teams (weaker, '
+     'even or stronger than you) and win Arena Points and rating; 5 free '
+     'fights a day, then gems. Points buy gear and 5-stone packs for Rare '
+     'and better heroes. Ranks: Bronze, Silver, Gold, Platinum, Diamond.'),
     ('Daily', 'Three goals each day pay gems, plus a bonus for all three, '
      'and a 7-day login track. Both are on the Rewards tab.'),
 ]

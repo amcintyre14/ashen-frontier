@@ -188,6 +188,18 @@ class GameScene(Scene):
         from .shop_screen import ShopScreen
         self.switch_to(ShopScreen(self))
 
+    def show_arena(self):
+        from .arena_screen import ArenaScreen
+        self.switch_to(ArenaScreen(self))
+
+    def start_arena(self, index):
+        from .battle_screen import BattleScreen
+        battle = self.profile.start_arena(index)
+        if battle is None:
+            return
+        self.save()
+        self.switch_to(BattleScreen(self, 'arena', battle))
+
     def show_help(self):
         from .help_screen import HelpScreen
         self.switch_to(HelpScreen(self))

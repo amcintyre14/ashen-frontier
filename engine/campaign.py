@@ -11,6 +11,7 @@ from . import gear as G
 from .combat import Battle
 from .data import load
 from .economy import EconomyMixin
+from .arena import ArenaMixin
 from .hub import HubMixin
 from .units import (LEVEL_CAP, hero_role, make_hero, unlocked_abilities,
                     unlocked_traits)
@@ -45,7 +46,7 @@ def starters():
     return [hid for hid, h in load('heroes').items() if h['starter']]
 
 
-class Profile(EconomyMixin, HubMixin):
+class Profile(EconomyMixin, HubMixin, ArenaMixin):
     def __init__(self, starter):
         self.heroes = {starter: {'level': 1, 'exp': 0, 'gear': {}}}
         self.party = [starter]
@@ -57,6 +58,7 @@ class Profile(EconomyMixin, HubMixin):
         self.next_item_id = 1
         self.init_wallet()           # gold, gems, tomes; soul stones
         self.init_hub()              # daily goals, login, shop, bag, tips
+        self.init_arena()            # rating, rivals, stone packs bought
 
     # ------------------------------------------------------------ stages
     def unlocked(self, stage_id):
@@ -312,7 +314,8 @@ class Profile(EconomyMixin, HubMixin):
                 'pending_join': self.pending_join,
                 'items': list(self.items.values()),
                 'next_item_id': self.next_item_id,
-                **self.wallet_to_dict(), **self.hub_to_dict()}
+                **self.wallet_to_dict(), **self.hub_to_dict(),
+                **self.arena_to_dict()}
 
     @classmethod
     def from_dict(cls, d):
@@ -340,6 +343,7 @@ class Profile(EconomyMixin, HubMixin):
                          and G.can_use(hid, p.items[i])}
         p.wallet_from_dict(d)
         p.hub_from_dict(d)
+        p.arena_from_dict(d)
         return p
 
 

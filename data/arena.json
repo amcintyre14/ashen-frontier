@@ -1,0 +1,36 @@
+{
+  "_comment": "The Arena (engine/arena.py). Opens after unlock_stage is cleared. Each day you get fights_per_day free fights; more cost extra_fight_gems each. You choose one of 3 rival teams of heroes, one per difficulty; a rival team's power is your party's power x 'power' (the units' core stats are scaled to hit it). Wins pay win_points Arena Points and win_rating rating; a loss pays loss_points and loss_rating. New rivals come after every fight, or for free on request.",
+  "unlock_stage": "1-9",
+  "fights_per_day": 5,
+  "extra_fight_gems": 20,
+  "start_rating": 1000,
+  "difficulty": [
+    {"id": "weaker",   "name": "Weaker",   "power": 0.88, "win_points": 15, "win_rating": 8},
+    {"id": "even",     "name": "Even",     "power": 0.97, "win_points": 20, "win_rating": 12},
+    {"id": "stronger", "name": "Stronger", "power": 1.05, "win_points": 30, "win_rating": 18}
+  ],
+  "loss_points": 5,
+  "loss_rating": -6,
+  "tiers": [
+    {"name": "Bronze",   "min": 0,    "color": "#c08552"},
+    {"name": "Silver",   "min": 1100, "color": "#c9ced6"},
+    {"name": "Gold",     "min": 1250, "color": "#e8c547"},
+    {"name": "Platinum", "min": 1450, "color": "#7fd6d0"},
+    {"name": "Diamond",  "min": 1700, "color": "#9fb8ff"}
+  ],
+  "team_names": ["The Cinder Pact", "Hollowmere Blades", "The Gravelwick Five",
+                 "Brine and Bramble", "The Lanternless", "Oxbow Company",
+                 "The Quiet Anvil", "Saltmarsh Wardens", "The Ninth Bell",
+                 "Thistlecrown", "The Rustwater Crew", "Emberfall Guard"],
+  "_comment_shop": "Arena shop, paid in Arena Points. Gear is made at your strongest hero's level, with the weapon for a hero you pick. Stone packs are offered for each of your heroes of min_rarity or higher, once a day each, priced by rarity.",
+  "shop": [
+    {"id": "a_rare_item", "name": "A Rare item",    "item": "rare", "cost": {"arena": 120}},
+    {"id": "a_epic_item", "name": "An Epic item",   "item": "epic", "cost": {"arena": 500}},
+    {"id": "a_rare_set",  "name": "Rare gear set",  "set": "rare",  "cost": {"arena": 700}}
+  ],
+  "stone_packs": {
+    "min_rarity": "rare",
+    "stones": 5,
+    "prices": {"rare": {"arena": 250}, "epic": {"arena": 400}, "legendary": {"arena": 600}}
+  }
+}

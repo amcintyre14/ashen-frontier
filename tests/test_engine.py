@@ -1071,6 +1071,97 @@ class HubTests(unittest.TestCase):
         self.assertTrue(back.tip_seen('gear'))
 
 
+class ArenaTests(unittest.TestCase):
+    def profile(self):
+        p = Profile('darric')
+        p.clock = '2026-12-26'
+        for h in ('sable', 'nell'):
+            p.add_hero(h)
+        for h in p.heroes.values():
+            h['level'] = 10
+        return p
+
+    def fight(self, p, index, seed=1):
+        b = p.start_arena(index, seed=seed)
+        n = 0
+        while not b.result and n < 6000:
+            b.step()
+            if b.awaiting:
+                b.act(*choose(b, b.actor))
+            n += 1
+        return b
+
+    def test_arena_opens_after_1_9(self):
+        p = self.profile()
+        self.assertFalse(p.arena_open())
+        self.assertIsNone(p.start_arena(0))
+        p.stars['1-9'] = 1
+        self.assertTrue(p.arena_open())
+
+    def test_rivals_are_hero_teams_scaled_to_your_power(self):
+        from engine.arena import team_power
+        p = self.profile()
+        rivals = p.arena_rivals(random.Random(3))
+        self.assertEqual([r['difficulty'] for r in rivals],
+                         ['weaker', 'even', 'stronger'])
+        for r in rivals:
+            self.assertEqual(len(r['heroes']), len(p.party))
+            units = p.rival_units(r)
+            self.assertTrue(all(not u.is_hero and u.smart for u in units))
+            self.assertAlmostEqual(team_power(units) / r['power'], 1, delta=0.03)
+        self.assertLess(rivals[0]['power'], p.party_power())
+        self.assertGreater(rivals[2]['power'], p.party_power())
+
+    def test_five_free_fights_then_gems(self):
+        p = self.profile()
+        p.stars['1-9'] = 1
+        for _ in range(5):
+            self.assertIsNotNone(p.start_arena(0))
+        self.assertEqual(p.arena_fights_left(), 0)
+        self.assertIsNone(p.start_arena(0))
+        p.wallet['gems'] = 20
+        self.assertIsNotNone(p.start_arena(0))
+        self.assertEqual(p.wallet['gems'], 0)
+        p.clock = '2026-12-27'
+        self.assertEqual(p.arena_fights_left(), 5)
+
+    def test_rival_heroes_fight_back_and_results_pay(self):
+        p = self.profile()
+        p.stars['1-9'] = 1
+        b = self.fight(p, 0)
+        self.assertIn(b.result, ('victory', 'defeat'))
+        self.assertTrue(any('Rival' in line for line in b.log))
+        old = [r['name'] for r in p.arena['rivals']]
+        s = p.finish_arena(b)
+        won = b.result == 'victory'
+        self.assertEqual(p.wallet['arena'], 15 if won else 5)
+        self.assertEqual(p.arena['rating'], 1008 if won else 994)
+        self.assertNotEqual(old, [r['name'] for r in p.arena['rivals']])
+        self.assertTrue(s['arena'])
+
+    def test_arena_shop_sells_gear_and_stone_packs_for_rare_heroes(self):
+        p = self.profile()
+        p.wallet['arena'] = 2000
+        packs = {o['stone_hero'] for o in p.arena_offers()
+                 if o.get('stone_hero')}
+        self.assertEqual(packs, {'darric'})        # Sable and Nell are Common
+        self.assertIsNotNone(p.arena_buy('pack_darric'))
+        self.assertEqual(p.stones_of('darric'), 5)
+        self.assertIsNone(p.arena_buy('pack_darric'))   # once a day
+        self.assertIsNone(p.arena_buy('a_rare_set'))    # needs a hero
+        got = p.arena_buy('a_rare_set', 'darric', random.Random(1))
+        self.assertEqual(len(got['items']), 7)
+        self.assertEqual(p.wallet['arena'], 2000 - 250 - 700)
+
+    def test_arena_saves(self):
+        p = self.profile()
+        p.arena['rating'] = 1234
+        p.arena_rivals(random.Random(1))
+        back = Profile.from_dict(p.to_dict())
+        self.assertEqual(back.arena['rating'], 1234)
+        self.assertEqual(back.arena['rivals'], p.arena['rivals'])
+
+
 class BalanceTests(unittest.TestCase):
     """Small version of tools/balance_report.py so regressions show up."""
 

@@ -71,12 +71,15 @@ class Battle:
         self.hero_turns = 0
         self._uid = 0
         for h in self.heroes:
-            for t in h.traits:
-                td = load('traits')[t]
-                if td['type'] == 'battle_shield':
-                    self._add_status(h, {'kind': 'shield',
-                                         'amount': int(h.max_hp * td['pct'])})
+            self._battle_shield(h)
         self._next_wave()
+
+    def _battle_shield(self, unit):
+        for t in unit.traits:
+            td = load('traits')[t]
+            if td['type'] == 'battle_shield':
+                self._add_status(unit, {'kind': 'shield',
+                                        'amount': int(unit.max_hp * td['pct'])})
 
     # ---------------------------------------------------------- queries
     @property
@@ -183,6 +186,10 @@ class Battle:
     def _next_wave(self):
         self.wave_index += 1
         self.enemies = []
+        if self.stage.get('team'):        # an arena rival team of heroes
+            self.enemies = list(self.stage['team'])
+            for e in self.enemies:
+                self._battle_shield(e)
         for spec in self.stage['waves'][self.wave_index]:
             enemy_id, level = spec[0], spec[1]
             elite = len(spec) > 2 and spec[2] == 'elite'
@@ -219,7 +226,7 @@ class Battle:
             healed = self._heal(unit, unit, amount, quiet=True)
             if healed:
                 self._log('{} regenerates {} HP.'.format(unit.name, healed))
-        if unit.alive and unit.is_hero:
+        if unit.alive and unit.traits:
             self._turn_heal_traits(unit)
         self._after_action()
 
@@ -242,10 +249,10 @@ class Battle:
                 continue
             if td.get('condition') == 'taunting' and not any(
                     s.get('source') is unit
-                    for e in self.living(self.enemies)
+                    for e in self.living(self.foes_of(unit))
                     for s in e.statuses if s['kind'] == 'taunt'):
                 continue
-            allies = self.living(self.heroes)
+            allies = self.living(self.allies_of(unit))
             if td['scope'] == 'self':
                 targets = [unit]
             elif td['scope'] == 'all':
@@ -269,8 +276,11 @@ class Battle:
             else:
                 self.result = 'victory'
                 self.awaiting = False
-                self._log('Victory! {} star{}.'.format(
-                    self.stars, '' if self.stars == 1 else 's'))
+                if self.stage.get('team'):
+                    self._log('Victory!')
+                else:
+                    self._log('Victory! {} star{}.'.format(
+                        self.stars, '' if self.stars == 1 else 's'))
                 self.events.append({'type': 'end', 'result': 'victory'})
 
     # ---------------------------------------------------------- abilities
@@ -461,9 +471,7 @@ class Battle:
     def _bodyguard_for(self, target):
         """An ally with Bodyguard who takes a share of hits on the most
         injured ally, if this target is that ally."""
-        if not target.is_hero:
-            return None
-        allies = self.living(self.heroes)
+        allies = self.living(self.allies_of(target))
         if target is not min(allies, key=lambda h: h.hp / h.max_hp):
             return None
         return next((h for h in allies if h is not target
@@ -585,6 +593,9 @@ class Battle:
         foes = self.living(self.heroes)
         if not foes:
             return None, None
+        if getattr(unit, 'smart', False):  # an arena rival hero
+            from .auto import choose
+            return choose(_Mirror(self), unit)
         for ability_id in unit.abilities:
             if not self.ready(unit, ability_id):
                 continue
@@ -646,3 +657,16 @@ class Battle:
     def drain_events(self):
         events, self.events = self.events, []
         return events
+
+
+class _Mirror:
+    """The battle seen from the enemy side, so an arena rival hero can use
+    the same choices Auto makes for the player's heroes."""
+
+    def __init__(self, battle):
+        self._battle = battle
+        self.heroes = battle.enemies
+        self.enemies = battle.heroes
+
+    def __getattr__(self, name):
+        return getattr(self._battle, name)

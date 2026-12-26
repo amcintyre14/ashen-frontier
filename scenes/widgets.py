@@ -144,7 +144,7 @@ def cost_text(cost):
     """'🔮 6  🪙 1,200' for a cost or reward dict of currencies."""
     from engine.data import load
     r = load('rewards')
-    keys = r['currency_order'] + ['stones']
+    keys = r['currency_order'] + ['stones', 'arena']
     return '   '.join('{} {}'.format(r['currencies'][k]['icon'], money(cost[k]))
                       for k in keys if cost.get(k))
 

@@ -13,7 +13,7 @@ from . import gear as G
 from .data import load
 from .units import unlocked_abilities, playable
 
-CURRENCIES = ('gold', 'gems', 'tomes')
+CURRENCIES = ('gold', 'gems', 'tomes', 'arena')   # arena = Arena Points
 
 
 def cfg():

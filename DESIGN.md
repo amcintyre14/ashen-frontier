@@ -162,8 +162,8 @@ All numbers are in `data/rewards.json`.
   stones for a hero you pick. The shop sells single stones for 2 of your
   heroes each day (once each), priced by the hero's rarity: Common 10,000
   gold, Uncommon 50,000 gold; Rare 100, Epic 200, Legendary 400 gems (gems
-  only). Planned: an Arena whose points buy gear and 5-stone packs for
-  high-rarity heroes, and more stone sources later. Old saves: each unspent soul crystal became 5 of the starter's
+  only). The Arena shop sells 5-stone packs for Rare and better heroes
+  (see Arena). More stone sources will come later. Old saves: each unspent soul crystal became 5 of the starter's
   stones.
 - Star Rewards: each world has chests at 9, 18 and 27 stars, claimed once
   from the Star Rewards screen. World 1: 500/1,000/2,000 gold, 20/30/50
@@ -216,6 +216,28 @@ All numbers are in `data/rewards.json`.
   three. Login track of 7 days (gold, gems, tomes, soul stones; day 7 is the
   biggest), one claim a day, then it repeats.
 
+## Arena (data/arena.json, engine/arena.py)
+
+- Opens after 1-9. Tab: Arena. 5 free fights a day, then 20 gems each.
+- Three rival teams at a time, one per difficulty: Weaker (0.88 x your
+  party power), Even (0.97) and Stronger (1.05). A rival team has as many
+  heroes as your party, drawn from all 8 heroes, at your party's average
+  level; their core stats are scaled so the team's power hits the target.
+  Rival heroes use their real abilities and traits and make the same
+  choices Auto makes for yours (combat.py _Mirror). New rivals after every
+  fight, or free on request. Retreat uses up the fight with no points.
+- Win: 15 / 20 / 30 Arena Points and +8 / +12 / +18 rating. Loss: 5 points,
+  -6 rating. Rating starts at 1,000; tiers Bronze, Silver 1,100, Gold
+  1,250, Platinum 1,450, Diamond 1,700.
+- Measured on Auto (40 fights each, five level 12 heroes): no gear about
+  90% / 55% / 27% wins against Weaker / Even / Stronger; with a full
+  Uncommon set at level 24 about 100% / 85% / 57%. Playing by hand does
+  better.
+- Arena shop (Arena Points): a Rare item 120, an Epic item 500, a Rare gear
+  set 700 (weapon for a hero you pick, at your strongest hero's level); a
+  5-stone pack for each of your Rare or better heroes, once a day each,
+  Rare 250, Epic 400, Legendary 600. About 100 points a day from 5 fights.
+
 ## Balance status (tools/balance_report.py, 60-80 fights per stage)
 
 At recommended level, every stage clears 88% or more for every starter.
@@ -261,7 +283,7 @@ Findings:
 | 2c | Improvement plan phase 1: stage names, larger text, red dots, Auto after first clear, Speed 3x, Again, scrap for gold, bulk scrap, resting EXP | Done |
 | 2d | Improvement plan phase 2: battle feel (hit effects, sound, turn order, ability cards, boss banners, telegraphs) | Done |
 | 2e | Improvement plan phase 3: hub and tab bar, Heroes and Bag tabs, team power, stage panel, sweep, shop, daily goals, help | Done |
-| 2g | Arena: arena points, a shop for gear and 5-stone packs of high-rarity heroes | Planned |
+| 2g | Arena: rival hero teams, rating and tiers, Arena Points, Arena shop with gear and 5-stone packs | Done |
 | 2f | Improvement plan phase 4: content and art (World 2 backgrounds, hero and enemy portraits, ability and status icons, music) | Next |
 | 3 | World 3, levels to 50, abilities 5-6, hero shards | |
 | 4 | Summoning, Epic and Legendary heroes, gear sets | |
