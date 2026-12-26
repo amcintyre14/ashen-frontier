@@ -88,11 +88,15 @@ class WorldScreen(Screen):
                   (lx + 60, cy), g, small - 1, DIM, anchor=(0, 0.5))
             cap = p.level_cap()
             lvl = state['level']
-            label('Lv {}{}'.format(lvl, ' (max)' if lvl >= cap else ''),
-                  (lx + 60, cy - 20), g, small, TEXT, anchor=(0, 0.5))
-            bar_w = px1 - lx - 150
-            b = Bar(g, lx + 130, cy - 20, bar_w, 8, GOLD)
-            b.set(0 if lvl >= cap else state['exp'] / exp_to_next(lvl))
+            if lvl >= cap:          # no EXP bar to fill: say so instead
+                label('Lv {}  ·  Max level'.format(lvl), (lx + 60, cy - 20),
+                      g, small, GOLD, bold=True, anchor=(0, 0.5))
+            else:
+                label('Lv {}'.format(lvl), (lx + 60, cy - 20), g, small,
+                      TEXT, anchor=(0, 0.5))
+                bar_w = px1 - lx - 150
+                b = Bar(g, lx + 130, cy - 20, bar_w, 8, GOLD)
+                b.set(state['exp'] / exp_to_next(lvl))
         if len(p.party) < 4:
             label('{} more hero{} can join through the story.'.format(
                 4 - len(p.party), '' if len(p.party) == 3 else 'es'),

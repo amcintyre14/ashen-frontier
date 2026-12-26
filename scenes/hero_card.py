@@ -82,7 +82,7 @@ class HeroCardScreen(Screen):
               'Clear more of the story to level further',
               (lx, y), g, small - 1, DIM, anchor=(0, 0.5))
         Bar(g, lx, y - 16, lw, 8, GOLD).set(
-            0 if level >= cap else state['exp'] / need)
+            1 if level >= cap else state['exp'] / need)
 
         # ---- middle column: stats
         sx = w * 0.36
