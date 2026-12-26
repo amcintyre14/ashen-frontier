@@ -84,8 +84,9 @@ class DataTests(unittest.TestCase):
 
     def test_tamsin_joins_on_the_bench_when_the_party_is_full(self):
         p = Profile('darric')
-        for h in ('sable', 'nell', 'ysolde'):
+        for h in ('sable', 'nell', 'ysolde', 'fenn'):
             p.add_hero(h)
+        self.assertEqual(len(p.party), 5)
         for h in p.heroes.values():
             h['level'] = 14
         for s in all_stages()[:10]:
@@ -98,8 +99,16 @@ class DataTests(unittest.TestCase):
         self.assertIn('tamsin', p.heroes)
         self.assertNotIn('tamsin', p.party)
         self.assertEqual(p.heroes['tamsin']['level'], 14)
-        p.set_party(['darric', 'tamsin', 'nell', 'ysolde'])
+        p.set_party(['darric', 'tamsin', 'nell', 'ysolde', 'fenn', 'sable'])
         self.assertIn('tamsin', p.party)
+        self.assertEqual(len(p.party), 5)      # never more than five
+
+    def test_tamsin_fills_a_fifth_party_slot(self):
+        p = Profile('darric')
+        for h in ('sable', 'nell', 'ysolde'):
+            p.add_hero(h)
+        p.add_hero('tamsin')
+        self.assertEqual(p.party[-1], 'tamsin')
 
 
 class StatTests(unittest.TestCase):

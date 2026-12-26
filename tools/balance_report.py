@@ -32,11 +32,12 @@ def parties_for(starter, stage_index):
     """The parties you can have when reaching this stage (index 0 = stage
     1-1). Story recruits join after 1-1 and 1-2 and are fixed per starter;
     after 1-9 you also recruit one of the other starters (any of the three,
-    so each is tried)."""
+    so each is tried), and Tamsin makes it five after 2-2."""
     joined = story_recruits(starter)[:min(stage_index, 2)]
     if stage_index < 9:
         return [[starter] + joined]
-    return [[starter] + joined + [other] for other in starters()
+    tamsin = ['tamsin'] if stage_index >= 11 else []     # joins after 2-2
+    return [[starter] + joined + [other] + tamsin for other in starters()
             if other != starter]
 
 

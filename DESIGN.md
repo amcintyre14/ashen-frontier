@@ -87,7 +87,7 @@ Naming approach, so names stay unique as the roster grows:
   (Ash Widow, summons Ember Bats) and mega boss 2-9 (Kiln Colossus, enrages
   at half HP); level cap 30. Clearing 1-9 opens World 2, and the world
   screen switches between open worlds. Stage data in `data/campaign.json`.
-- Party: up to 4 heroes fight; the Party screen swaps resting heroes in and
+- Party: up to 5 heroes fight; the Party screen swaps resting heroes in and
   out. Only party heroes earn EXP.
 - Stars: 0 falls = 3, 1 = 2, 2+ = 1. Best result kept.
 - EXP to next level = 40 x level^1.5. Every party hero gets the stage EXP.
@@ -173,15 +173,15 @@ Findings:
   and fights are about 25% shorter. Two levels under, it still clears 95%+.
   Players gather gear gradually, so World 1 balance is left as it is; World
   2 is tuned assuming a mostly Uncommon set.
-- World 2 (balance_report.py 10 0 uncommon 2; party = starter, both story
-  recruits and each possible recruited starter) with a full Uncommon set at
-  the recommended level: normal stages 90-100% clears, bosses 2-3 and 2-6
-  93-100%, the mega boss 2-9 77-87%. 3-star rates 30-100%, lowest on 2-7 to
-  2-9 for the Fire Mage and Cleric starts. With Common gear clears drop to
-  52-100%; without gear World 2 is close to impossible, so gear matters
-  from here on. Rare gear makes it easy (96-100%). The Knight (Garrick)
-  falls most often, as the tank of three of the four starts. Parties with
-  Tamsin instead of a fourth Rare starter do somewhat worse, as a Common.
+- World 2 (balance_report.py 8 0 uncommon 2; party = starter, both story
+  recruits, each possible recruited starter, and Tamsin from 2-3 on, so five
+  heroes) with a full Uncommon set at the recommended level: every stage
+  92-100% clears, 3-star rates mostly 50-80% (lowest about 40-60% on 2-4,
+  2-5 and 2-8). With five heroes, enemies on 2-3 to 2-9 are 1-4 levels above
+  the recommended level (2-1 and 2-2, still four heroes, are not). With
+  Common gear clears drop to 85-100%; without gear World 2 is close to
+  impossible, so gear matters from here on. Rare gear makes it easy. The
+  Knight (Garrick) falls most often, as the tank of three of the four starts.
 
 ## Roadmap
 

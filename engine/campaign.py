@@ -14,7 +14,7 @@ from .economy import EconomyMixin
 from .units import (LEVEL_CAP, hero_role, make_hero, unlocked_abilities,
                     unlocked_traits)
 
-PARTY_SIZE = 4
+PARTY_SIZE = 5
 EXP_BASE = 40             # EXP to next level = EXP_BASE * level ** EXP_POWER
 EXP_POWER = 1.5
 

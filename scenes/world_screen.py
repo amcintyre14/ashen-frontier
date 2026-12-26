@@ -1,5 +1,5 @@
 """The world map: stages with stars on the left, your party on the right."""
-from engine.campaign import all_stages, exp_to_next, world_of
+from engine.campaign import PARTY_SIZE, all_stages, exp_to_next, world_of
 from engine.data import load
 from engine.units import ROLE_NAMES, hero_role
 
@@ -102,7 +102,7 @@ class WorldScreen(Screen):
               g, small - 1, DIM)
         heroes = load('heroes')
         rarities = load('rarities')
-        row_h = min(120, (ptop - 50 - gbot) / 4)
+        row_h = min(120, (ptop - 50 - gbot - 36) / PARTY_SIZE)
         for i, hid in enumerate(p.party):
             hd = heroes[hid]
             state = p.heroes[hid]
@@ -132,15 +132,16 @@ class WorldScreen(Screen):
                 b = Bar(g, lx + 130, cy - 20, bar_w, 8, GOLD)
                 b.set(state['exp'] / exp_to_next(lvl))
         resting = len(p.heroes) - len(p.party)
-        if len(p.party) < 4 and resting:
+        room = PARTY_SIZE - len(p.party)
+        if room and resting:
             label('{} hero{} resting: tap Party to bring them in.'.format(
                 resting, '' if resting == 1 else 'es'),
-                ((px0 + px1) / 2, gbot + 24), g, small - 1, DIM)
-        elif len(p.party) < 4:
-            label('{} more hero{} can join through the story.'.format(
-                4 - len(p.party), '' if len(p.party) == 3 else 'es'),
-                ((px0 + px1) / 2, gbot + 24), g, small - 1, DIM)
+                ((px0 + px1) / 2, gbot + 18), g, small - 1, DIM)
+        elif room:
+            label('Room for {} more hero{}: they join through the story.'
+                  .format(room, '' if room == 1 else 'es'),
+                ((px0 + px1) / 2, gbot + 18), g, small - 1, DIM)
         elif resting:
             label('{} hero{} resting (tap Party to swap).'.format(
                 resting, '' if resting == 1 else 'es'),
-                ((px0 + px1) / 2, gbot + 24), g, small - 1, DIM)
+                ((px0 + px1) / 2, gbot + 18), g, small - 1, DIM)

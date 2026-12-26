@@ -2,7 +2,7 @@
 
 A hero-collector RPG for [Pythonista](http://omz-software.com/pythonista/) on
 iPad. Pick one of four Rare starters, clear worlds of stages for up to 3 stars,
-and grow a party of up to 4 heroes.
+and grow a party of up to 5 heroes.
 
 The full game plan lives in the Claude doc "Hero collector game plan";
 [DESIGN.md](DESIGN.md) summarizes what is built.
@@ -45,8 +45,9 @@ you back to it. Progress saves after every battle to
 
 After 1-9, World 2 (the Ashen Reach) opens: stages 2-1 to 2-9, levels up to
 30, and each hero's abilities 3-4 and traits 2-3. Tamsin Reed (Alchemist,
-Support) joins after 2-2; tap **Party** on the world screen to choose which
-four heroes fight. Gear matters from World 2 on.
+Support) joins after 2-2, making a party of five; tap **Party** on the world
+screen to choose which
+five heroes fight. Gear matters from World 2 on.
 
 **Stars pay out.** Every new star on a stage earns gold, and each world has
 Star Rewards chests at 9, 18 and 27 stars (gold, gems, soul crystals, ability
