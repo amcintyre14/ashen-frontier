@@ -27,8 +27,8 @@
     "pool": [
       {"id": "tomes_s",    "name": "2 Ability Tomes",        "give": {"tomes": 2},    "cost": {"gold": 1500}},
       {"id": "tomes_l",    "name": "5 Ability Tomes",        "give": {"tomes": 5},    "cost": {"gems": 40}},
-      {"id": "crystals_s", "name": "3 Soul Crystals",        "give": {"crystals": 3}, "cost": {"gold": 2000}},
-      {"id": "crystals_l", "name": "8 Soul Crystals",        "give": {"crystals": 8}, "cost": {"gems": 50}},
+      {"id": "stones_s",   "name": "10 Soul Stones",         "give": {"stones": 10},  "cost": {"gold": 2500}},
+      {"id": "stones_l",   "name": "30 Soul Stones",         "give": {"stones": 30},  "cost": {"gems": 60}},
       {"id": "gold",       "name": "3,000 Gold",             "give": {"gold": 3000},  "cost": {"gems": 30}},
       {"id": "rare_item",  "name": "A Rare item",            "item": "rare",          "cost": {"gems": 35}},
       {"id": "unc_set",    "name": "Uncommon gear set",      "set": "uncommon",       "cost": {"gems": 60}},
@@ -59,9 +59,9 @@
     {"gems": 15},
     {"tomes": 2},
     {"gold": 1500},
-    {"crystals": 3},
+    {"stones": 10},
     {"gems": 25},
-    {"gems": 50, "tomes": 3, "crystals": 3}
+    {"gems": 50, "tomes": 3, "stones": 20}
   ],
 
   "bag_base": 100

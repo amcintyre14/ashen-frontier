@@ -55,7 +55,7 @@ class Profile(EconomyMixin, HubMixin):
         self.pending_join = None     # hero id to announce after a story join
         self.items = {}              # item id -> item dict (the bag)
         self.next_item_id = 1
-        self.init_wallet()           # gold, gems, crystals, tomes
+        self.init_wallet()           # gold, gems, tomes; soul stones
         self.init_hub()              # daily goals, login, shop, bag, tips
 
     # ------------------------------------------------------------ stages

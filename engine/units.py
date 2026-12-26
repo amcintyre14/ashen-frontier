@@ -17,11 +17,12 @@ def grow(value, level):
 
 def hero_stats(hero_id, level, gear=(), rank=0):
     """Final stats for a hero at a level, including passive stat traits,
-    any equipped gear (a list of item dicts) and ascension rank."""
+    any equipped gear (a list of item dicts) and ascension rank (promotions
+    so far: a 3-star hero has rank 2)."""
     hero = load('heroes')[hero_id]
     base = load('classes')[hero['class']]['stats']
     mult = load('rarities')[hero['rarity']]['hero_mult']
-    mult *= 1 + load('rewards')['ascension']['stat_pct_per_rank'] * rank
+    mult *= 1 + load('rewards')['ascension']['stat_pct_per_star'] * rank
     stats = {}
     for s in CORE:
         stats[s] = grow(base[s], level) * mult

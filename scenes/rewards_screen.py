@@ -52,6 +52,9 @@ class StarRewardsScreen(Screen):
         self.game.save()
         lines = [cost_text(got['wallet'])]
         items = [self.game.profile.items[i] for i in got['items']]
+        if got['wallet'].get('stones'):
+            lines.append('{} soul stones for {}.'.format(
+                got['wallet']['stones'], load('heroes')[hero_id]['name']))
         if items:
             name = load('heroes')[hero_id]['name']
             rname = load('rarities')[items[0]['rarity']]['name']
@@ -112,6 +115,8 @@ class StarRewardsScreen(Screen):
                 if m.get('chest'):
                     text += '   +  {} gear set (7 pieces)'.format(
                         rar[m['chest']]['name'])
+                if m.get('stones'):
+                    text += '  (stones for a hero you pick)'
                 label(text, (x0 + 120, cy), g, small + 1,
                       TEXT if not done else DIM, anchor=(0, 0.5))
                 if done:
@@ -120,7 +125,7 @@ class StarRewardsScreen(Screen):
                 elif ok:
                     self.buttons.append(Button(
                         g, 'Claim', (x1 - 80, cy), (130, row_h - 26),
-                        lambda k=key, c=bool(m.get('chest')): self.claim(k, c),
+                        lambda k=key, c=p.needs_hero(m): self.claim(k, c),
                         font_size=small + 2, color=ACCENT))
                 else:
                     label('{} more'.format(m['stars'] -
@@ -134,13 +139,37 @@ class StarRewardsScreen(Screen):
             for i, line in enumerate(lines):
                 label(line, (w / 2, TAB_H + 90 - i * 26), g, small, TEXT)
         if self.choosing:
-            hero_picker(self, 'Who is this gear set for?',
-                        'The weapon will be one they can use. Every piece '
-                        'goes in your bag.', self.pick, self.cancel)
+            self.picker()
 
     def cancel(self):
         self.choosing = None
         self.game.rebuild()
+
+    def picker(self):
+        if self.choosing == 'login':
+            hero_picker(self, 'Who gets the soul stones?',
+                        'Stones belong to one hero and promote them to more '
+                        'stars.', self.pick_login, self.cancel)
+            return
+        m = next(m for k, m, _, _ in self.game.profile.milestones(
+            self.choosing.split(':')[0]) if k == self.choosing)
+        hero_picker(self, 'Who is this chest for?',
+                    'They get the soul stones{}.'.format(
+                        ', and the gear set has a weapon they can use'
+                        if m.get('chest') else ''), self.pick, self.cancel)
+
+    def pick_login(self, hero_id):
+        self.choosing = None
+        self.daily_claim(lambda: self.game.profile.claim_login(hero_id),
+                         'Login reward')
+
+    def claim_login(self):
+        if self.game.profile.login_reward().get('stones'):
+            self.choosing = 'login'
+            self.result = None
+            self.game.rebuild()
+        else:
+            self.daily_claim(self.game.profile.claim_login, 'Login reward')
 
     def build_daily(self, small, bar):
         g = self.game
@@ -217,9 +246,11 @@ class StarRewardsScreen(Screen):
             elif now:
                 self.buttons.append(Button(
                     g, 'Claim', (cx, cy - ch * 0.32), (cw - 16, 30),
-                    lambda: self.daily_claim(p.claim_login, 'Login reward'),
+                    self.claim_login,
                     font_size=small - 1, color=ACCENT))
         if self.result:
             title, lines = self.result
             label(title, (w / 2, bar + 70), g, small + 6, GOOD, bold=True)
             label(lines[0], (w / 2, bar + 40), g, small, TEXT)
+        if self.choosing:
+            self.picker()

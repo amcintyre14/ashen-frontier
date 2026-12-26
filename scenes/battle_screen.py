@@ -929,6 +929,12 @@ class BattleScreen(Screen):
                         s['star_gold'])
                 nodes.append(label(text, (w / 2, y), g, 20, GOLD))
                 y -= 32
+            if s.get('stones'):
+                nodes.append(label('🔮 Soul stones: ' + ',  '.join(
+                    '{} +{}'.format(short_name(hid), n)
+                    for hid, n in s['stones'].items()), (w / 2, y), g, 20,
+                    GOLD))
+                y -= 32
             if s['loot']:
                 items = [g.profile.items[i] for i in s['loot']
                          if i in g.profile.items]

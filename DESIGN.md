@@ -140,8 +140,9 @@ role. All numbers are in data/gear.json.
 
 All numbers are in `data/rewards.json`.
 
-- Currencies: Gold, Gems, Soul Crystals, Ability Tomes. Gems buy shop offers,
-  extra sweeps and bag space, and later summons; the others buy upgrades.
+- Currencies: Gold, Gems, Ability Tomes, plus Soul Stones, which belong to
+  one hero each (like Heroes Charge). Gems buy shop offers, extra sweeps and
+  bag space, and later summons; the others buy upgrades.
 - Scrapping an item pays 2/4/8/16 gold x its level (Common to Epic) plus
   half the gold spent enhancing it. The gear screen can scrap every unworn
   Common or Uncommon item at once (two taps).
@@ -151,27 +152,38 @@ All numbers are in `data/rewards.json`.
 - Every win pays 15 x the stage's level in gold. Every new star on a stage
   pays 25 x the stage's level (once per star; saves from before this get
   paid for the stars they already have). The first 3-star clear of a boss
-  stage gives 1 tome and 2 soul crystals. Any win has an 8% chance of a
-  tome and 5% of a crystal (doubled on boss stages).
+  stage gives 1 tome and 5 soul stones to every party hero. Any win has an
+  8% chance of a tome (doubled on boss stages).
+- Soul stones (rewards.json soul_stones): every stage drops stones for two
+  heroes, spread so each hero appears on about two stages per world (shown
+  on the stage panel). On a win each has a 60% chance of 1 stone (2 on boss
+  stages), so sweeping a stage farms its heroes. Stones for a hero you don't
+  own go to a random party hero. Star chests, the shop (10 stones for 2,500
+  gold, 30 for 60 gems) and login days 5 and 7 give stones for a hero you
+  pick. Old saves: each unspent soul crystal became 5 of the starter's
+  stones.
 - Star Rewards: each world has chests at 9, 18 and 27 stars, claimed once
   from the Star Rewards screen. World 1: 500/1,000/2,000 gold, 20/30/50
-  gems, 3/5/8 tomes and crystals, an Uncommon gear set at 18 and a Rare set
-  at 27. World 2: 2,500/5,000/10,000 gold, 30/50/100 gems, 6/10/15 tomes and
-  crystals, Uncommon, Rare and Epic sets. A gear set is all 7 slots at the
+  gems, 3/5/8 tomes, 10/15/25 soul stones, an Uncommon gear set at 18 and a Rare set
+  at 27. World 2: 2,500/5,000/10,000 gold, 30/50/100 gems, 6/10/15 tomes,
+  20/30/40 soul stones, Uncommon, Rare and Epic sets. A gear set is all 7 slots at the
   strongest hero's level (within the world's levels), with the weapon for a
   hero the player picks.
 - Ability levels 1-5 (Upgrades screen): +8% damage, healing, shields and
   damage over time per level; level 5 also cuts the cooldown by 1 (never
   below 1). Costs 1/2/3/5 tomes and 300/700/1,500/3,000 gold.
-- Ascension ranks 1-5: +5% to every core stat per rank. Costs 3/6/10/15/20
-  soul crystals and 500/1,200/2,500/5,000/9,000 gold.
+- Hero stars 1-5 (Upgrades screen, Promote): every hero starts at 1 star.
+  Each star above 1 adds 6% to every core stat (+24% at 5 stars). Costs that
+  hero's own soul stones: 20 for 2 stars, 50 for 3, 100 for 4, 150 for 5
+  (320 in all), plus 1,000/3,000/6,000/10,000 gold.
 - Gear enhance +1 to +5 (gear screen, equipped item): +10% to all the item's
   stats per level. Gold = (25 + 5 x item level) x (n + 1) x rarity (Common 1,
   Uncommon 1.5, Rare 2, Epic 3).
 - Rough income with every stage 3-starred and about two wins per stage:
-  World 1 about 8,000 gold, World 2 about 37,000; about 55 tomes and 60
-  crystals in total. That maxes one hero's abilities and ascends one hero
-  fully, with some gold left for enhancing, so upgrades are choices.
+  World 1 about 8,000 gold, World 2 about 37,000; about 55 tomes. Story
+  play gives each party hero roughly 30-50 soul stones (2 stars), plus 140
+  from chests for heroes you pick; 5 stars takes sweeping that hero's stages
+  for weeks, so promotions are long-term goals.
   Balance reports don't include upgrades; they make fights easier.
 
 ## Hub (data/hub.json)
@@ -188,16 +200,16 @@ All numbers are in `data/rewards.json`.
   2, times 0.9. Ready at 100% or more, close at 85%, risky below.
 - Stage panel: name, best stars, power check, foes by wave, rewards, Fight
   and Sweep. Sweep needs 3 stars and pays a normal win (EXP, gold, a loot
-  roll, the tome and crystal chances); no new stars. 10 free a day, then 5
+  roll, soul stones and the tome chance); no new stars. 10 free a day, then 5
   gems each.
 - Bag: base 100 items, +10 per 50 gems in the shop (up to +100). Locked
   items can't be scrapped one at a time or in bulk.
-- Shop: 4 daily offers drawn by date from tomes, crystals, gold, a Rare item,
+- Shop: 4 daily offers drawn by date from tomes, soul stones, gold, a Rare item,
   an Uncommon item or set (weapon for the hero you pick), each once a day;
   plus bag space.
 - Daily: 3 goals a day from a pool (wins, boss wins, 3-star wins, sweeps,
   upgrades, enhances, scraps), 10-15 gems each, 20 gems and a tome for all
-  three. Login track of 7 days (gold, gems, tomes, crystals; day 7 is the
+  three. Login track of 7 days (gold, gems, tomes, soul stones; day 7 is the
   biggest), one claim a day, then it repeats.
 
 ## Balance status (tools/balance_report.py, 60-80 fights per stage)

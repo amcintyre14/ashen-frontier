@@ -131,6 +131,11 @@ def stars_text(n, out_of=3):
     return '★' * n + '☆' * (out_of - n)
 
 
+def hero_stars_text(n, out_of=5):
+    """A hero's promotion stars, e.g. ★★☆☆☆."""
+    return '★' * n + '☆' * (out_of - n)
+
+
 def money(n):
     return '{:,}'.format(int(n))
 
@@ -139,8 +144,9 @@ def cost_text(cost):
     """'🔮 6  🪙 1,200' for a cost or reward dict of currencies."""
     from engine.data import load
     r = load('rewards')
+    keys = r['currency_order'] + ['stones']
     return '   '.join('{} {}'.format(r['currencies'][k]['icon'], money(cost[k]))
-                      for k in r['currency_order'] if cost.get(k))
+                      for k in keys if cost.get(k))
 
 
 def wallet_bar(parent, profile, right, y, size):

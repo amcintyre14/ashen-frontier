@@ -118,7 +118,7 @@ class HubMixin:
 
     def sweep(self, stage_id, rng=None):
         """Clear a 3-star stage instantly for its win rewards: EXP, gold,
-        a loot roll and the chance of a tome or crystal. Returns the same
+        a loot roll, soul stones and the chance of a tome. Returns the same
         summary a battle gives, or None."""
         from .campaign import stage
         if not self.can_sweep(stage_id):
@@ -168,20 +168,22 @@ class HubMixin:
         return 'ok' if self.can_afford(offer['cost']) else 'poor'
 
     def buy(self, offer_id, hero_id=None, rng=None):
-        """Buy an offer. Gear offers need hero_id (their weapon kind).
+        """Buy an offer. Gear and soul stone offers need hero_id (the
+        weapon's kind, or whose stones they are).
         Returns {'wallet': {...}, 'items': [ids]} or None."""
         offer = next((o for o in self.shop_offers() if o['id'] == offer_id),
                      None)
         if not offer or self.offer_state(offer) != 'ok':
             return None
-        gear_offer = offer.get('item') or offer.get('set')
-        if gear_offer and hero_id not in self.heroes:
-            return None
+        if self.needs_hero(offer.get('give', offer)) or \
+                self.needs_hero(offer):
+            if hero_id not in self.heroes:
+                return None
         self.pay(offer['cost'])
         out = {'wallet': {}, 'items': []}
         rng = rng or random.Random()
         if offer.get('give'):
-            self.give(offer['give'], out['wallet'])
+            self.give(offer['give'], out['wallet'], hero_id)
         if offer.get('bag'):
             self.bag_extra += offer['bag']
         level = max(h['level'] for h in self.heroes.values())
@@ -236,12 +238,15 @@ class HubMixin:
         self.new_day()
         return cfg()['login'][self.login['day'] - 1]
 
-    def claim_login(self):
+    def claim_login(self, hero_id=None):
+        """Today's login reward. One with soul stones needs hero_id."""
         self.new_day()
-        if self.login['claimed']:
+        reward = self.login_reward()
+        if self.login['claimed'] or (reward.get('stones') and
+                                     hero_id not in self.heroes):
             return None
         self.login['claimed'] = True
-        return self.give(self.login_reward())
+        return self.give(reward, hero=hero_id)
 
     def daily_ready(self):
         """How many daily rewards wait to be claimed (goals, bonus, login)."""

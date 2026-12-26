@@ -5,7 +5,7 @@ from engine.units import ROLE_NAMES, hero_stats, playable
 
 from .game import Screen
 from .sprites import hero_portrait
-from .widgets import (dot, text_size, ACCENT, DIM, GOLD, GOOD, PANEL, TEXT, Bar, Button,
+from .widgets import (hero_stars_text, dot, text_size, ACCENT, DIM, GOLD, GOOD, PANEL, TEXT, Bar, Button,
                       frame, label, paragraph)
 
 STAT_ROWS = [
@@ -74,7 +74,7 @@ class HeroCardScreen(Screen):
         label(hero['epithet'], (mid, y - small * 2.0), g, small + 1, DIM)
         label('{} · {}'.format(cls['name'], ROLE_NAMES[cls['role']]),
               (mid, y - small * 4.1), g, small + 3, ACCENT, bold=True)
-        label(rarity['name'] + ('  ·  ' + '✦' * rank if rank else ''),
+        label(rarity['name'] + '  ·  ' + hero_stars_text(rank + 1),
               (mid, y - small * 5.9), g, small + 1, rarity['color'], bold=True)
         y = paragraph(hero['bio'], lx, y - small * 8.2, lw, g, small, TEXT)
         y = paragraph('Class: ' + cls['desc'], lx, y - 8, lw, g, small - 1,

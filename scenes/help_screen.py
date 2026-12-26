@@ -9,7 +9,12 @@ SECTIONS = [
     ('Stars', 'Win with no hero falling for 3 stars, one fall for 2, more '
      'for 1. New stars pay gold, and each world has Star Rewards chests at '
      '9, 18 and 27 stars. A 3-star stage can be swept for its rewards.'),
-    ('Power', 'A number for how strong a hero is, from stats, gear, rank and '
+    ('Hero stars', 'Heroes start at 1 star and promote up to 5 with their '
+     'own soul stones and gold: 20 stones for 2 stars, 50 for 3, 100 for 4 '
+     'and 150 for 5. Each star adds 6% to core stats. Stages drop stones for '
+     'two heroes each (shown before the fight); chests, the shop and the '
+     'login track give stones for a hero you pick.'),
+    ('Power', 'A number for how strong a hero is, from stats, gear, stars and '
      'ability levels. Stages show your party power against the power '
      'recommended: green is ready, yellow is close, red is risky.'),
     ('Turns', 'Faster units (SPD) act first; the bar under the battle title '
@@ -21,7 +26,7 @@ SECTIONS = [
      'EVA+ strengthen; REGEN heals each turn; CHARGING means a boss attack is '
      'coming next turn. The number is turns left.'),
     ('Currencies', 'Gold pays for upgrades, enhancing and the shop. Ability '
-     'tomes level abilities. Soul crystals ascend heroes. Gems buy shop '
+     'tomes level abilities. Gems buy shop '
      'offers, extra sweeps and bag space, and will summon heroes later.'),
     ('Daily', 'Three goals each day pay gems, plus a bonus for all three, '
      'and a 7-day login track. Both are on the Rewards tab.'),

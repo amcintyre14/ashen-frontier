@@ -780,7 +780,10 @@ class EconomyTests(unittest.TestCase):
         self.assertEqual(weapon['kind'], 'sword')
         self.assertIsNone(p.claim('w1:18', set_for='darric'))
         self.assertEqual(p.claimable('w1'), 2)
-        self.assertEqual(p.claim('w1:9')['wallet']['gems'], 20)
+        self.assertIsNone(p.claim('w1:9'))              # stones need a hero
+        got = p.claim('w1:9', set_for='darric')
+        self.assertEqual(got['wallet']['gems'], 20)
+        self.assertEqual(p.stones_of('darric'), 10 + 15)
 
     def test_unreached_milestones_cannot_be_claimed(self):
         p = Profile('darric')
@@ -804,15 +807,60 @@ class EconomyTests(unittest.TestCase):
         ab = scaled_ability(load('abilities')['firebolt'], 5)
         self.assertAlmostEqual(ab['effects'][0]['pct'], 1.1 * 1.32)
 
-    def test_ascension_raises_core_stats(self):
+    def test_ascension_uses_the_heros_own_soul_stones(self):
         p = Profile('darric')
-        p.wallet.update(gold=100000, crystals=100)
+        p.add_hero('sable')
+        p.wallet.update(gold=100000)
         before = hero_stats('darric', 1)
-        for _ in range(7):
+        self.assertEqual(p.hero_stars('darric'), 1)
+        p.give_stones('sable', 500)                 # someone else's stones
+        self.assertFalse(p.ascend('darric'))
+        p.give_stones('darric', 19)
+        self.assertFalse(p.ascend('darric'))
+        p.give_stones('darric', 1)
+        self.assertTrue(p.ascend('darric'))
+        self.assertEqual((p.hero_stars('darric'), p.stones_of('darric')),
+                         (2, 0))
+        self.assertEqual(p.wallet['gold'], 99000)
+        p.give_stones('darric', 50 + 100 + 150 + 99)
+        for _ in range(6):
             p.ascend('darric')
-        self.assertEqual(p.rank('darric'), 5)
+        self.assertEqual(p.hero_stars('darric'), 5)
+        self.assertEqual(p.stones_of('darric'), 99)
+        self.assertIsNone(p.ascend_cost('darric'))
         unit = p.start_battle('1-1').heroes[0]
-        self.assertEqual(unit.max_hp, round(before['hp'] * 1.25))
+        self.assertEqual(unit.max_hp, round(before['hp'] * 1.24))
+
+    def test_wins_drop_the_stages_soul_stones(self):
+        p = Profile('darric')
+        got = {}
+        for i in range(200):
+            s = {'stars': 1, 'wallet': {}}
+            p.battle_rewards(stage('1-1'), s, 3, random.Random(i))
+            for hid, n in s.get('stones', {}).items():
+                got[hid] = got.get(hid, 0) + n
+        # 1-1 drops Darric's and Ysolde's; Ysolde isn't owned, so hers go
+        # to the party (only Darric here).
+        self.assertEqual(list(got), ['darric'])
+        self.assertTrue(200 < got['darric'] < 280)   # about 0.6 x 2 x 200
+
+    def test_first_three_stars_on_a_boss_gives_party_stones(self):
+        p = Profile('darric')
+        p.add_hero('sable')
+        s = {'stars': 3, 'wallet': {}}
+        p.battle_rewards(stage('1-3'), s, 0, random.Random(1))
+        self.assertGreaterEqual(s['stones']['darric'], 5)
+        self.assertGreaterEqual(s['stones']['sable'], 5)
+
+    def test_old_saves_turn_crystals_into_stones(self):
+        p = Profile('ysolde')
+        p.heroes['ysolde']['rank'] = 5
+        d = p.to_dict()
+        del d['stones']
+        d['wallet']['crystals'] = 7
+        back = Profile.from_dict(d)
+        self.assertEqual(back.hero_stars('ysolde'), 5)
+        self.assertEqual(back.stones_of('ysolde'), 7 * 5 + 150)
 
     def test_enhancing_gear(self):
         from engine import gear as G
@@ -983,6 +1031,16 @@ class HubTests(unittest.TestCase):
             p.clock = '2026-12-%02d' % d
             p.new_day()
         self.assertEqual(p.login['day'], 2)          # 7 days, then again
+
+    def test_login_stones_go_to_the_hero_picked(self):
+        p = self.profile('2026-12-01')
+        for d in range(1, 6):
+            p.clock = '2026-12-%02d' % d
+            p.new_day()
+        self.assertEqual(p.login['day'], 5)
+        self.assertIsNone(p.claim_login())            # needs a hero
+        self.assertIsNotNone(p.claim_login('darric'))
+        self.assertEqual(p.stones_of('darric'), 10)
 
     def test_locked_items_are_never_scrapped(self):
         from engine import gear as G

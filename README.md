@@ -52,9 +52,10 @@ screen to choose which
 five heroes fight. Gear matters from World 2 on.
 
 **Stars pay out.** Every new star on a stage earns gold, and each world has
-Star Rewards chests at 9, 18 and 27 stars (gold, gems, soul crystals, ability
+Star Rewards chests at 9, 18 and 27 stars (gold, gems, soul stones, ability
 tomes, and full gear sets up to Epic). Spend them on a hero's **Upgrades**
-screen (ability levels with tomes, ascension ranks with soul crystals) and on
+screen (ability levels with tomes, and promotion from 1 to 5 stars with that
+hero's own soul stones: 20, 50, 100 and 150) and on
 **Enhance** for equipped gear.
 
 **The hub.** A tab bar along the bottom: **Campaign** (the world map),

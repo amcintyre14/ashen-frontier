@@ -1,10 +1,10 @@
-"""Heroes tab: every hero you own, with level, rank and power."""
+"""Heroes tab: every hero you own, with level, stars, soul stones and power."""
 from engine.data import load
 from engine.units import ROLE_NAMES
 
 from .game import Screen
 from .hub import roster, tab_bar, tip
-from .widgets import (ACCENT, BTN, DIM, GOLD, PANEL, TEXT, Button, dot,
+from .widgets import (GOOD, hero_stars_text, ACCENT, BTN, DIM, GOLD, PANEL, TEXT, Button, dot,
                       frame, label, money, text_size, wallet_bar)
 
 COLS = 4
@@ -46,18 +46,26 @@ class HeroesScreen(Screen):
             frame((cx, cy), (cw, ch), rar[hd['rarity']]['color'],
                   BTN if in_party else PANEL, g, width=3)
             self.figure(g, hid, (cx, cy - ch * 0.02), ch * 0.36)
-            rank = p.rank(hid)
+            stars = p.hero_stars(hid)
             label(hd['name'], (cx, cy - ch * 0.14), g, small + 2, TEXT,
                   bold=True)
             label('{} · {}'.format(cls['name'], ROLE_NAMES[cls['role']]),
                   (cx, cy - ch * 0.25), g, small - 2, DIM)
-            label('Lv {}{}   ·   Power {}'.format(
-                p.heroes[hid]['level'], '  ' + '✦' * rank if rank else '',
-                money(p.hero_power(hid))), (cx, cy - ch * 0.37), g,
-                small - 1, GOLD)
+            label('Lv {}   ·   Power {}'.format(
+                p.heroes[hid]['level'], money(p.hero_power(hid))),
+                (cx, cy - ch * 0.35), g, small - 1, GOLD)
+            label(hero_stars_text(stars), (cx - cw / 2 + 12, cy + ch * 0.40),
+                  g, small, GOLD, anchor=(0, 0.5))
+            cost = p.ascend_cost(hid)
+            stones = p.stones_of(hid)
+            label('🔮 {}{}'.format(stones, ' / {}'.format(cost['stones'])
+                                   if cost else ''),
+                  (cx, cy - ch * 0.44), g, small - 2,
+                  GOOD if cost and stones >= cost['stones'] else DIM)
             label('In party' if in_party else 'Resting',
-                  (cx, cy + ch * 0.40), g, small - 2,
-                  ACCENT if in_party else DIM, bold=in_party)
+                  (cx + cw / 2 - 30, cy + ch * 0.40), g, small - 2,
+                  ACCENT if in_party else DIM, bold=in_party,
+                  anchor=(1, 0.5))
             if p.needs_attention(hid):
                 dot(g, (cx + cw / 2 - 14, cy + ch / 2 - 14), small + 4)
         tip(self, 'heroes', 'Your heroes',

@@ -236,6 +236,14 @@ class WorldScreen(Screen):
         label('Win: {} EXP for each hero, gold, and a chance of gear'.format(
             st['exp']), (x0, y), g, small, DIM, anchor=(0, 0.5))
         y -= small + 10
+        names = []
+        for hid in p.stone_heroes(st['id']):
+            first = load('heroes')[hid]['name'].split()[0]
+            names.append(first if hid in p.heroes else
+                         first + ' (not yours: a party hero gets them)')
+        label('🔮 Soul stones: ' + ',  '.join(names), (x0, y), g, small,
+              GOLD, anchor=(0, 0.5))
+        y -= small + 10
         if best < 3:
             label('New stars pay gold. Clear with nobody falling for 3 stars.',
                   (x0, y), g, small, DIM, anchor=(0, 0.5))
@@ -244,6 +252,8 @@ class WorldScreen(Screen):
             bits = ['+{} EXP'.format(s['exp'])]
             if s['wallet']:
                 bits.append(cost_text(s['wallet']))
+            bits += ['🔮 {} +{}'.format(load('heroes')[hid]['name'].split()[0], n)
+                     for hid, n in s.get('stones', {}).items()]
             bits += [p.items[i]['name'] for i in s['loot'] if i in p.items]
             if s['levels']:
                 bits.append('Level up!')

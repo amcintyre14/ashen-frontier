@@ -1,10 +1,10 @@
-"""A hero's upgrades: ascension rank (soul crystals) on the left, ability
-levels (tomes) on the right. Both also cost gold."""
+"""A hero's upgrades: promotion to more stars (their own soul stones) on
+the left, ability levels (tomes) on the right. Both also cost gold."""
 from engine.data import load
 from engine.units import hero_stats
 
 from .game import Screen
-from .widgets import (text_size, ACCENT, BTN_OFF, DIM, GOLD, GOOD, PANEL, TEXT, Button,
+from .widgets import (Bar, hero_stars_text, text_size, ACCENT, BTN_OFF, DIM, GOLD, GOOD, PANEL, TEXT, Button,
                       cost_text, frame, label, paragraph, wallet_bar)
 
 PREVIEW_STATS = ('hp', 'atk', 'mag', 'def', 'res', 'spd')
@@ -19,11 +19,11 @@ class UpgradeScreen(Screen):
     def ascend(self):
         p = self.game.profile
         if p.ascend(self.hero_id):
-            self.note = '{} reached rank {}!'.format(
-                load('heroes')[self.hero_id]['name'], p.rank(self.hero_id))
+            self.note = '{} is now {} stars!'.format(
+                load('heroes')[self.hero_id]['name'], p.hero_stars(self.hero_id))
             self.game.save()
         else:
-            self.note = 'Not enough to ascend yet.'
+            self.note = 'Not enough to promote yet.'
         self.game.rebuild()
 
     def level_up(self, ability_id):
@@ -55,45 +55,61 @@ class UpgradeScreen(Screen):
               small + 10, TEXT, bold=True)
         wallet_bar(g, p, w - 40, h - 50, small + 1)
 
-        # ---- left: ascension
+        # ---- left: promotion with the hero's own soul stones
         lx, lw = 50, w * 0.36
         asc = rewards['ascension']
         rank = p.rank(hid)
-        label('Ascension', (lx, h - 110), g, small + 5, TEXT, bold=True,
+        stars = p.hero_stars(hid)
+        label('Promotion', (lx, h - 110), g, small + 5, TEXT, bold=True,
               anchor=(0, 0.5))
-        label('✦' * rank + '✧' * (asc['max'] - rank),
+        label(hero_stars_text(stars, asc['max_stars']),
               (lx, h - 146), g, small + 12, GOLD, anchor=(0, 0.5))
-        label('Rank {} / {}  ·  +{:.0f}% to HP, ATK, MAG, DEF, RES and SPD'
-              .format(rank, asc['max'], 100 * asc['stat_pct_per_rank'] * rank),
+        label('{} / {} stars  ·  +{:.0f}% to HP, ATK, MAG, DEF, RES and SPD'
+              .format(stars, asc['max_stars'],
+                      100 * asc['stat_pct_per_star'] * rank),
               (lx, h - 178), g, small, TEXT, anchor=(0, 0.5))
         level = p.heroes[hid]['level']
         now = hero_stats(hid, level, p.gear_of(hid), rank)
         cost = p.ascend_cost(hid)
+        have = p.stones_of(hid)
         y = h - 214
         if cost:
+            label('{} soul stones: {} / {}'.format(
+                hero['name'].split()[0], have, cost['stones']),
+                (lx, y), g, small + 1,
+                GOOD if have >= cost['stones'] else TEXT, anchor=(0, 0.5))
+            Bar(g, lx, y - 20, lw - 20, 10, GOLD).set(
+                min(1, have / float(cost['stones'])))
+            y -= 50
             after = hero_stats(hid, level, p.gear_of(hid), rank + 1)
-            label('Next rank:', (lx, y), g, small, DIM, anchor=(0, 0.5))
+            label('At {} stars:'.format(stars + 1), (lx, y), g, small, DIM,
+                  anchor=(0, 0.5))
             y -= 26
-            for i, s in enumerate(PREVIEW_STATS):
+            for i, s_ in enumerate(PREVIEW_STATS):
                 col, row = i % 2, i // 2
-                label('{}  {} → {}'.format(s.upper(), now[s], after[s]),
+                label('{}  {} → {}'.format(s_.upper(), now[s_], after[s_]),
                       (lx + col * lw / 2, y - row * 24), g, small, GOOD,
                       anchor=(0, 0.5))
             y -= 24 * 3 + 16
             label('Cost: ' + cost_text(cost), (lx, y), g, small + 1, TEXT,
                   anchor=(0, 0.5))
             y -= 44
+            ok = p.can_ascend(hid)
             self.buttons.append(Button(
-                g, 'Ascend', (lx + 90, y), (180, 50), self.ascend,
-                enabled=p.can_afford(cost), font_size=small + 3,
-                color=ACCENT if p.can_afford(cost) else None))
+                g, 'Promote', (lx + 90, y), (180, 50), self.ascend,
+                enabled=ok, font_size=small + 3, color=ACCENT if ok else None))
         else:
-            label('Fully ascended.', (lx, y), g, small + 1, GOOD,
+            label('5 stars: fully promoted.', (lx, y), g, small + 1, GOOD,
                   anchor=(0, 0.5))
+            if have:
+                label('{} spare soul stones'.format(have), (lx, y - 28), g,
+                      small, DIM, anchor=(0, 0.5))
             y -= 40
-        paragraph('Soul crystals come from star rewards and boss stages, '
-                  'and now and then from any win.', lx, y - 50, lw, g,
-                  small - 2, DIM)
+        paragraph('Soul stones belong to one hero. Each stage drops stones '
+                  'for two heroes (see the stage panel); star chests, the '
+                  'shop and the login track give stones for a hero you pick, '
+                  'and a first 3-star boss clear gives every party hero 5.',
+                  lx, y - 46, lw, g, small - 2, DIM)
 
         # ---- right: ability levels
         ax, aw = w * 0.45, w * 0.51

@@ -1,16 +1,19 @@
 """Currencies, star rewards and upgrades, mixed into the Profile.
 
-Currencies: gold, gems, soul crystals and ability tomes (data/rewards.json).
-Stars pay out three ways: gold for every new star on a stage, a bundle for
-the first 3 stars on a boss stage, and milestone chests per world at 9, 18
-and 27 stars. Gold, crystals and tomes buy upgrades: ability levels,
-ascension ranks and gear enhancing.
+Currencies: gold, gems and ability tomes (data/rewards.json), plus soul
+stones, which belong to one hero each (self.stones). Stars pay out three
+ways: gold for every new star on a stage, a bundle for the first 3 stars on
+a boss stage, and milestone chests per world at 9, 18 and 27 stars. Gold and
+tomes level abilities; a hero's own soul stones and gold promote them from
+1 star up to 5; gold enhances gear.
 """
+import random
+
 from . import gear as G
 from .data import load
 from .units import unlocked_abilities, playable
 
-CURRENCIES = ('gold', 'gems', 'crystals', 'tomes')
+CURRENCIES = ('gold', 'gems', 'tomes')
 
 
 def cfg():
@@ -28,6 +31,12 @@ class EconomyMixin:
         self.wallet = {c: 0 for c in CURRENCIES}
         self.paid_stars = {}        # stage id -> stars already paid in gold
         self.claimed = []           # milestone keys, e.g. 'w1:18'
+        self.stones = {}            # hero id -> soul stones
+
+    def needs_hero(self, bundle):
+        """A reward with soul stones (or a gear set) needs a hero picked."""
+        return bool(bundle.get('stones') or bundle.get('chest') or
+                    bundle.get('set') or bundle.get('item'))
 
     def can_afford(self, cost):
         return all(self.wallet.get(k, 0) >= v for k, v in cost.items())
@@ -39,17 +48,43 @@ class EconomyMixin:
             self.wallet[k] -= v
         return True
 
-    def give(self, bundle, into=None):
-        """Add currencies from a reward dict; returns what was added."""
+    def give(self, bundle, into=None, hero=None):
+        """Add currencies from a reward dict; returns what was added. Soul
+        stones in the bundle go to hero."""
         got = {}
         for k in CURRENCIES:
             if bundle.get(k):
                 self.wallet[k] += bundle[k]
                 got[k] = bundle[k]
+        if bundle.get('stones') and hero:
+            self.give_stones(hero, bundle['stones'])
+            got['stones'] = bundle['stones']
         if into is not None:
             for k, v in got.items():
                 into[k] = into.get(k, 0) + v
         return got
+
+    def give_stones(self, hero_id, n, summary=None):
+        """Add n soul stones for a hero; noted in summary['stones']."""
+        self.stones[hero_id] = self.stones.get(hero_id, 0) + n
+        if summary is not None:
+            got = summary.setdefault('stones', {})
+            got[hero_id] = got.get(hero_id, 0) + n
+
+    def stone_heroes(self, stage_id):
+        """The two heroes whose soul stones a stage drops."""
+        return list(cfg()['soul_stones']['stage_heroes'].get(stage_id, []))
+
+    def drop_stones(self, st, summary, rng):
+        """A win's soul stone drops. Stones for a hero you don't own go to
+        a random party hero instead."""
+        c = cfg()['soul_stones']
+        amount = c['boss_amount'] if st.get('boss') else c['drop_amount']
+        for hid in self.stone_heroes(st['id']):
+            if rng.random() < c['drop_chance']:
+                if hid not in self.heroes:
+                    hid = rng.choice(self.party)
+                self.give_stones(hid, amount, summary)
 
     # ------------------------------------------------------------ stars
     def settle_star_gold(self, into=None):
@@ -68,7 +103,8 @@ class EconomyMixin:
 
     def battle_rewards(self, st, summary, best_before, rng):
         """Currencies for a victory: win gold, star gold, the boss bundle
-        and random tome and crystal drops. Recorded in summary['wallet']."""
+        random tome drops and soul stones. Recorded in summary["wallet"]
+        and summary["stones"]."""
         r = cfg()
         got = summary.setdefault('wallet', {})
         self.give({'gold': r['win_gold_per_level'] * st['level']}, got)
@@ -76,10 +112,14 @@ class EconomyMixin:
         summary['star_gold'] = star_gold
         if st.get('boss') and best_before < 3 and summary['stars'] == 3:
             self.give(r['boss_first_three_stars'], got)
+            for hid in self.party:
+                self.give_stones(hid, r['soul_stones']['boss_first_three_stars'],
+                                 summary)
         mult = r['boss_drop_mult'] if st.get('boss') else 1
         for k, chance in r['drop_chances'].items():
             if rng.random() < chance * mult:
                 self.give({k: 1}, got)
+        self.drop_stones(st, summary, rng)
 
     def milestones(self, world_id):
         """[(key, reward, reached, claimed)] for a world's star chests."""
@@ -97,8 +137,9 @@ class EconomyMixin:
                    if ok and not done)
 
     def claim(self, key, set_for=None, rng=None):
-        """Claim a reached milestone. A gear chest needs set_for, the hero
-        whose weapon kind the set's weapon will be. Returns
+        """Claim a reached milestone. A chest with gear or soul stones needs
+        set_for: the hero who gets the stones and whose weapon kind the
+        set's weapon will be. Returns
         {'wallet': {...}, 'items': [ids]} or None."""
         import random
         world_id = key.split(':')[0]
@@ -107,10 +148,10 @@ class EconomyMixin:
                 continue
             if not ok or done:
                 return None
-            if m.get('chest') and set_for not in self.heroes:
+            if self.needs_hero(m) and set_for not in self.heroes:
                 return None
             out = {'wallet': {}, 'items': []}
-            self.give(m, out['wallet'])
+            self.give(m, out['wallet'], set_for)
             if m.get('chest'):
                 out['items'] = self.gear_set(m['chest'], world_id, set_for,
                                              rng or random.Random())
@@ -156,17 +197,32 @@ class EconomyMixin:
         return True
 
     def rank(self, hero_id):
+        """Promotions so far (0 to 4): the hero has rank + 1 stars."""
         return self.heroes[hero_id].get('rank', 0)
 
+    def hero_stars(self, hero_id):
+        return self.rank(hero_id) + 1
+
+    def stones_of(self, hero_id):
+        return self.stones.get(hero_id, 0)
+
     def ascend_cost(self, hero_id):
+        """{'stones': n, 'gold': g} for the next star, or None at 5 stars."""
         c = cfg()['ascension']
         r = self.rank(hero_id)
-        return dict(c['costs'][r]) if r < c['max'] else None
+        return dict(c['costs'][r]) if r < c['max_stars'] - 1 else None
+
+    def can_ascend(self, hero_id):
+        cost = self.ascend_cost(hero_id)
+        return bool(cost) and self.stones_of(hero_id) >= cost['stones'] and \
+            self.can_afford({'gold': cost['gold']})
 
     def ascend(self, hero_id):
-        cost = self.ascend_cost(hero_id)
-        if cost is None or not self.pay(cost):
+        if not self.can_ascend(hero_id):
             return False
+        cost = self.ascend_cost(hero_id)
+        self.pay({'gold': cost['gold']})
+        self.stones[hero_id] -= cost['stones']
         self.heroes[hero_id]['rank'] = self.rank(hero_id) + 1
         self.count('upgrades')
         return True
@@ -183,8 +239,7 @@ class EconomyMixin:
     # ------------------------------------------------------------ badges
     def can_upgrade(self, hero_id):
         """True if an ability level or the next ascension is affordable."""
-        cost = self.ascend_cost(hero_id)
-        if cost and self.can_afford(cost):
+        if self.can_ascend(hero_id):
             return True
         for a in self.upgradable_abilities(hero_id):
             cost = self.ability_cost(hero_id, a)
@@ -214,7 +269,7 @@ class EconomyMixin:
     # ------------------------------------------------------------ save
     def wallet_to_dict(self):
         return {'wallet': self.wallet, 'paid_stars': self.paid_stars,
-                'claimed': self.claimed}
+                'claimed': self.claimed, 'stones': self.stones}
 
     def wallet_from_dict(self, d):
         self.init_wallet()
@@ -222,5 +277,25 @@ class EconomyMixin:
             self.wallet[k] = int(d.get('wallet', {}).get(k, 0))
         self.paid_stars = dict(d.get('paid_stars', {}))
         self.claimed = list(d.get('claimed', []))
+        self.stones = {k: int(v) for k, v in d.get('stones', {}).items()}
+        if 'stones' not in d:
+            self.convert_crystals(d)
         # Older saves: stars earned before star gold existed are paid now.
         self.settle_star_gold()
+
+    def convert_crystals(self, d):
+        """Saves from before soul stones: unspent soul crystals become the
+        starter's stones, and ranks above the new top (4 promotions, 5
+        stars) are refunded as stones for that hero."""
+        c = cfg()
+        per = c['soul_stones']['crystal_to_stones']
+        crystals = int(d.get('wallet', {}).get('crystals', 0))
+        starter = self.starter if self.starter in self.heroes else \
+            next(iter(self.heroes))
+        if crystals:
+            self.give_stones(starter, crystals * per)
+        top = c['ascension']['max_stars'] - 1
+        for hid, h in self.heroes.items():
+            if h.get('rank', 0) > top:
+                h['rank'] = top
+                self.give_stones(hid, c['ascension']['costs'][-1]['stones'])
