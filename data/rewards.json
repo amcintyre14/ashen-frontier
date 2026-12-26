@@ -49,11 +49,10 @@
               {"stones": 100, "gold": 6000}, {"stones": 150, "gold": 10000}]
   },
   "soul_stones": {
-    "_comment": "Every stage drops stones for two heroes. On a win each has drop_chance of dropping drop_amount (boss_amount on boss stages). Stones for a hero you don't have go to a random hero in your party instead. The first 3-star clear of a boss stage gives boss_first_three_stars stones to every party hero. Old saves: each unspent soul crystal becomes crystal_to_stones stones for the starter.",
+    "_comment": "Every stage drops stones for two heroes. On a win each has drop_chance of dropping drop_amount (boss_amount on boss stages). Stones for a hero you don't have go to a random hero in your party instead. Old saves: each unspent soul crystal becomes crystal_to_stones stones for the starter.",
     "drop_chance": 0.6,
     "drop_amount": 1,
     "boss_amount": 2,
-    "boss_first_three_stars": 5,
     "crystal_to_stones": 5,
     "stage_heroes": {
       "1-1": ["darric", "ysolde"], "1-2": ["fenn", "mira"],   "1-3": ["garrick", "sable"],

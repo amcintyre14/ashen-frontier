@@ -844,14 +844,6 @@ class EconomyTests(unittest.TestCase):
         self.assertEqual(list(got), ['darric'])
         self.assertTrue(200 < got['darric'] < 280)   # about 0.6 x 2 x 200
 
-    def test_first_three_stars_on_a_boss_gives_party_stones(self):
-        p = Profile('darric')
-        p.add_hero('sable')
-        s = {'stars': 3, 'wallet': {}}
-        p.battle_rewards(stage('1-3'), s, 0, random.Random(1))
-        self.assertGreaterEqual(s['stones']['darric'], 5)
-        self.assertGreaterEqual(s['stones']['sable'], 5)
-
     def test_old_saves_turn_crystals_into_stones(self):
         p = Profile('ysolde')
         p.heroes['ysolde']['rank'] = 5
@@ -986,6 +978,21 @@ class HubTests(unittest.TestCase):
         self.assertIsNone(p.buy(offer['id'], hero))
         self.assertIsNotNone(p.buy('bag'))
         self.assertEqual(p.bag_limit(), 110)
+
+    def test_shop_sells_single_stones_priced_by_rarity(self):
+        p = self.profile()
+        p.add_hero('sable')
+        offers = {o['stone_hero']: o for o in p.shop_offers()
+                  if o.get('stone_hero')}
+        self.assertEqual(set(offers), {'darric', 'sable'})
+        self.assertEqual(offers['sable']['cost'], {'gold': 10000})
+        self.assertEqual(offers['darric']['cost'], {'gems': 100})
+        p.wallet.update(gold=10000)
+        self.assertIsNotNone(p.buy('stone_sable'))
+        self.assertEqual(p.stones_of('sable'), 1)
+        self.assertEqual(p.wallet['gold'], 0)
+        self.assertIsNone(p.buy('stone_darric'))      # no gems
+        self.assertIsNone(p.buy('stone_sable'))       # once a day
 
     def test_gear_offers_fit_the_chosen_hero(self):
         p = self.profile()

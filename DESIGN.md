@@ -152,15 +152,18 @@ All numbers are in `data/rewards.json`.
 - Every win pays 15 x the stage's level in gold. Every new star on a stage
   pays 25 x the stage's level (once per star; saves from before this get
   paid for the stars they already have). The first 3-star clear of a boss
-  stage gives 1 tome and 5 soul stones to every party hero. Any win has an
+  stage gives 1 tome. Any win has an
   8% chance of a tome (doubled on boss stages).
 - Soul stones (rewards.json soul_stones): every stage drops stones for two
   heroes, spread so each hero appears on about two stages per world (shown
   on the stage panel). On a win each has a 60% chance of 1 stone (2 on boss
   stages), so sweeping a stage farms its heroes. Stones for a hero you don't
-  own go to a random party hero. Star chests, the shop (10 stones for 2,500
-  gold, 30 for 60 gems) and login days 5 and 7 give stones for a hero you
-  pick. Old saves: each unspent soul crystal became 5 of the starter's
+  own go to a random party hero. Star chests and login days 5 and 7 give
+  stones for a hero you pick. The shop sells single stones for 2 of your
+  heroes each day (once each), priced by the hero's rarity: Common 10,000
+  gold, Uncommon 50,000 gold; Rare 100, Epic 200, Legendary 400 gems (gems
+  only). Planned: an Arena whose points buy gear and 5-stone packs for
+  high-rarity heroes, and more stone sources later. Old saves: each unspent soul crystal became 5 of the starter's
   stones.
 - Star Rewards: each world has chests at 9, 18 and 27 stars, claimed once
   from the Star Rewards screen. World 1: 500/1,000/2,000 gold, 20/30/50
@@ -181,7 +184,7 @@ All numbers are in `data/rewards.json`.
   Uncommon 1.5, Rare 2, Epic 3).
 - Rough income with every stage 3-starred and about two wins per stage:
   World 1 about 8,000 gold, World 2 about 37,000; about 55 tomes. Story
-  play gives each party hero roughly 30-50 soul stones (2 stars), plus 140
+  play gives each party hero roughly 15-35 soul stones from drops, plus 140
   from chests for heroes you pick; 5 stars takes sweeping that hero's stages
   for weeks, so promotions are long-term goals.
   Balance reports don't include upgrades; they make fights easier.
@@ -204,8 +207,9 @@ All numbers are in `data/rewards.json`.
   gems each.
 - Bag: base 100 items, +10 per 50 gems in the shop (up to +100). Locked
   items can't be scrapped one at a time or in bulk.
-- Shop: 4 daily offers drawn by date from tomes, soul stones, gold, a Rare item,
+- Shop: 4 daily offers drawn by date from tomes, gold, a Rare item,
   an Uncommon item or set (weapon for the hero you pick), each once a day;
+  2 single soul stone offers (see Soul stones);
   plus bag space.
 - Daily: 3 goals a day from a pool (wins, boss wins, 3-star wins, sweeps,
   upgrades, enhances, scraps), 10-15 gems each, 20 gems and a tome for all
@@ -257,6 +261,7 @@ Findings:
 | 2c | Improvement plan phase 1: stage names, larger text, red dots, Auto after first clear, Speed 3x, Again, scrap for gold, bulk scrap, resting EXP | Done |
 | 2d | Improvement plan phase 2: battle feel (hit effects, sound, turn order, ability cards, boss banners, telegraphs) | Done |
 | 2e | Improvement plan phase 3: hub and tab bar, Heroes and Bag tabs, team power, stage panel, sweep, shop, daily goals, help | Done |
+| 2g | Arena: arena points, a shop for gear and 5-stone packs of high-rarity heroes | Planned |
 | 2f | Improvement plan phase 4: content and art (World 2 backgrounds, hero and enemy portraits, ability and status icons, music) | Next |
 | 3 | World 3, levels to 50, abilities 5-6, hero shards | |
 | 4 | Summoning, Epic and Legendary heroes, gear sets | |

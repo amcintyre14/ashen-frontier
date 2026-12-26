@@ -151,7 +151,24 @@ class HubMixin:
         c = cfg()['shop']
         rng = random.Random('shop-' + self.today())
         daily = rng.sample(c['pool'], min(c['daily_offers'], len(c['pool'])))
-        return daily + c['permanent']
+        return daily + self.stone_offers(rng) + c['permanent']
+
+    def stone_offers(self, rng):
+        """Today's soul stone offers: a few of your heroes, one each."""
+        from .data import load
+        c = cfg()['shop']
+        heroes = load('heroes')
+        owned = sorted(self.heroes)
+        n = c['stones_per_purchase']
+        out = []
+        for hid in rng.sample(owned, min(c['stone_offers'], len(owned))):
+            name = heroes[hid]['name'].split()[0]
+            out.append({'id': 'stone_' + hid, 'stone_hero': hid,
+                        'name': '{} {} soul stone{}'.format(
+                            n, name, '' if n == 1 else 's'),
+                        'give': {'stones': n},
+                        'cost': dict(c['stone_prices'][heroes[hid]['rarity']])})
+        return out
 
     def bought_today(self, offer_id):
         if self.shop_log.get('date') != self.today():
@@ -175,6 +192,7 @@ class HubMixin:
                      None)
         if not offer or self.offer_state(offer) != 'ok':
             return None
+        hero_id = offer.get('stone_hero', hero_id)
         if self.needs_hero(offer.get('give', offer)) or \
                 self.needs_hero(offer):
             if hero_id not in self.heroes:

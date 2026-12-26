@@ -24,11 +24,15 @@
   "shop": {
     "_comment": "Each day the shop shows 'daily_offers' offers picked from 'pool' (one of each a day), plus the permanent offers. Gear offers make an item for a hero you pick, at your strongest hero's level.",
     "daily_offers": 4,
+    "_comment_stones": "Each day 'stone_offers' of your heroes (picked by date) also have a soul stone offer: stones_per_purchase of that hero's own stones, priced by the hero's rarity. Common and Uncommon cost gold; Rare and up only gems. Once a day each, like the other daily offers.",
+    "stone_offers": 2,
+    "stones_per_purchase": 1,
+    "stone_prices": {"common": {"gold": 10000}, "uncommon": {"gold": 50000},
+                     "rare": {"gems": 100}, "epic": {"gems": 200},
+                     "legendary": {"gems": 400}},
     "pool": [
       {"id": "tomes_s",    "name": "2 Ability Tomes",        "give": {"tomes": 2},    "cost": {"gold": 1500}},
       {"id": "tomes_l",    "name": "5 Ability Tomes",        "give": {"tomes": 5},    "cost": {"gems": 40}},
-      {"id": "stones_s",   "name": "10 Soul Stones",         "give": {"stones": 10},  "cost": {"gold": 2500}},
-      {"id": "stones_l",   "name": "30 Soul Stones",         "give": {"stones": 30},  "cost": {"gems": 60}},
       {"id": "gold",       "name": "3,000 Gold",             "give": {"gold": 3000},  "cost": {"gems": 30}},
       {"id": "rare_item",  "name": "A Rare item",            "item": "rare",          "cost": {"gems": 35}},
       {"id": "unc_set",    "name": "Uncommon gear set",      "set": "uncommon",       "cost": {"gems": 60}},

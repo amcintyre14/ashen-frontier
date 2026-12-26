@@ -12,8 +12,8 @@ SECTIONS = [
     ('Hero stars', 'Heroes start at 1 star and promote up to 5 with their '
      'own soul stones and gold: 20 stones for 2 stars, 50 for 3, 100 for 4 '
      'and 150 for 5. Each star adds 6% to core stats. Stages drop stones for '
-     'two heroes each (shown before the fight); chests, the shop and the '
-     'login track give stones for a hero you pick.'),
+     'two heroes each (shown before the fight); chests and the login '
+     'track give stones for a hero you pick; the shop sells single stones.'),
     ('Power', 'A number for how strong a hero is, from stats, gear, stars and '
      'ability levels. Stages show your party power against the power '
      'recommended: green is ready, yellow is close, red is risky.'),

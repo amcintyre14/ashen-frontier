@@ -106,9 +106,9 @@ class UpgradeScreen(Screen):
                       small, DIM, anchor=(0, 0.5))
             y -= 40
         paragraph('Soul stones belong to one hero. Each stage drops stones '
-                  'for two heroes (see the stage panel); star chests, the '
-                  'shop and the login track give stones for a hero you pick, '
-                  'and a first 3-star boss clear gives every party hero 5.',
+                  'for two heroes (see the stage panel). Star chests and the '
+                  'login track give stones for a hero you pick, and the shop '
+                  'sells single stones for a few heroes each day.',
                   lx, y - 46, lw, g, small - 2, DIM)
 
         # ---- right: ability levels

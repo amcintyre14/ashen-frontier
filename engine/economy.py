@@ -112,9 +112,6 @@ class EconomyMixin:
         summary['star_gold'] = star_gold
         if st.get('boss') and best_before < 3 and summary['stars'] == 3:
             self.give(r['boss_first_three_stars'], got)
-            for hid in self.party:
-                self.give_stones(hid, r['soul_stones']['boss_first_three_stars'],
-                                 summary)
         mult = r['boss_drop_mult'] if st.get('boss') else 1
         for k, chance in r['drop_chances'].items():
             if rng.random() < chance * mult:

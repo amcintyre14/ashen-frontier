@@ -17,7 +17,10 @@ class ShopScreen(Screen):
 
     def buy(self, offer):
         p = self.game.profile
-        if p.needs_hero(offer) or p.needs_hero(offer.get('give', {})):
+        self.hero = offer.get('stone_hero')
+        if self.hero:
+            self.finish(p.buy(offer['id']), offer)
+        elif p.needs_hero(offer) or p.needs_hero(offer.get('give', {})):
             self.picking = offer['id']
         else:
             self.finish(self.game.profile.buy(offer['id']), offer)
@@ -42,9 +45,6 @@ class ShopScreen(Screen):
         items = [self.game.profile.items[i] for i in got['items']]
         if items:
             self.note = 'Bought: ' + ', '.join(i['name'] for i in items[:7])
-        elif got['wallet'].get('stones'):
-            self.note = 'Bought {} for {}.'.format(
-                offer['name'], load('heroes')[self.hero]['name'])
         else:
             self.note = 'Bought {}.'.format(offer['name'])
 
@@ -79,8 +79,12 @@ class ShopScreen(Screen):
                 what = 'All 7 slots, weapon for a hero you pick'
             elif offer.get('item'):
                 what = 'A random slot, for a hero you pick'
-            elif offer.get('give', {}).get('stones'):
-                what = "A hero's own stones, for a hero you pick"
+            elif offer.get('stone_hero'):
+                hid = offer['stone_hero']
+                cost = p.ascend_cost(hid)
+                what = 'Has {}{}'.format(p.stones_of(hid),
+                                         ' / {} for the next star'.format(
+                                             cost['stones']) if cost else '')
             elif offer.get('bag'):
                 what = 'Bag: {} / {} items'.format(len(p.items),
                                                    p.bag_limit())
@@ -96,16 +100,9 @@ class ShopScreen(Screen):
         if self.note:
             label(self.note[:90], (w / 2, bar + 30), g, small, GOOD)
         if self.picking:
-            stones = any(o['id'] == self.picking and
-                         o.get('give', {}).get('stones') for o in offers)
-            if stones:
-                hero_picker(self, 'Whose soul stones?',
-                            'Stones promote that hero to more stars.',
-                            self.pick, self.cancel)
-            else:
-                hero_picker(self, 'Who is this gear for?',
-                            'The weapon will be one they can use. It goes '
-                            'in your bag.', self.pick, self.cancel)
+            hero_picker(self, 'Who is this gear for?',
+                        'The weapon will be one they can use. It goes '
+                        'in your bag.', self.pick, self.cancel)
         tip(self, 'shop', 'The shop',
             'Spend gold and gems on tomes, soul stones, gear and bag '
             'space. The offers change every day.')
