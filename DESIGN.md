@@ -175,10 +175,14 @@ All numbers are in `data/rewards.json`.
 - Ability levels 1-5 (Upgrades screen): +8% damage, healing, shields and
   damage over time per level; level 5 also cuts the cooldown by 1 (never
   below 1). Costs 1/2/3/5 tomes and 300/700/1,500/3,000 gold.
-- Hero stars 1-5 (Upgrades screen, Promote): every hero starts at 1 star.
-  Each star above 1 adds 6% to every core stat (+24% at 5 stars). Costs that
-  hero's own soul stones: 20 for 2 stars, 50 for 3, 100 for 4, 150 for 5
-  (320 in all), plus 1,000/3,000/6,000/10,000 gold.
+- Hero stars (Upgrades screen, Promote): a hero starts with stars by
+  rarity: Common 1, Uncommon 2, Rare 3, Epic 4, Legendary 5; 5 is the top.
+  Each star gained by promotion adds 6% to every core stat (rarity is
+  already in the base stats, so starting stars add nothing). A step costs
+  that hero's own soul stones: 20 for 2 stars, 50 for 3, 100 for 4, 150 for
+  5, plus 1,000/3,000/6,000/10,000 gold. So a Common hero needs 320 stones
+  to reach 5 stars (+24%), a Rare hero 250 (+12%). Saves from before this
+  had their promotions undone and the stones and gold refunded.
 - Gear enhance +1 to +5 (gear screen, equipped item): +10% to all the item's
   stats per level. Gold = (25 + 5 x item level) x (n + 1) x rarity (Common 1,
   Uncommon 1.5, Rare 2, Epic 3).

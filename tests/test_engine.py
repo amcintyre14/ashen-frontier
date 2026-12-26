@@ -807,29 +807,43 @@ class EconomyTests(unittest.TestCase):
         ab = scaled_ability(load('abilities')['firebolt'], 5)
         self.assertAlmostEqual(ab['effects'][0]['pct'], 1.1 * 1.32)
 
+    def test_heroes_start_with_stars_by_rarity(self):
+        p = Profile('darric')                 # Rare
+        p.add_hero('sable')                   # Common
+        self.assertEqual(p.hero_stars('darric'), 3)
+        self.assertEqual(p.hero_stars('sable'), 1)
+        self.assertEqual(p.ascend_cost('darric')['stones'], 100)
+        self.assertEqual(p.ascend_cost('sable')['stones'], 20)
+
     def test_ascension_uses_the_heros_own_soul_stones(self):
         p = Profile('darric')
         p.add_hero('sable')
         p.wallet.update(gold=100000)
-        before = hero_stats('darric', 1)
-        self.assertEqual(p.hero_stars('darric'), 1)
-        p.give_stones('sable', 500)                 # someone else's stones
-        self.assertFalse(p.ascend('darric'))
-        p.give_stones('darric', 19)
-        self.assertFalse(p.ascend('darric'))
-        p.give_stones('darric', 1)
-        self.assertTrue(p.ascend('darric'))
-        self.assertEqual((p.hero_stars('darric'), p.stones_of('darric')),
+        before = hero_stats('sable', 1)
+        p.give_stones('darric', 500)                # someone else's stones
+        self.assertFalse(p.ascend('sable'))
+        p.give_stones('sable', 19)
+        self.assertFalse(p.ascend('sable'))
+        p.give_stones('sable', 1)
+        self.assertTrue(p.ascend('sable'))
+        self.assertEqual((p.hero_stars('sable'), p.stones_of('sable')),
                          (2, 0))
         self.assertEqual(p.wallet['gold'], 99000)
-        p.give_stones('darric', 50 + 100 + 150 + 99)
+        p.give_stones('sable', 50 + 100 + 150 + 99)
         for _ in range(6):
+            p.ascend('sable')
+        self.assertEqual(p.hero_stars('sable'), 5)
+        self.assertEqual(p.stones_of('sable'), 99)
+        self.assertIsNone(p.ascend_cost('sable'))
+        p.party = ['sable']
+        unit = p.start_battle('1-1').heroes[0]
+        self.assertEqual(unit.max_hp, hero_stats('sable', 1, rank=4)['hp'])
+        self.assertAlmostEqual(unit.max_hp / before['hp'], 1.24, delta=0.01)
+        # a Rare hero needs only two promotions: 100 then 150 stones
+        for _ in range(3):
             p.ascend('darric')
         self.assertEqual(p.hero_stars('darric'), 5)
-        self.assertEqual(p.stones_of('darric'), 99)
-        self.assertIsNone(p.ascend_cost('darric'))
-        unit = p.start_battle('1-1').heroes[0]
-        self.assertEqual(unit.max_hp, round(before['hp'] * 1.24))
+        self.assertEqual(p.stones_of('darric'), 250)
 
     def test_wins_drop_the_stages_soul_stones(self):
         p = Profile('darric')
@@ -846,13 +860,23 @@ class EconomyTests(unittest.TestCase):
 
     def test_old_saves_turn_crystals_into_stones(self):
         p = Profile('ysolde')
-        p.heroes['ysolde']['rank'] = 5
+        p.heroes['ysolde']['rank'] = 2           # paid 3 + 6 crystals
         d = p.to_dict()
         del d['stones']
         d['wallet']['crystals'] = 7
         back = Profile.from_dict(d)
-        self.assertEqual(back.hero_stars('ysolde'), 5)
-        self.assertEqual(back.stones_of('ysolde'), 7 * 5 + 150)
+        self.assertEqual(back.hero_stars('ysolde'), 3)
+        self.assertEqual(back.stones_of('ysolde'), (7 + 9) * 5)
+
+    def test_promotions_from_before_rarity_stars_are_refunded(self):
+        p = Profile('ysolde')
+        p.heroes['ysolde']['rank'] = 1
+        d = p.to_dict()
+        del d['stars_by_rarity']
+        back = Profile.from_dict(d)
+        self.assertEqual(back.hero_stars('ysolde'), 3)
+        self.assertEqual(back.stones_of('ysolde'), 20)
+        self.assertEqual(back.wallet['gold'], 1000)
 
     def test_enhancing_gear(self):
         from engine import gear as G

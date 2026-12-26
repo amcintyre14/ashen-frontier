@@ -44,8 +44,9 @@
   },
   "ascension": {
     "max_stars": 5,
+    "start_stars": {"common": 1, "uncommon": 2, "rare": 3, "epic": 4, "legendary": 5},
     "stat_pct_per_star": 0.06,
-    "_comment": "Heroes start at 1 star. Each star above 1 adds stat_pct_per_star to every core stat (HP, ATK, MAG, DEF, RES, SPD). costs[i] = going from i+1 stars to i+2, paid in that hero's own soul stones plus gold.",
+    "_comment": "A hero starts at start_stars for their rarity. Each star gained by promotion (above the starting stars) adds stat_pct_per_star to every core stat (HP, ATK, MAG, DEF, RES, SPD); rarity itself is already in the base stats. costs[i] = going from i+1 stars to i+2, paid in that hero's own soul stones plus gold.",
     "costs": [{"stones": 20, "gold": 1000}, {"stones": 50, "gold": 3000},
               {"stones": 100, "gold": 6000}, {"stones": 150, "gold": 10000}]
   },

@@ -9,9 +9,10 @@ SECTIONS = [
     ('Stars', 'Win with no hero falling for 3 stars, one fall for 2, more '
      'for 1. New stars pay gold, and each world has Star Rewards chests at '
      '9, 18 and 27 stars. A 3-star stage can be swept for its rewards.'),
-    ('Hero stars', 'Heroes start at 1 star and promote up to 5 with their '
-     'own soul stones and gold: 20 stones for 2 stars, 50 for 3, 100 for 4 '
-     'and 150 for 5. Each star adds 6% to core stats. Stages drop stones for '
+    ('Hero stars', 'Heroes start with stars by rarity: Common 1, Uncommon '
+     '2, Rare 3, Epic 4, Legendary 5. They promote up to 5 with their own '
+     'soul stones and gold: 20 stones for 2 stars, 50 for 3, 100 for 4 and '
+     '150 for 5. Each star from promotion adds 6% to core stats. Stages drop stones for '
      'two heroes each (shown before the fight); chests and the login '
      'track give stones for a hero you pick; the shop sells single stones.'),
     ('Power', 'A number for how strong a hero is, from stats, gear, stars and '

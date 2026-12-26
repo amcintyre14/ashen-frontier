@@ -54,7 +54,7 @@ class HeroesScreen(Screen):
                   (cx, cy - ch * 0.25), g, small - 2, DIM)
             label('Lv {}   ·   Power {}'.format(
                 p.heroes[hid]['level'], money(p.hero_power(hid))),
-                (cx, cy - ch * 0.35), g, small - 1, GOLD)
+                (cx, cy - ch * 0.31), g, small - 1, GOLD)
             label(hero_stars_text(stars), (cx - cw / 2 + 12, cy + ch * 0.40),
                   g, small, GOLD, anchor=(0, 0.5))
             cost = p.ascend_cost(hid)
@@ -63,7 +63,7 @@ class HeroesScreen(Screen):
                                  if cost else '')
             bs = small * 2.4
             width = bs + 6 + len(text) * (small - 1) * 0.55
-            stone_count(g, hid, cx - width / 2, cy - ch * 0.45, bs, text,
+            stone_count(g, hid, cx - width / 2, cy - ch * 0.42, bs, text,
                         GOOD if cost and stones >= cost['stones'] else DIM,
                         small - 1)
             label('In party' if in_party else 'Resting',

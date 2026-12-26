@@ -13,6 +13,7 @@ from . import gear as G
 from .data import load
 from .units import unlocked_abilities, playable
 
+OLD_RANK_CRYSTALS = (3, 6, 10, 15, 20)   # what ranks 1-5 cost before stones
 CURRENCIES = ('gold', 'gems', 'tomes', 'arena')   # arena = Arena Points
 
 
@@ -194,11 +195,15 @@ class EconomyMixin:
         return True
 
     def rank(self, hero_id):
-        """Promotions so far (0 to 4): the hero has rank + 1 stars."""
+        """Promotions so far: the hero has start_stars + rank stars."""
         return self.heroes[hero_id].get('rank', 0)
 
+    def start_stars(self, hero_id):
+        rarity = load('heroes')[hero_id]['rarity']
+        return cfg()['ascension']['start_stars'][rarity]
+
     def hero_stars(self, hero_id):
-        return self.rank(hero_id) + 1
+        return self.start_stars(hero_id) + self.rank(hero_id)
 
     def stones_of(self, hero_id):
         return self.stones.get(hero_id, 0)
@@ -206,8 +211,8 @@ class EconomyMixin:
     def ascend_cost(self, hero_id):
         """{'stones': n, 'gold': g} for the next star, or None at 5 stars."""
         c = cfg()['ascension']
-        r = self.rank(hero_id)
-        return dict(c['costs'][r]) if r < c['max_stars'] - 1 else None
+        stars = self.hero_stars(hero_id)
+        return dict(c['costs'][stars - 1]) if stars < c['max_stars'] else None
 
     def can_ascend(self, hero_id):
         cost = self.ascend_cost(hero_id)
@@ -266,7 +271,8 @@ class EconomyMixin:
     # ------------------------------------------------------------ save
     def wallet_to_dict(self):
         return {'wallet': self.wallet, 'paid_stars': self.paid_stars,
-                'claimed': self.claimed, 'stones': self.stones}
+                'claimed': self.claimed, 'stones': self.stones,
+                'stars_by_rarity': True}
 
     def wallet_from_dict(self, d):
         self.init_wallet()
@@ -277,13 +283,15 @@ class EconomyMixin:
         self.stones = {k: int(v) for k, v in d.get('stones', {}).items()}
         if 'stones' not in d:
             self.convert_crystals(d)
+        elif d.get('stars_by_rarity') is None:
+            self.refund_promotions()
         # Older saves: stars earned before star gold existed are paid now.
         self.settle_star_gold()
 
     def convert_crystals(self, d):
         """Saves from before soul stones: unspent soul crystals become the
-        starter's stones, and ranks above the new top (4 promotions, 5
-        stars) are refunded as stones for that hero."""
+        starter's stones, and crystals spent on ranks are refunded as stones
+        for that hero (ranks reset, since stars now start by rarity)."""
         c = cfg()
         per = c['soul_stones']['crystal_to_stones']
         crystals = int(d.get('wallet', {}).get('crystals', 0))
@@ -291,8 +299,17 @@ class EconomyMixin:
             next(iter(self.heroes))
         if crystals:
             self.give_stones(starter, crystals * per)
-        top = c['ascension']['max_stars'] - 1
         for hid, h in self.heroes.items():
-            if h.get('rank', 0) > top:
-                h['rank'] = top
-                self.give_stones(hid, c['ascension']['costs'][-1]['stones'])
+            spent = sum(OLD_RANK_CRYSTALS[:h.pop('rank', 0)])
+            if spent:
+                self.give_stones(hid, spent * per)
+
+    def refund_promotions(self):
+        """Saves from before stars started by rarity: promotions are undone
+        and their soul stones and gold given back, since a hero's starting
+        stars (and so the next step's cost) have changed."""
+        costs = cfg()['ascension']['costs']
+        for hid, h in self.heroes.items():
+            for cost in costs[:h.pop('rank', 0)]:
+                self.give_stones(hid, cost['stones'])
+                self.give({'gold': cost['gold']})
