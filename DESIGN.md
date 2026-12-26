@@ -278,6 +278,19 @@ All numbers are in `data/rewards.json`.
   5-stone pack for each of your Rare or better heroes, once a day each,
   Rare 250, Epic 400, Legendary 600. About 100 points a day from 5 fights.
 
+## Battle recorder (engine/recorder.py)
+
+- The battle screen feeds every event to a BattleRecorder; at the end the
+  record (stage, mode, Auto/speed, Team Level, party with level, stars,
+  power, gear and ability levels, foes by wave incl. summons, result,
+  rounds, hero turns, wave start rounds, and per unit: dealt, taken,
+  healing done and received, shield absorbed, crits, misses, parries,
+  turns, round fallen, HP left, abilities used and damage by ability) is
+  appended to battle_log.jsonl beside the saves (newest 300).
+- Copy stats (results screen) and ? → Battle log copy a text report to the
+  clipboard to paste to Claude; tools/battle_log.py sums up a log file.
+  Recording is a setting (on by default).
+
 ## Balance status (tools/balance_report.py, 60-80 fights per stage)
 
 At recommended level, every stage clears 88% or more for every starter.

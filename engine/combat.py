@@ -548,8 +548,9 @@ class Battle:
             if not quiet:
                 self._log('{} heals {} for {}.'.format(
                     source.name, target.name, healed))
-            self.events.append({'type': 'heal', 'target': target,
-                                'amount': healed, 'hp': target.hp})
+            self.events.append({'type': 'heal', 'source': source,
+                                'target': target, 'amount': healed,
+                                'hp': target.hp})
         return healed
 
     def _debuff_lands(self, unit, target, eff):

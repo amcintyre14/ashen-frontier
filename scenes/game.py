@@ -73,6 +73,7 @@ class GameScene(Scene):
         self.sound = bool(d.get('sound', True))
         self.auto = bool(d.get('auto', False))
         self.speed = d.get('speed', 1) if d.get('speed') in (1, 2, 3) else 1
+        self.record = bool(d.get('record', True))   # battle recorder
         sounds.enabled = self.sound
 
     def save_settings(self):
@@ -84,9 +85,67 @@ class GameScene(Scene):
                 os.makedirs(folder)
             with open(self.settings_path, 'w') as f:
                 json.dump({'sound': self.sound, 'auto': self.auto,
-                           'speed': self.speed}, f)
+                           'speed': self.speed,
+                           'record': getattr(self, 'record', True)}, f)
         except OSError:
             pass
+
+    # ------------------------------------------------------------ recorder
+    @property
+    def log_path(self):
+        """The battle log: one JSON line per battle, beside the saves."""
+        return os.path.join(os.path.dirname(self.save_path),
+                            'battle_log.jsonl')
+
+    def record_battle(self, record):
+        from engine.recorder import append_record
+        if not getattr(self, 'record', True):
+            return
+        try:
+            folder = os.path.dirname(self.log_path)
+            if folder and not os.path.isdir(folder):
+                os.makedirs(folder)
+            append_record(self.log_path, record)
+        except OSError as e:
+            print('Could not write the battle log:', e)
+
+    def battle_records(self):
+        from engine.recorder import read_records
+        return read_records(self.log_path)
+
+    def toggle_record(self):
+        self.record = not getattr(self, 'record', True)
+        self.save_settings()
+
+    def clear_log(self):
+        try:
+            os.remove(self.log_path)
+        except OSError:
+            pass
+
+    @staticmethod
+    def copy_text(text):
+        """Put text on the iPad clipboard (Pythonista's clipboard module).
+        Returns False where there is no clipboard."""
+        try:
+            import clipboard
+        except ImportError:
+            return False
+        clipboard.set(text)
+        return True
+
+    def copy_records(self, records):
+        """Copy a report of these battles; returns a note for the screen."""
+        from engine.recorder import overview_text, report_text
+        if not records:
+            return 'No battles recorded yet.'
+        text = report_text(records)
+        if len(records) > 1:
+            text = overview_text(records) + '\n\n' + text
+        if self.copy_text(text):
+            return 'Copied {} battle{} - paste it to Claude.'.format(
+                len(records), '' if len(records) == 1 else 's')
+        return 'No clipboard here; the log is in {}'.format(self.log_path)
 
     def toggle_sound(self):
         self.sound = not self.sound

@@ -3,7 +3,8 @@ from engine.data import load
 
 from .game import Screen
 from .hub import tab_bar
-from .widgets import DIM, GOLD, TEXT, label, paragraph, text_size
+from .widgets import (ACCENT, DIM, GOLD, GOOD, PANEL, TEXT, Button, label,
+                      paragraph, rect, text_size)
 
 SECTIONS = [
     ('Stars', 'Win with no hero falling for 3 stars, one fall for 2, more '
@@ -45,13 +46,103 @@ SECTIONS = [
 
 
 class HelpScreen(Screen):
+    def __init__(self, game):
+        Screen.__init__(self, game)
+        self.note = ''
+        self.confirm_clear = False
+        self.mode = 'help'          # help | log
+
+    def copy(self, n):
+        records = self.game.battle_records()
+        self.note = self.game.copy_records(records[-n:] if n else records)
+        self.confirm_clear = False
+        self.game.rebuild()
+
+    def toggle(self):
+        self.game.toggle_record()
+        self.game.rebuild()
+
+    def clear(self):
+        if self.confirm_clear:
+            self.game.clear_log()
+            self.note = 'Battle log cleared.'
+            self.confirm_clear = False
+        else:
+            self.confirm_clear = True
+        self.game.rebuild()
+
+    def log_panel(self, small, bar):
+        """Battle log: copy recorded battles to paste to Claude, and a
+        preview of the last one."""
+        from engine.recorder import report_text
+        g = self.game
+        w, h = g.size
+        records = g.battle_records()
+        on = getattr(g, 'record', True)
+        top = h - 96
+        paragraph('Every battle you play is recorded: turns, damage dealt '
+                  'and taken, healing, crits, misses, abilities used, who '
+                  'fell and when, your party and gear. Copy the battles and '
+                  'paste them to Claude to help balance the game. {} '
+                  'battle{} recorded{}.'.format(
+                      len(records), '' if len(records) == 1 else 's',
+                      '' if on else ' (recording is off)'),
+                  40, top, w - 80, g, small, TEXT)
+        specs = [('Copy last battle', lambda: self.copy(1), bool(records)),
+                 ('Copy last 10', lambda: self.copy(10), len(records) > 1),
+                 ('Copy all ({})'.format(len(records)), lambda: self.copy(0),
+                  len(records) > 1),
+                 ('Recording: ' + ('On' if on else 'Off'), self.toggle, True),
+                 ('Sure? Clear' if self.confirm_clear else 'Clear log',
+                  self.clear, bool(records))]
+        by = top - small * 5.2
+        bw = (w - 80 - 10 * (len(specs) - 1)) / len(specs)
+        for i, (text, cb, ok) in enumerate(specs):
+            self.buttons.append(Button(
+                g, text, (40 + bw / 2 + i * (bw + 10), by), (bw, 46),
+                cb, enabled=ok, font_size=small,
+                color=(ACCENT if i == 0 and ok else
+                       '#6a2f2f' if text.startswith('Sure') else None)))
+        y = by - 44
+        if self.note:
+            label(self.note, (w / 2, y + 8), g, small, GOOD)
+        y -= 24
+        if not records:
+            return
+        rect((w / 2, (y + bar + 10) / 2), (w - 60, y - bar - 10), PANEL, g)
+        label('Last battle (what gets copied):', (46, y - 18), g, small,
+              GOLD, anchor=(0, 0.5))
+        lines = report_text(records[-1:]).splitlines()[2:]
+        size = small - 3
+        ly = y - 18 - small * 1.6
+        for line in lines:
+            if ly < bar + 20:
+                break
+            label(line[:150], (46, ly), g, size, DIM if line.startswith(
+                ' ') else TEXT, anchor=(0, 0.5))
+            ly -= size * 1.45
+
+    def set_mode(self, mode):
+        self.mode = mode
+        self.note = ''
+        self.confirm_clear = False
+        self.game.rebuild()
+
     def build(self):
         g = self.game
         w, h = g.size
         small = text_size(h)
         bar = tab_bar(self, None)
-        label('How it works', (40, h - 44), g, small + 14, TEXT, bold=True,
-              anchor=(0, 0.5))
+        mode = getattr(self, 'mode', 'help')
+        for i, (m, text) in enumerate((('help', 'How it works'),
+                                       ('log', 'Battle log'))):
+            self.buttons.append(Button(
+                g, text, (130 + i * 230, h - 44), (220, 48),
+                lambda m=m: self.set_mode(m), font_size=small + 3,
+                color=ACCENT if m == mode else None))
+        if mode == 'log':
+            self.log_panel(small, bar)
+            return
         cols = 2
         colw = (w - 100) / cols
         y = [h - 96] * cols
@@ -60,5 +151,5 @@ class HelpScreen(Screen):
             x = 40 + c * (colw + 20)
             label(title, (x, y[c]), g, small + 3, GOLD, bold=True,
                   anchor=(0, 0.5))
-            y[c] = paragraph(text, x, y[c] - small * 1.8, colw, g, small,
-                             TEXT) - small * 1.2
+            y[c] = paragraph(text, x, y[c] - small * 1.8, colw, g,
+                             small - 1, TEXT) - small * 1.0

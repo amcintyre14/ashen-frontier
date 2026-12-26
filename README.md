@@ -77,6 +77,15 @@ daily goals. Stamina refills 1 every 5 minutes, or 60 for 30 gems (5 times
 a day). Team Level 10 opens the Arena; Crusade (30), Guilds (32) and Grand
 Arena (60) are coming later. Numbers in `data/team.json`.
 
+**Battle log (for balancing).** Every battle you play is recorded: rounds
+and turns, damage dealt and taken, healing, shields, crits, misses, the
+abilities each hero used, who fell and when, your party (levels, stars,
+power, gear) and the rewards. Tap **Copy stats** on the results screen, or
+open **? → Battle log** to copy the last battle, the last 10 or all of them,
+then paste the text to Claude. Recording can be turned off there. The log
+is `battle_log.jsonl` beside your saves (newest 300 battles), and
+`python tools/battle_log.py battle_log.jsonl` sums one up.
+
 **The Arena** opens at Team Level 10. Pick one of three rival teams of heroes
 (weaker, even or stronger than your party) and fight for Arena Points and
 rating, climbing from Bronze to Diamond. 5 free fights a day, then 20 gems

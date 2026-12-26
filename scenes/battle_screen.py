@@ -104,6 +104,19 @@ class BattleScreen(Screen):
         self.busy_until = 0.0        # no new turn before this time
         self.cursor = None           # when the current action's hits land
         self.arena = stage_id == 'arena'
+        self.recorder = None         # battle stats for balancing
+        self.record = None           # the finished record
+        if getattr(game, 'record', True):
+            from engine.recorder import BattleRecorder
+            extra = None
+            if self.arena:
+                rival = game.profile.arena['rivals'][battle.arena_rival]
+                extra = {'rival': rival['name'],
+                         'difficulty': rival['difficulty']}
+            self.recorder = BattleRecorder(
+                battle, game.profile, stage_id,
+                mode='arena' if self.arena else 'campaign',
+                auto=game.auto, speed=game.speed, extra=extra)
         # Auto and Speed unlock once this stage has been cleared (the Arena
         # opens after 1-9, so they are always there).
         self.unlocked = self.arena or game.profile.stars.get(stage_id, 0) >= 1
@@ -280,6 +293,10 @@ class BattleScreen(Screen):
                 else:
                     self.summary = self.game.profile.finish_battle(
                         self.stage_id, b)
+                if self.recorder:
+                    self.recorder.observe(b.drain_events())
+                    self.record = self.recorder.finish(self.summary)
+                    self.game.record_battle(self.record)
                 self.game.save()
             if self.overlay is None:
                 self.show_result()
@@ -329,7 +346,10 @@ class BattleScreen(Screen):
         self.timeline.append((due, self.seq, ev))
 
     def flush_events(self):
-        for ev in self.battle.drain_events():
+        events = self.battle.drain_events()
+        if self.recorder:
+            self.recorder.observe(events)
+        for ev in events:
             t = ev['type']
             now = self.clock if self.cursor is None else max(self.clock,
                                                               self.cursor)
@@ -825,6 +845,8 @@ class BattleScreen(Screen):
         self.make_top_buttons()
 
     def retreat(self):
+        if self.recorder and self.summary is None:
+            self.game.record_battle(self.recorder.finish(retreated=True))
         if self.arena:              # the fight is used up; no points
             self.game.profile.new_rivals()
             self.game.save()
@@ -956,9 +978,28 @@ class BattleScreen(Screen):
                    font_size=22, color=ACCENT),
             Button(layer, 'Campaign', (w / 2 + bw / 2 + 12, by), (bw, 54),
                    g.show_home, font_size=22)]
+        self.add_copy_button(layer)
         nodes.append(layer)
         for n in nodes:
             n.z_position = max(n.z_position, 11)
+
+    def add_copy_button(self, layer):
+        """A small 'Copy stats' button at the top right of the results, to
+        paste this battle's numbers to Claude."""
+        if not self.record:
+            return
+        g = self.game
+        w, h = g.size
+
+        def copy():
+            note = g.copy_records([self.record])
+            self.copy_note.text = note
+
+        self.result_buttons.append(Button(layer, 'Copy stats',
+                                          (w - 110, h - 40), (180, 44), copy,
+                                          font_size=self.small + 1))
+        self.copy_note = label('', (w - 24, h - 80), layer, self.small - 1,
+                               GOOD, anchor=(1, 0.5))
 
     def show_result(self):
         g = self.game
@@ -1072,6 +1113,7 @@ class BattleScreen(Screen):
         self.result_buttons.append(Button(
             layer, 'Continue', (w / 2 + (bw / 2 + 12 if can_again else 0), by),
             (bw, 54), g.show_home, font_size=22))
+        self.add_copy_button(layer)
         nodes.append(layer)
         for n in nodes:
             n.z_position = max(n.z_position, 11)

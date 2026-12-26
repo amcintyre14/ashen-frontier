@@ -1348,6 +1348,70 @@ class ArenaTests(unittest.TestCase):
         self.assertEqual(back.arena['rivals'], p.arena['rivals'])
 
 
+class RecorderTests(unittest.TestCase):
+    def fight(self, stage_id='1-3', seed=2):
+        from engine.recorder import BattleRecorder
+        p = Profile('darric')
+        for h in ('sable', 'nell'):
+            p.add_hero(h)
+        for h in p.heroes.values():
+            h['level'] = 5
+        p.team['level'] = 10
+        b = p.start_battle(stage_id, seed=seed)
+        rec = BattleRecorder(b, p, stage_id, auto=True)
+        n = 0
+        while not b.result and n < 6000:
+            b.step()
+            if b.awaiting:
+                b.act(*choose(b, b.actor))
+            rec.observe(b.drain_events())
+            n += 1
+        return p, b, rec.finish(p.finish_battle(stage_id, b))
+
+    def test_record_adds_up(self):
+        p, b, r = self.fight()
+        self.assertEqual(r['result'], b.result)
+        self.assertEqual(r['rounds'], b.round)
+        self.assertEqual(r['hero_turns'], b.hero_turns)
+        heroes = [u for u in r['units'] if u['side'] == 'hero']
+        foes = [u for u in r['units'] if u['side'] == 'foe']
+        self.assertEqual(len(heroes), 3)
+        # every point of damage is dealt by someone and taken by someone
+        dealt = sum(u['dealt'] for u in r['units'])
+        taken = sum(u['taken'] for u in r['units'])
+        self.assertEqual(dealt, taken)
+        self.assertEqual(sum(u['turns'] for u in heroes), b.hero_turns)
+        if b.result == 'victory':
+            self.assertTrue(all(u['fell_round'] for u in foes))
+        self.assertTrue(any(u['boss'] for u in foes))
+        self.assertIn('rewards', r)
+
+    def test_report_text_has_the_key_numbers(self):
+        from engine.recorder import report_text, overview_text
+        p, b, r = self.fight()
+        text = report_text([r])
+        self.assertIn('## 1-3 Briarback Den | campaign', text)
+        self.assertIn('rounds {}'.format(b.round), text)
+        self.assertIn('Darric L5', text)
+        self.assertIn('BOSS', text)
+        self.assertIn('fights | wins', overview_text([r, r]))
+
+    def test_log_file_keeps_the_newest_records(self):
+        from engine import recorder
+        p, b, r = self.fight()
+        path = os.path.join(tempfile.mkdtemp(), 'battle_log.jsonl')
+        old = recorder.MAX_RECORDS
+        recorder.MAX_RECORDS = 3
+        try:
+            for i in range(5):
+                recorder.append_record(path, dict(r, rounds=i))
+        finally:
+            recorder.MAX_RECORDS = old
+        back = recorder.read_records(path)
+        self.assertEqual([x['rounds'] for x in back], [2, 3, 4])
+        self.assertEqual(recorder.read_records(path + '.missing'), [])
+
+
 class BalanceTests(unittest.TestCase):
     """Small version of tools/balance_report.py so regressions show up."""
 
