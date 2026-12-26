@@ -60,6 +60,10 @@ class GearScreen(Screen):
         self.game.profile.enhance(item_id)
         self.done()
 
+    def unequip_all(self):
+        self.game.profile.unequip_all(self.hero_id)
+        self.done()
+
     def auto(self):
         self.game.profile.auto_equip(self.hero_id)
         self.done()
@@ -163,13 +167,17 @@ class GearScreen(Screen):
                       DIM, anchor=(0, 0.5))
 
         by = top - row_h * 7 - 34
-        bw = (lx1 - lx0 - 12) / 2
+        bw = (lx1 - lx0 - 16) / 3
         self.buttons.append(Button(g, 'Auto-equip', (lx0 + bw / 2, by),
-                                   (bw, 44), self.auto, font_size=small + 1))
+                                   (bw, 44), self.auto, font_size=small))
         has = p.equipped(hid, self.slot) is not None
-        self.buttons.append(Button(g, 'Unequip', (lx1 - bw / 2, by),
+        self.buttons.append(Button(g, 'Unequip', ((lx0 + lx1) / 2, by),
                                    (bw, 44), self.unequip, enabled=has,
-                                   font_size=small + 1))
+                                   font_size=small))
+        self.buttons.append(Button(g, 'Unequip all', (lx1 - bw / 2, by),
+                                   (bw, 44), self.unequip_all,
+                                   enabled=bool(p.gear_of(hid)),
+                                   font_size=small))
         totals = G.gear_totals(p.gear_of(hid))
         text = '   '.join(G.format_stat(s, round(v, 3) if
                                        load('gear')['stats'][s]['pct'] else v,

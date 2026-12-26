@@ -178,6 +178,13 @@ class Profile(EconomyMixin):
     def unequip(self, hero_id, slot):
         self.heroes[hero_id].get('gear', {}).pop(slot, None)
 
+    def unequip_all(self, hero_id):
+        """Take off everything the hero wears; it all goes back in the bag.
+        Returns how many items came off."""
+        n = len(self.heroes[hero_id].get('gear', {}))
+        self.heroes[hero_id]['gear'] = {}
+        return n
+
     def discard(self, item_id):
         hid = self.wearer(item_id)
         if hid:

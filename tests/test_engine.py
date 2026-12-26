@@ -495,6 +495,14 @@ class GearTests(unittest.TestCase):
         self.assertIsNone(p.equipped('ysolde', 'ring'))
         self.assertNotIn(ring['id'], p.items)
 
+    def test_unequip_all_returns_everything_to_the_bag(self):
+        p = Profile('darric')
+        for slot in ('weapon', 'head', 'ring'):
+            p.equip('darric', self.add(p, slot, kind='sword')['id'])
+        self.assertEqual(p.unequip_all('darric'), 3)
+        self.assertEqual(p.gear_of('darric'), [])
+        self.assertEqual(len(p.items), 3)
+
     def test_auto_equip_picks_better_items_and_leaves_others_gear(self):
         p = Profile('darric')
         p.add_hero('mira')
