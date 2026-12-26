@@ -33,7 +33,8 @@ from .units import BASIC_ATTACK, CORE
 MAX_RECORDS = 300        # oldest records are dropped beyond this
 DIRECT = ('phys', 'magic', 'crit')         # damage kinds from a hit
 DOTS = ('burn', 'poison', 'bleed', 'dot')
-BRACE_AI = ('guard', 'stance', 'taunt', 'heal_all', 'heal', 'cleanse_all')
+BRACE_AI = ('guard', 'stance', 'heal_all', 'heal', 'cleanse_all')
+# (a taunt is not bracing: telegraphed boss attacks hit the whole party)
 STAT_KEYS = CORE + ('crit', 'eva')
 SUMMED = ('dealt', 'overkill', 'taken', 'healed', 'overheal', 'absorbed',
           'crits', 'misses', 'parried', 'turns')
