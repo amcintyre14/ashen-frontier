@@ -155,11 +155,11 @@ class WorldScreen(Screen):
             cls = load('classes')[hd['class']]
             label('{} · {}'.format(cls['name'], ROLE_NAMES[cls['role']]),
                   (lx + 60, cy), g, small - 1, DIM, anchor=(0, 0.5))
-            cap = p.level_cap()
             lvl = state['level']
-            if lvl >= cap:          # no EXP bar to fill: say so instead
+            if lvl >= p.story_cap() or p.held_by_team(hid):
+                # no EXP bar to fill: say why instead
                 label('Lv {}  ·  {}'.format(lvl, 'Team Level cap'
-                                            if cap < p.story_cap()
+                                            if p.held_by_team(hid)
                                             else 'Max level'),
                       (lx + 60, cy - 20),
                       g, small, GOLD, bold=True, anchor=(0, 0.5))

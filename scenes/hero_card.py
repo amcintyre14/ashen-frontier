@@ -97,22 +97,25 @@ class HeroCardScreen(Screen):
         cap = p.level_cap()
         y -= 18
         power = p.hero_power(hid) if owned else base_power(hid)
-        label('Level {}{}'.format(level, '  (max for now)' if owned and
-                                  level >= cap else ''), (lx, y), g,
+        at_story = owned and level >= p.story_cap()
+        label('Level {}{}'.format(level, '  (max for now)' if at_story
+                                  else ''), (lx, y), g,
               small + 3, TEXT, bold=True, anchor=(0, 0.5))
         label('Power {}'.format(money(power)), (lx + lw, y), g, small + 3,
               GOLD, bold=True, anchor=(1, 0.5))
         if owned:                   # no EXP for a hero you don't have yet
             y -= 22
             need = exp_to_next(level)
-            why = ('Raise your Team Level to level further'
-                   if p.level_cap() < p.story_cap()
-                   else 'Clear more of the story to level further')
-            label('EXP {} / {}'.format(state['exp'], need) if level < cap
-                  else why,
-                  (lx, y), g, small - 1, DIM, anchor=(0, 0.5))
+            if at_story:
+                text = 'Clear more of the story to level further'
+            elif p.held_by_team(hid):
+                text = 'EXP {} / {}  ·  raise your Team Level to level ' \
+                       'up'.format(state['exp'], need)
+            else:
+                text = 'EXP {} / {}'.format(state['exp'], need)
+            label(text, (lx, y), g, small - 1, DIM, anchor=(0, 0.5))
             Bar(g, lx, y - 16, lw, 8, GOLD).set(
-                1 if level >= cap else state['exp'] / need)
+                1 if at_story else state['exp'] / need)
 
         # ---- middle column: stats
         sx = w * 0.36

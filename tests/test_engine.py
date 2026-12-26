@@ -1221,6 +1221,19 @@ class TeamTests(unittest.TestCase):
         self.assertEqual(p.heroes['darric']['level'], 2)
         self.assertNotIn('sable', [h for h, _, _ in s['levels']])
 
+    def test_heroes_held_by_the_team_keep_earning_exp(self):
+        p = self.profile()
+        self.assertEqual(p.heroes['darric'], {'level': 1, 'exp': 0, 'gear': {}})
+        self.assertFalse(p.held_by_team('darric'))     # a new game: 0 EXP
+        p.add_exp('darric', 25)
+        self.assertEqual(p.heroes['darric']['exp'], 25)
+        p.add_exp('darric', 500)
+        self.assertEqual((p.heroes['darric']['level'],
+                          p.heroes['darric']['exp']), (1, 39))
+        self.assertTrue(p.held_by_team('darric'))
+        p.add_team_exp(5)                               # Team Level 2
+        self.assertEqual(p.add_exp('darric', 1), [2])
+
     def test_new_heroes_start_at_level_1(self):
         p = self.profile()
         p.heroes['darric']['level'] = 9

@@ -232,7 +232,10 @@ All numbers are in `data/rewards.json`.
   screen (tap it for details, refills and unlocks). Heroes can never be a
   higher level than the Team Level (nor past the story cap: 10 in World 1,
   30 in World 2). New heroes always join at level 1, and get no EXP from the battle
-  they join after.
+  they join after. A hero held back by the Team Level keeps earning EXP
+  until one short of the next level (the bar fills and the card says to
+  raise the Team Level), then levels as soon as the team does; at the
+  story cap EXP stops.
 - Team EXP comes only from Stamina spent on campaign stages (1 per Stamina)
   and daily goals (10 per goal, 30 for all three). To the next level:
   5 x sqrt(level) (5 at 1, 15 at 9, 27 at 29); max level 70. Each Team

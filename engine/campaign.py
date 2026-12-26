@@ -261,19 +261,33 @@ class Profile(EconomyMixin, HubMixin, ArenaMixin, TeamMixin):
 
     # ------------------------------------------------------------ heroes
     def add_exp(self, hero_id, amount):
+        """Add EXP and level up, up to the cap. At the story cap EXP stops;
+        a hero held back by the Team Level keeps earning EXP until one short
+        of the next level, so they level as soon as the team does."""
         h = self.heroes[hero_id]
-        cap = self.level_cap()
+        cap, story = self.level_cap(), self.story_cap()
         gained = []
-        if h['level'] >= cap:
+        if h['level'] >= story:
+            h['exp'] = 0
             return gained
         h['exp'] += amount
         while h['level'] < cap and h['exp'] >= exp_to_next(h['level']):
             h['exp'] -= exp_to_next(h['level'])
             h['level'] += 1
             gained.append(h['level'])
-        if h['level'] >= cap:
+        if h['level'] >= story:
             h['exp'] = 0
+        elif h['level'] >= cap:
+            h['exp'] = min(h['exp'], exp_to_next(h['level']) - 1)
         return gained
+
+    def held_by_team(self, hero_id):
+        """True if the hero has all the EXP they can hold and only the Team
+        Level stops them levelling."""
+        h = self.heroes[hero_id]
+        return h['level'] >= self.level_cap() and \
+            h['level'] < self.story_cap() and \
+            h['exp'] >= exp_to_next(h['level']) - 1
 
     @staticmethod
     def unlocks_at(hero_id, level):
