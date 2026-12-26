@@ -5,7 +5,7 @@
   "worlds": [
     {"id": "w1", "name": "Mossgate Wilds", "level_cap": 10, "stages": [
       {"id": "1-1", "name": "Mossgate Trailhead", "level": 1, "exp": 45, "recruit": "story", "waves": [[["mossling", 1]], [["mossling", 1], ["mossling", 1]], [["mossling", 1], ["thornpup", 1]]]},
-      {"id": "1-2", "name": "Thornpup Hollow", "level": 2, "exp": 60, "recruit": "story", "waves": [[["mossling", 2], ["mossling", 2], ["thornpup", 2]], [["thornpup", 2], ["thornpup", 2]], [["mossling", 2], ["mossling", 2], ["thornpup", 2], ["thornpup", 2]]]},
+      {"id": "1-2", "name": "Thornpup Hollow", "level": 2, "exp": 60, "recruit": "story", "waves": [[["mossling", 1], ["mossling", 1], ["thornpup", 1]], [["thornpup", 1], ["thornpup", 1]], [["mossling", 2], ["mossling", 2], ["thornpup", 2], ["thornpup", 2]]]},
       {"id": "1-3", "name": "Briarback Den", "level": 3, "exp": 105, "boss": true, "waves": [[["thornpup", 4], ["thornpup", 4], ["thornpup", 4]], [["mossling", 4], ["mossling", 4], ["gloomcap", 4]], [["briarback", 5], ["thornpup", 4], ["thornpup", 4]]]},
       {"id": "1-4", "name": "Gloomshade Path", "level": 4, "exp": 130, "waves": [[["gloomcap", 7], ["gloomcap", 7]], [["gloomcap", 7], ["thornpup", 7], ["thornpup", 7]], [["gloomcap", 7], ["gloomcap", 7], ["gloomcap", 7]]]},
       {"id": "1-5", "name": "Boarstrand Ford", "level": 5, "exp": 180, "waves": [[["bramble_boar", 8], ["mossling", 8], ["mossling", 8]], [["bramble_boar", 8], ["bramble_boar", 8]], [["bramble_boar", 8], ["gloomcap", 8], ["gloomcap", 8]]]},

@@ -294,6 +294,11 @@ All numbers are in `data/rewards.json`.
 ## Balance status (tools/balance_report.py, 60-80 fights per stage)
 
 At recommended level, every stage clears 88% or more for every starter.
+1-2's first two waves are level 1 (wave 3 stays level 2): it is the first
+fight with a recruit who joins at level 1. With the starter at level 2 and
+the recruit at 1 (Auto, 300 fights): Darric 100% wins / 67% 3 stars,
+Ysolde 96% / 76%, Fenn 95% / 59%, Mira 100% / 99%. Before the change
+Darric's party lost 6% and got 3 stars 47% of the time.
 Phase 3 (hub, sweep, shop, daily) changed no fights; the World 2 report is
 the same as below (88-100% clears).
 Findings:
