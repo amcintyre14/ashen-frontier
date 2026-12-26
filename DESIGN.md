@@ -140,8 +140,8 @@ role. All numbers are in data/gear.json.
 
 All numbers are in `data/rewards.json`.
 
-- Currencies: Gold, Gems, Soul Crystals, Ability Tomes. Gems are earned and
-  saved for summoning (milestone 4); the others buy upgrades.
+- Currencies: Gold, Gems, Soul Crystals, Ability Tomes. Gems buy shop offers,
+  extra sweeps and bag space, and later summons; the others buy upgrades.
 - Scrapping an item pays 2/4/8/16 gold x its level (Common to Epic) plus
   half the gold spent enhancing it. The gear screen can scrap every unworn
   Common or Uncommon item at once (two taps).
@@ -174,9 +174,37 @@ All numbers are in `data/rewards.json`.
   fully, with some gold left for enhancing, so upgrades are choices.
   Balance reports don't include upgrades; they make fights easier.
 
+## Hub (data/hub.json)
+
+- Tab bar on every hub screen: Campaign, Heroes, Bag, Shop, Rewards, Help.
+  Red dots on Heroes (an upgrade or better gear waiting) and Rewards (a
+  chest, goal or login reward to claim). One-time tips on the first visit
+  to Campaign, Heroes, Bag and Shop (kept in the save).
+- Power (engine/hub.py): weighted sum of a hero's stats with gear and rank
+  (HP 0.3, ATK/MAG 4, DEF/RES 2.5, SPD 1.5, rates 150-300), times 1 + 2% per
+  ability level above 1. A stage recommends the power of its expected party
+  (1 hero on 1-1, 2 on 1-2, 3 in the rest of World 1, 4 on 2-1 and 2-2, 5
+  after) of average heroes at the stage's level, with Uncommon gear in World
+  2, times 0.9. Ready at 100% or more, close at 85%, risky below.
+- Stage panel: name, best stars, power check, foes by wave, rewards, Fight
+  and Sweep. Sweep needs 3 stars and pays a normal win (EXP, gold, a loot
+  roll, the tome and crystal chances); no new stars. 10 free a day, then 5
+  gems each.
+- Bag: base 100 items, +10 per 50 gems in the shop (up to +100). Locked
+  items can't be scrapped one at a time or in bulk.
+- Shop: 4 daily offers drawn by date from tomes, crystals, gold, a Rare item,
+  an Uncommon item or set (weapon for the hero you pick), each once a day;
+  plus bag space.
+- Daily: 3 goals a day from a pool (wins, boss wins, 3-star wins, sweeps,
+  upgrades, enhances, scraps), 10-15 gems each, 20 gems and a tome for all
+  three. Login track of 7 days (gold, gems, tomes, crystals; day 7 is the
+  biggest), one claim a day, then it repeats.
+
 ## Balance status (tools/balance_report.py, 60-80 fights per stage)
 
 At recommended level, every stage clears 88% or more for every starter.
+Phase 3 (hub, sweep, shop, daily) changed no fights; the World 2 report is
+the same as below (88-100% clears).
 Findings:
 
 - Parties with Nell (Darric's, Ysolde's and Fenn's) now get 3 stars on most
@@ -216,6 +244,7 @@ Findings:
 | 2b | Star rewards, currencies, ability levels, ascension, gear enhance | Done |
 | 2c | Improvement plan phase 1: stage names, larger text, red dots, Auto after first clear, Speed 3x, Again, scrap for gold, bulk scrap, resting EXP | Done |
 | 2d | Improvement plan phase 2: battle feel (hit effects, sound, turn order, ability cards, boss banners, telegraphs) | Done |
-| 2e | Improvement plan phase 3: hub and tab bar, Heroes and Bag tabs, team power, stage panel, sweep, shop, daily goals, help | Next |
-| 3 | World 3, levels to 50, abilities 5-6, hero shards | Next |
+| 2e | Improvement plan phase 3: hub and tab bar, Heroes and Bag tabs, team power, stage panel, sweep, shop, daily goals, help | Done |
+| 2f | Improvement plan phase 4: content and art (World 2 backgrounds, hero and enemy portraits, ability and status icons, music) | Next |
+| 3 | World 3, levels to 50, abilities 5-6, hero shards | |
 | 4 | Summoning, Epic and Legendary heroes, gear sets | |

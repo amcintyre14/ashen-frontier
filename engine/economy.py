@@ -126,14 +126,8 @@ class EconomyMixin:
     def gear_set(self, rarity, world_id, hero_id, rng):
         """A full set, one item per slot, added to the bag (even if full)."""
         level = self.chest_level(world_id)
-        ids = []
-        for slot in G.slot_order():
-            item = G.make_item(self.next_item_id, slot, rarity, level, rng,
-                               G.class_weapon(hero_id))
-            self.next_item_id += 1
-            self.items[item['id']] = item
-            ids.append(item['id'])
-        return ids
+        return [self.new_item(slot, rarity, level, rng, hero_id)
+                for slot in G.slot_order()]
 
     # ------------------------------------------------------------ upgrades
     def ability_level(self, hero_id, ability_id):
@@ -158,6 +152,7 @@ class EconomyMixin:
             return False
         levels = self.heroes[hero_id].setdefault('ability_levels', {})
         levels[ability_id] = self.ability_level(hero_id, ability_id) + 1
+        self.count('upgrades')
         return True
 
     def rank(self, hero_id):
@@ -173,6 +168,7 @@ class EconomyMixin:
         if cost is None or not self.pay(cost):
             return False
         self.heroes[hero_id]['rank'] = self.rank(hero_id) + 1
+        self.count('upgrades')
         return True
 
     def enhance(self, item_id):
@@ -181,6 +177,7 @@ class EconomyMixin:
         if gold is None or not self.pay({'gold': gold}):
             return False
         item['enh'] = item.get('enh', 0) + 1
+        self.count('enhances')
         return True
 
     # ------------------------------------------------------------ badges

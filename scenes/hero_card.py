@@ -40,7 +40,7 @@ class HeroCardScreen(Screen):
         frame((w / 2, h / 2), (w - 32, h - 32), rarity['color'], PANEL, g,
               width=5)
         self.buttons.append(Button(g, 'Back', (90, h - 50), (120, 44),
-                                   g.show_home, font_size=small + 3))
+                                   g.leave_hero, font_size=small + 3))
         n = len(g.profile.gear_of(hid))
         self.buttons.append(Button(g, 'Gear ({}/7)'.format(n),
                                    (250, h - 50), (170, 44),

@@ -55,7 +55,17 @@ five heroes fight. Gear matters from World 2 on.
 Star Rewards chests at 9, 18 and 27 stars (gold, gems, soul crystals, ability
 tomes, and full gear sets up to Epic). Spend them on a hero's **Upgrades**
 screen (ability levels with tomes, ascension ranks with soul crystals) and on
-**Enhance** for equipped gear. Gems are saved for summoning, coming later.
+**Enhance** for equipped gear.
+
+**The hub.** A tab bar along the bottom: **Campaign** (the world map),
+**Heroes** (everyone you own, with power), **Bag** (all gear: filter, sort,
+lock, scrap), **Shop** (daily offers for gold or gems, plus bag space),
+**Rewards** (Star Rewards, three daily goals and a 7-day login track) and
+**?** (how stars, power, statuses and currencies work). Tap a stage to see
+its foes and rewards before you fight. Each stage shows the power it asks
+for: green means your party is ready, yellow close, red risky. Stages with
+3 stars can be **swept**: instant win rewards, 10 free sweeps a day, then 5
+gems each. All these numbers are in `data/hub.json`.
 
 Not yet: abilities 5-6 and traits 4-5 (levels 35-50), World 3.
 

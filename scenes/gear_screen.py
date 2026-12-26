@@ -119,7 +119,7 @@ class GearScreen(Screen):
         label("{}'s Gear".format(hero['name']), (w / 2, h - 50), g,
               small + 12, TEXT, bold=True)
         wallet_bar(g, p, w - 50, h - 44, small)
-        label('Bag {} / {}'.format(len(p.items), load('gear')['bag_limit']),
+        label('Bag {} / {}'.format(len(p.items), p.bag_limit()),
               (w - 50, h - 70), g, small - 1, DIM, anchor=(1, 0.5))
 
         # ---- left: the seven slots

@@ -135,6 +135,7 @@ class GameScene(Scene):
         self.show_home()
 
     def show_home(self):
+        self.hero_back = None
         if self.profile.pending_join:
             from .select_screens import JoinScreen
             self.switch_to(JoinScreen(self))
@@ -161,9 +162,35 @@ class GameScene(Scene):
         self.world_view = index
         self.show_home()
 
-    def show_hero(self, hero_id):
+    def show_hero(self, hero_id, back=None):
+        """A hero's card. back names the tab to return to ('heroes'), or
+        None for the campaign; it is kept while you visit gear and
+        upgrades."""
         from .hero_card import HeroCardScreen
+        if back is not None or not getattr(self, 'hero_back', None):
+            self.hero_back = back or 'home'
         self.switch_to(HeroCardScreen(self, hero_id))
+
+    def leave_hero(self):
+        back, self.hero_back = getattr(self, 'hero_back', 'home'), None
+        (self.show_heroes if back == 'heroes' else self.show_home)()
+
+    def show_heroes(self):
+        from .heroes_screen import HeroesScreen
+        self.hero_back = None
+        self.switch_to(HeroesScreen(self))
+
+    def show_bag(self):
+        from .bag_screen import BagScreen
+        self.switch_to(BagScreen(self))
+
+    def show_shop(self):
+        from .shop_screen import ShopScreen
+        self.switch_to(ShopScreen(self))
+
+    def show_help(self):
+        from .help_screen import HelpScreen
+        self.switch_to(HelpScreen(self))
 
     def show_gear(self, hero_id):
         from .gear_screen import GearScreen

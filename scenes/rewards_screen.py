@@ -3,6 +3,7 @@ from engine import gear as G
 from engine.data import load
 
 from .game import Screen
+from .hub import TAB_H, hero_picker, tab_bar, tip
 from .widgets import (text_size, ACCENT, BTN, BTN_OFF, DIM, GOLD, GOOD, PANEL, TEXT,
                       Button, cost_text, frame, label, wallet_bar)
 
@@ -14,6 +15,22 @@ class StarRewardsScreen(Screen):
         Screen.__init__(self, game)
         self.choosing = None      # milestone key waiting for a hero pick
         self.result = None        # (title, lines) after a claim
+        p = game.profile
+        # open on Daily when only daily rewards are waiting
+        self.mode = 'daily' if p.daily_ready() and not p.claimable() \
+            else 'stars'
+
+    def set_mode(self, mode):
+        self.mode = mode
+        self.result = None
+        self.game.rebuild()
+
+    def daily_claim(self, action, what):
+        got = action()
+        if got is not None:
+            self.game.save()
+            self.result = ('{} claimed!'.format(what), [cost_text(got)])
+        self.game.rebuild()
 
     def claim(self, key, needs_hero):
         if needs_hero:
@@ -50,17 +67,29 @@ class StarRewardsScreen(Screen):
         p = g.profile
         w, h = g.size
         small = text_size(h)
-        self.buttons.append(Button(g, 'Back', (80, h - 44), (120, 48),
-                                   g.show_home, font_size=small + 3))
-        label('Star Rewards', (w / 2, h - 44), g, small + 14, TEXT, bold=True)
+        bar = tab_bar(self, 'Rewards')
         wallet_bar(g, p, w - 30, h - 44, small + 2)
+        ready = p.claimable()
+        daily = p.daily_ready()
+        for i, (mode, text) in enumerate((
+                ('stars', 'Star Rewards' + (' ({})'.format(ready) if ready
+                                            else '')),
+                ('daily', 'Daily' + (' ({})'.format(daily) if daily
+                                     else '')))):
+            self.buttons.append(Button(
+                g, text, (130 + i * 230, h - 44), (220, 48),
+                lambda m=mode: self.set_mode(m), font_size=small + 3,
+                color=ACCENT if mode == self.mode else BTN))
+        if self.mode == 'daily':
+            self.build_daily(small, bar)
+            return
         label('Earn stars on stages to open these chests. Every new star '
-              'also pays gold.', (w / 2, h - 78), g, small, DIM)
+              'also pays gold.', (w / 2, h - 90), g, small, DIM)
 
         worlds = [wd for wd in load('campaign')['worlds']
                   if p.unlocked(wd['stages'][0]['id'])]
         rows = sum(len(p.milestones(wd['id'])) for wd in worlds)
-        top, bot = h - 110, 150 if self.result else 60
+        top, bot = h - 116, (150 if self.result else 60) + TAB_H
         row_h = min(86, (top - bot - 30 * len(worlds)) / max(1, rows))
         y = top
         x0, x1 = 40, w - 40
@@ -101,40 +130,96 @@ class StarRewardsScreen(Screen):
             y -= 6
         if self.result:
             title, lines = self.result
-            label(title, (w / 2, 120), g, small + 6, GOOD, bold=True)
+            label(title, (w / 2, TAB_H + 120), g, small + 6, GOOD, bold=True)
             for i, line in enumerate(lines):
-                label(line, (w / 2, 90 - i * 26), g, small, TEXT)
+                label(line, (w / 2, TAB_H + 90 - i * 26), g, small, TEXT)
         if self.choosing:
-            self.hero_picker(small)
-
-    def hero_picker(self, small):
-        g = self.game
-        p = g.profile
-        w, h = g.size
-        frame((w / 2, h / 2), (w * 0.7, h * 0.6), GOLD, PANEL, g, width=3)
-        label('Who is this gear set for?', (w / 2, h / 2 + h * 0.24), g,
-              small + 6, TEXT, bold=True)
-        label('The weapon will be one they can use. Every piece goes in your '
-              'bag.', (w / 2, h / 2 + h * 0.24 - 30), g, small - 1, DIM)
-        heroes = list(p.party) + [hid for hid in load('heroes')
-                                  if hid in p.heroes and hid not in p.party]
-        cols = 4
-        bw = (w * 0.7 - 60 - 10 * (cols - 1)) / cols
-        for i, hid in enumerate(heroes):
-            r, c = i // cols, i % cols
-            cx = w / 2 - w * 0.35 + 30 + bw / 2 + c * (bw + 10)
-            cy = h / 2 + h * 0.08 - r * 70
-            kind = load('gear')['weapon_kinds'][G.class_weapon(hid)]['name']
-            self.buttons.append(Button(
-                g, '{} ({})'.format(load('heroes')[hid]['name'].split()[0],
-                                    kind),
-                (cx, cy), (bw, 54), lambda hid=hid: self.pick(hid),
-                font_size=small))
-        self.buttons.append(Button(g, 'Cancel', (w / 2, h / 2 - h * 0.24),
-                                   (160, 44), self.cancel, font_size=small))
-        # only the picker's buttons respond while it is open
-        self.buttons = self.buttons[-(len(heroes) + 1):]
+            hero_picker(self, 'Who is this gear set for?',
+                        'The weapon will be one they can use. Every piece '
+                        'goes in your bag.', self.pick, self.cancel)
 
     def cancel(self):
         self.choosing = None
         self.game.rebuild()
+
+    def build_daily(self, small, bar):
+        g = self.game
+        p = g.profile
+        w, h = g.size
+        x0, x1 = 40, w - 40
+        label('New goals every day. Finish all three for a bonus.',
+              (w / 2, h - 90), g, small, DIM)
+        y = h - 130
+        label("Today's goals", (x0, y), g, small + 4, GOLD, bold=True,
+              anchor=(0, 0.5))
+        row_h = min(70, (h - 400) / 4)
+        y -= 18
+        for goal, done, claimed in p.todays_goals():
+            cy = y - row_h / 2
+            ok = done >= goal['count'] and not claimed
+            frame(((x0 + x1) / 2, cy), (x1 - x0, row_h - 8),
+                  ACCENT if ok else BTN_OFF, BTN if ok else PANEL, g, width=2)
+            label(goal['text'], (x0 + 20, cy), g, small + 2,
+                  DIM if claimed else TEXT, anchor=(0, 0.5))
+            label('{} / {}'.format(done, goal['count']), (w * 0.55, cy), g,
+                  small + 1, GOOD if done >= goal['count'] else DIM)
+            label('+{} gems'.format(goal['gems']), (w * 0.70, cy), g,
+                  small + 1, GOLD)
+            if claimed:
+                label('Claimed', (x1 - 80, cy), g, small + 1, GOOD, bold=True)
+            else:
+                self.buttons.append(Button(
+                    g, 'Claim', (x1 - 80, cy), (130, row_h - 24),
+                    lambda gid=goal['id']: self.daily_claim(
+                        lambda: p.claim_goal(gid), 'Goal'),
+                    enabled=ok, font_size=small + 2,
+                    color=ACCENT if ok else None))
+            y -= row_h
+        bonus = load('hub')['daily']['all_done']
+        cy = y - row_h / 2
+        ready = p.all_done_ready()
+        label('All three done:  ' + cost_text(bonus), (x0 + 20, cy), g,
+              small + 2, GOLD if ready else DIM, anchor=(0, 0.5))
+        if p.daily['all_done']:
+            label('Claimed', (x1 - 80, cy), g, small + 1, GOOD, bold=True)
+        else:
+            self.buttons.append(Button(
+                g, 'Claim', (x1 - 80, cy), (130, row_h - 24),
+                lambda: self.daily_claim(p.claim_all_done, 'Bonus'),
+                enabled=ready, font_size=small + 2,
+                color=ACCENT if ready else None))
+
+        # ---- 7-day login track
+        y = cy - row_h / 2 - 34
+        label('Daily login', (x0, y), g, small + 4, GOLD, bold=True,
+              anchor=(0, 0.5))
+        days = load('hub')['login']
+        gap = 10
+        cw = (x1 - x0 - gap * (len(days) - 1)) / len(days)
+        ch = min(110, y - 30 - bar - (100 if self.result else 20))
+        cy = y - 24 - ch / 2
+        today = p.login['day']
+        for i, reward in enumerate(days, 1):
+            cx = x0 + cw / 2 + (i - 1) * (cw + gap)
+            past = i < today or (i == today and p.login['claimed'])
+            now = i == today and not p.login['claimed']
+            frame((cx, cy), (cw, ch), ACCENT if now else (GOOD if past else
+                  BTN_OFF), BTN if now else PANEL, g, width=3 if now else 2)
+            label('Day {}'.format(i), (cx, cy + ch * 0.30), g, small,
+                  TEXT if now else DIM, bold=now)
+            parts = cost_text(reward).split('   ')
+            for j, part in enumerate(parts[:3]):
+                label(part, (cx, cy + ch * 0.04 - j * (small + 4)), g,
+                      small - 2, DIM if past else TEXT)
+            if past:
+                label('✓', (cx, cy - ch * 0.34), g, small + 4, GOOD,
+                      bold=True)
+            elif now:
+                self.buttons.append(Button(
+                    g, 'Claim', (cx, cy - ch * 0.32), (cw - 16, 30),
+                    lambda: self.daily_claim(p.claim_login, 'Login reward'),
+                    font_size=small - 1, color=ACCENT))
+        if self.result:
+            title, lines = self.result
+            label(title, (w / 2, bar + 70), g, small + 6, GOOD, bold=True)
+            label(lines[0], (w / 2, bar + 40), g, small, TEXT)

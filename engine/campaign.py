@@ -11,6 +11,7 @@ from . import gear as G
 from .combat import Battle
 from .data import load
 from .economy import EconomyMixin
+from .hub import HubMixin
 from .units import (LEVEL_CAP, hero_role, make_hero, unlocked_abilities,
                     unlocked_traits)
 
@@ -44,7 +45,7 @@ def starters():
     return [hid for hid, h in load('heroes').items() if h['starter']]
 
 
-class Profile(EconomyMixin):
+class Profile(EconomyMixin, HubMixin):
     def __init__(self, starter):
         self.heroes = {starter: {'level': 1, 'exp': 0, 'gear': {}}}
         self.party = [starter]
@@ -55,6 +56,7 @@ class Profile(EconomyMixin):
         self.items = {}              # item id -> item dict (the bag)
         self.next_item_id = 1
         self.init_wallet()           # gold, gems, crystals, tomes
+        self.init_hub()              # daily goals, login, shop, bag, tips
 
     # ------------------------------------------------------------ stages
     def unlocked(self, stage_id):
@@ -117,6 +119,16 @@ class Profile(EconomyMixin):
             self.pending_recruit = 'starter'
             summary['recruit'] = 'starter'
         self.give_loot(st, summary, rng)
+        self.give_exp(st, summary)
+        self.count('wins')
+        if st.get('boss'):
+            self.count('boss_wins')
+        if battle.stars == 3:
+            self.count('three_star')
+        return summary
+
+    def give_exp(self, st, summary):
+        """A win's EXP: full for the party, a share for resting heroes."""
         summary['exp'] = st['exp']
         resting = int(st['exp'] * load('rewards')['resting_exp_share'])
         summary['resting_exp'] = resting
@@ -124,7 +136,6 @@ class Profile(EconomyMixin):
             amount = st['exp'] if hid in self.party else resting
             for lv in self.add_exp(hid, amount):
                 summary['levels'].append((hid, lv, self.unlocks_at(hid, lv)))
-        return summary
 
     # ------------------------------------------------------------ gear
     def give_loot(self, st, summary, rng):
@@ -135,7 +146,7 @@ class Profile(EconomyMixin):
                              summary['first_clear'], battle_stars(summary),
                              rng)
         for slot, rarity, level, kind in drops:
-            if len(self.items) >= load('gear')['bag_limit']:
+            if len(self.items) >= self.bag_limit():
                 summary['bag_full'] += 1
                 continue
             item = G.make_item(self.next_item_id, slot, rarity, level, rng,
@@ -189,9 +200,10 @@ class Profile(EconomyMixin):
         return n
 
     def discard(self, item_id):
-        """Scrap an item for gold (returned)."""
-        if item_id not in self.items:
+        """Scrap an item for gold (returned). Locked items stay."""
+        if item_id not in self.items or self.items[item_id].get('locked'):
             return 0
+        self.count('scraps')
         hid = self.wearer(item_id)
         if hid:
             self.unequip(hid, self.items[item_id]['slot'])
@@ -202,7 +214,14 @@ class Profile(EconomyMixin):
     def unused(self, rarity):
         """Items of a rarity that nobody is wearing."""
         return [it for it in self.items.values()
-                if it['rarity'] == rarity and not self.wearer(it['id'])]
+                if it['rarity'] == rarity and not self.wearer(it['id'])
+                and not it.get('locked')]
+
+    def toggle_lock(self, item_id):
+        item = self.items.get(item_id)
+        if item:
+            item['locked'] = not item.get('locked')
+        return bool(item and item['locked'])
 
     def scrap_unused(self, rarity):
         """Scrap every unworn item of a rarity. Returns (count, gold)."""
@@ -293,7 +312,7 @@ class Profile(EconomyMixin):
                 'pending_join': self.pending_join,
                 'items': list(self.items.values()),
                 'next_item_id': self.next_item_id,
-                **self.wallet_to_dict()}
+                **self.wallet_to_dict(), **self.hub_to_dict()}
 
     @classmethod
     def from_dict(cls, d):
@@ -320,6 +339,7 @@ class Profile(EconomyMixin):
                          if i in p.items and p.items[i]['slot'] == s
                          and G.can_use(hid, p.items[i])}
         p.wallet_from_dict(d)
+        p.hub_from_dict(d)
         return p
 
 

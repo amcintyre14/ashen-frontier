@@ -564,7 +564,7 @@ class GearTests(unittest.TestCase):
 
     def test_bag_limit(self):
         p = Profile('darric')
-        for _ in range(load('gear')['bag_limit']):
+        for _ in range(p.bag_limit()):
             self.add(p, 'ring')
         b = finish(p.start_battle('1-1', seed=3))
         s = p.finish_battle('1-1', b, rng=random.Random(1))
@@ -869,6 +869,141 @@ class BattleFeelTests(unittest.TestCase):
         order = b.upcoming(6)
         self.assertEqual(len(order), 6)
         self.assertTrue(all(u.alive for u in order))
+
+
+class HubTests(unittest.TestCase):
+    def profile(self, day='2026-12-26'):
+        p = Profile('darric')
+        p.clock = day
+        return p
+
+    def cleared(self, p):
+        for st in all_stages()[:9]:
+            p.stars[st['id']] = 3
+        p.settle_star_gold()
+        for h in p.heroes.values():
+            h['level'] = 10
+
+    def test_power_rises_with_level_gear_and_upgrades(self):
+        from engine import gear as G
+        p = self.profile()
+        base = p.hero_power('darric')
+        p.heroes['darric']['level'] = 5
+        lv5 = p.hero_power('darric')
+        self.assertGreater(lv5, base)
+        it = G.make_item(1, 'body', 'rare', 5, random.Random(1))
+        p.items[1] = it
+        p.equip('darric', 1)
+        self.assertGreater(p.hero_power('darric'), lv5)
+        have, need, verdict = p.power_check('1-1')
+        self.assertEqual(verdict, 'good')
+        self.assertEqual(p.power_check('2-9')[2], 'low')
+
+    def test_sweep_needs_three_stars_and_pays_win_rewards(self):
+        p = self.profile()
+        self.assertIsNone(p.sweep('1-1'))
+        self.cleared(p)
+        gold = p.wallet['gold']
+        s = p.sweep('1-5', rng=random.Random(2))
+        self.assertTrue(s['swept'])
+        self.assertEqual(s['star_gold'], 0)
+        self.assertEqual(p.wallet['gold'] - gold, s['wallet']['gold'])
+        self.assertEqual(p.sweeps_left(), 9)
+
+    def test_sweeps_cost_gems_after_the_free_ones(self):
+        p = self.profile()
+        self.cleared(p)
+        p.wallet['gems'] = 0
+        for _ in range(10):
+            self.assertIsNotNone(p.sweep('1-1', rng=random.Random(1)))
+        self.assertIsNone(p.sweep('1-1'))
+        p.wallet['gems'] = 5
+        self.assertIsNotNone(p.sweep('1-1', rng=random.Random(1)))
+        self.assertEqual(p.wallet['gems'], 0)
+        p.clock = '2026-12-27'
+        self.assertEqual(p.sweeps_left(), 10)
+
+    def test_shop_changes_daily_and_sells_once_a_day(self):
+        p = self.profile()
+        a = [o['id'] for o in p.shop_offers()]
+        self.assertEqual(a, [o['id'] for o in p.shop_offers()])
+        days = {tuple(o['id'] for o in self.profile('2026-12-%02d' % d)
+                      .shop_offers()) for d in range(1, 20)}
+        self.assertGreater(len(days), 1)
+        p.wallet.update(gold=100000, gems=1000)
+        offer = p.shop_offers()[0]
+        hero = None if not (offer.get('item') or offer.get('set')) else 'darric'
+        self.assertIsNotNone(p.buy(offer['id'], hero))
+        self.assertEqual(p.offer_state(offer), 'sold')
+        self.assertIsNone(p.buy(offer['id'], hero))
+        self.assertIsNotNone(p.buy('bag'))
+        self.assertEqual(p.bag_limit(), 110)
+
+    def test_gear_offers_fit_the_chosen_hero(self):
+        p = self.profile()
+        p.add_hero('ysolde')
+        p.wallet.update(gems=1000)
+        for d in range(1, 40):
+            p.clock = '2026-11-%02d' % (d % 28 + 1) if d < 29 else \
+                '2026-10-%02d' % (d - 28)
+            offer = next((o for o in p.shop_offers() if o.get('set')), None)
+            if offer:
+                got = p.buy(offer['id'], 'ysolde')
+                items = [p.items[i] for i in got['items']]
+                self.assertEqual(len(items), 7)
+                weapon = [i for i in items if i['slot'] == 'weapon'][0]
+                self.assertEqual(weapon['kind'], 'staff')
+                return
+        self.fail('no gear set offered in 39 days')
+
+    def test_daily_goals_count_and_pay_once(self):
+        p = self.profile()
+        goals = p.todays_goals()
+        self.assertEqual(len(goals), 3)
+        for g_, _, _ in goals:
+            p.count(g_['key'], g_['count'])
+        gems = p.wallet['gems']
+        for g_, done, claimed in p.todays_goals():
+            self.assertEqual(done, g_['count'])
+            p.claim_goal(g_['id'])
+        self.assertIsNone(p.claim_goal(goals[0][0]['id']))
+        self.assertTrue(p.all_done_ready())
+        p.claim_all_done()
+        self.assertFalse(p.all_done_ready())
+        self.assertGreater(p.wallet['gems'], gems)
+
+    def test_login_track_advances_once_a_day(self):
+        p = self.profile('2026-12-01')
+        self.assertEqual(p.login_reward(), load('hub')['login'][0])
+        self.assertIsNotNone(p.claim_login())
+        self.assertIsNone(p.claim_login())
+        p.clock = '2026-12-02'
+        self.assertEqual(p.login['day'] if p.new_day() else 0, 2)
+        for d in range(3, 10):
+            p.clock = '2026-12-%02d' % d
+            p.new_day()
+        self.assertEqual(p.login['day'], 2)          # 7 days, then again
+
+    def test_locked_items_are_never_scrapped(self):
+        from engine import gear as G
+        p = self.profile()
+        it = G.make_item(1, 'ring', 'common', 3, random.Random(1))
+        p.items[1] = it
+        p.toggle_lock(1)
+        self.assertEqual(p.discard(1), 0)
+        self.assertEqual(p.scrap_unused('common'), (0, 0))
+        self.assertIn(1, p.items)
+
+    def test_hub_state_saves(self):
+        p = self.profile()
+        p.count('wins', 2)
+        p.bag_extra = 20
+        p.tip_seen('gear')
+        back = Profile.from_dict(p.to_dict())
+        back.clock = p.clock
+        self.assertEqual(back.daily['counts']['wins'], 2)
+        self.assertEqual(back.bag_limit(), 120)
+        self.assertTrue(back.tip_seen('gear'))
 
 
 class BalanceTests(unittest.TestCase):

@@ -1,0 +1,68 @@
+{
+  "_comment": "Team power, sweeps, the shop, daily goals and the login track.",
+
+  "power": {
+    "_comment": "Power = a weighted sum of a hero's stats (main = the higher of ATK and MAG), x (1 + ability_level_weight x extra ability levels). A stage's recommended power = the expected party size x the average starter's power at the stage's level, wearing the gear the world is tuned for (main stats only).",
+    "weights": {"hp": 0.3, "main": 4.0, "def": 2.5, "res": 2.5, "spd": 1.5,
+                "crit": 300, "eva": 300, "crit_dmg": 100, "acc": 150,
+                "ehit": 150, "eres": 150, "heal_bonus": 150},
+    "ability_level_weight": 0.02,
+    "scale": 0.9,
+    "_comment_scale": "Parties include Common recruits, so the real party the balance is tuned for has about 0.92 of the all-starter power; scale brings that party to 'good' at the recommended level.",
+    "assumed_gear": {"w1": null, "w2": "uncommon"},
+    "expected_party": {"1-1": 1, "1-2": 2, "w1": 3, "2-1": 4, "2-2": 4, "w2": 5},
+    "good": 1.0,
+    "close": 0.85
+  },
+
+  "sweep": {
+    "_comment": "A 3-star stage can be swept: its win rewards at once, no fight (no first-clear or star rewards). free_per_day sweeps, then gem_cost gems each.",
+    "free_per_day": 10,
+    "gem_cost": 5
+  },
+
+  "shop": {
+    "_comment": "Each day the shop shows 'daily_offers' offers picked from 'pool' (one of each a day), plus the permanent offers. Gear offers make an item for a hero you pick, at your strongest hero's level.",
+    "daily_offers": 4,
+    "pool": [
+      {"id": "tomes_s",    "name": "2 Ability Tomes",        "give": {"tomes": 2},    "cost": {"gold": 1500}},
+      {"id": "tomes_l",    "name": "5 Ability Tomes",        "give": {"tomes": 5},    "cost": {"gems": 40}},
+      {"id": "crystals_s", "name": "3 Soul Crystals",        "give": {"crystals": 3}, "cost": {"gold": 2000}},
+      {"id": "crystals_l", "name": "8 Soul Crystals",        "give": {"crystals": 8}, "cost": {"gems": 50}},
+      {"id": "gold",       "name": "3,000 Gold",             "give": {"gold": 3000},  "cost": {"gems": 30}},
+      {"id": "rare_item",  "name": "A Rare item",            "item": "rare",          "cost": {"gems": 35}},
+      {"id": "unc_set",    "name": "Uncommon gear set",      "set": "uncommon",       "cost": {"gems": 60}},
+      {"id": "unc_item",   "name": "An Uncommon item",       "item": "uncommon",      "cost": {"gold": 1200}}
+    ],
+    "permanent": [
+      {"id": "bag", "name": "Bag +10 slots", "bag": 10, "cost": {"gems": 50}, "max_bag_extra": 100}
+    ]
+  },
+
+  "daily": {
+    "_comment": "Three goals a day, picked from the pool by date. Each pays its gems; finishing all three pays 'all_done'.",
+    "goals_per_day": 3,
+    "pool": [
+      {"id": "wins",      "text": "Win 3 battles",               "key": "wins",       "count": 3, "gems": 10},
+      {"id": "boss",      "text": "Win a boss stage",            "key": "boss_wins",  "count": 1, "gems": 15},
+      {"id": "three",     "text": "Win a stage with 3 stars",    "key": "three_star", "count": 1, "gems": 10},
+      {"id": "sweeps",    "text": "Sweep 2 stages",              "key": "sweeps",     "count": 2, "gems": 10},
+      {"id": "upgrade",   "text": "Level an ability or ascend",  "key": "upgrades",   "count": 1, "gems": 15},
+      {"id": "enhance",   "text": "Enhance a piece of gear",     "key": "enhances",   "count": 1, "gems": 10},
+      {"id": "scrap",     "text": "Scrap 5 items",               "key": "scraps",     "count": 5, "gems": 10}
+    ],
+    "all_done": {"gems": 20, "tomes": 1}
+  },
+
+  "login": [
+    {"gold": 500},
+    {"gems": 15},
+    {"tomes": 2},
+    {"gold": 1500},
+    {"crystals": 3},
+    {"gems": 25},
+    {"gems": 50, "tomes": 3, "crystals": 3}
+  ],
+
+  "bag_base": 100
+}

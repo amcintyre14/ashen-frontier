@@ -56,7 +56,6 @@
     "first_clear_bonus": 1,
     "three_star_rare_mult": 2.0
   },
-  "bag_limit": 100,
 
   "_comment_auto": "Auto-equip scores an item by its stats, each divided by that stat's level 10 value, times the weight for the hero's role (missing = 0.5).",
   "role_weights": {

@@ -1,0 +1,48 @@
+"""Help: what stars, stats, statuses and currencies mean."""
+from engine.data import load
+
+from .game import Screen
+from .hub import tab_bar
+from .widgets import DIM, GOLD, TEXT, label, paragraph, text_size
+
+SECTIONS = [
+    ('Stars', 'Win with no hero falling for 3 stars, one fall for 2, more '
+     'for 1. New stars pay gold, and each world has Star Rewards chests at '
+     '9, 18 and 27 stars. A 3-star stage can be swept for its rewards.'),
+    ('Power', 'A number for how strong a hero is, from stats, gear, rank and '
+     'ability levels. Stages show your party power against the power '
+     'recommended: green is ready, yellow is close, red is risky.'),
+    ('Turns', 'Faster units (SPD) act first; the bar under the battle title '
+     'shows who is next. Abilities have cooldowns; Attack is always ready.'),
+    ('Taunt', 'Enemies must attack a Taunting hero. Tanks taunt to protect '
+     'the rest of the party.'),
+    ('Statuses', 'BURN, POISON and BLEED hurt every turn. SLEEP skips a '
+     'turn (damage wakes). ATK-, DEF-, RES-, SPD- weaken; ATK+, DEF+, SPD+, '
+     'EVA+ strengthen; REGEN heals each turn; CHARGING means a boss attack is '
+     'coming next turn. The number is turns left.'),
+    ('Currencies', 'Gold pays for upgrades, enhancing and the shop. Ability '
+     'tomes level abilities. Soul crystals ascend heroes. Gems buy shop '
+     'offers, extra sweeps and bag space, and will summon heroes later.'),
+    ('Daily', 'Three goals each day pay gems, plus a bonus for all three, '
+     'and a 7-day login track. Both are on the Rewards tab.'),
+]
+
+
+class HelpScreen(Screen):
+    def build(self):
+        g = self.game
+        w, h = g.size
+        small = text_size(h)
+        bar = tab_bar(self, None)
+        label('How it works', (40, h - 44), g, small + 14, TEXT, bold=True,
+              anchor=(0, 0.5))
+        cols = 2
+        colw = (w - 100) / cols
+        y = [h - 96] * cols
+        for i, (title, text) in enumerate(SECTIONS):
+            c = 0 if y[0] >= y[1] else 1
+            x = 40 + c * (colw + 20)
+            label(title, (x, y[c]), g, small + 3, GOLD, bold=True,
+                  anchor=(0, 0.5))
+            y[c] = paragraph(text, x, y[c] - small * 1.8, colw, g, small,
+                             TEXT) - small * 1.2

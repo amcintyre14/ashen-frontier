@@ -4,11 +4,37 @@ from engine.data import load
 from engine.units import ROLE_NAMES, hero_role
 
 from .game import Screen
-from .widgets import (dot, text_size, ACCENT, BTN, BTN_OFF, DIM, GOLD, PANEL, TEXT, Bar,
+from .hub import TAB_H, tab_bar, tip
+from .widgets import (cost_text, money, GOOD, dot, text_size, ACCENT, BTN, BTN_OFF, DIM, GOLD, PANEL, TEXT, Bar,
                       Button, frame, label, rect, stars_text, wallet_bar)
 
 
+POWER_COLORS = {'good': '#5fc46a', 'close': '#e8c547', 'low': '#e0544b'}
+POWER_WORDS = {'good': 'Ready', 'close': 'Close', 'low': 'Risky'}
+
+
 class WorldScreen(Screen):
+    def __init__(self, game):
+        Screen.__init__(self, game)
+        self.panel = None         # stage id whose panel is open
+        self.swept = None         # last sweep summary
+
+    def open_panel(self, stage_id):
+        self.panel = stage_id
+        self.swept = None
+        self.game.rebuild()
+
+    def close_panel(self):
+        self.panel = None
+        self.game.rebuild()
+
+    def do_sweep(self):
+        got = self.game.profile.sweep(self.panel)
+        if got:
+            self.swept = got
+            self.game.save()
+        self.game.rebuild()
+
     def build(self):
         g = self.game
         p = g.profile
@@ -29,6 +55,7 @@ class WorldScreen(Screen):
         world = worlds[index]
         stages = [s for s in all_stages() if s in world['stages']]
 
+        bar = tab_bar(self, 'Campaign')
         self.buttons.append(Button(g, 'Menu', (80, h - 44), (120, 48),
                                    g.show_title, font_size=small + 3))
         label('World {}: {}'.format(index + 1, world['name']),
@@ -48,7 +75,7 @@ class WorldScreen(Screen):
 
         # ---- stage grid: 3 rows of 3, each row ends in a boss
         gx0, gx1 = 24, w * 0.64
-        gtop, gbot = h - 110, 40
+        gtop, gbot = h - 110, bar + 14
         cols, rows = 3, (len(stages) + 2) // 3
         gap = 14
         bw = (gx1 - gx0 - gap * (cols - 1)) / cols
@@ -63,7 +90,7 @@ class WorldScreen(Screen):
             mega = boss and i == len(stages) - 1
             color = BTN if unlocked else BTN_OFF
             btn = Button(g, '', (cx, cy), (bw, bh),
-                         lambda sid=st['id']: g.start_stage(sid),
+                         lambda sid=st['id']: self.open_panel(sid),
                          enabled=unlocked, color=color)
             self.buttons.append(btn)
             if boss and unlocked:
@@ -79,8 +106,13 @@ class WorldScreen(Screen):
                       anchor=(0, 0.5))
             label(stars_text(best), (cx, cy - bh * 0.16), g, small + 8,
                   GOLD if best else DIM)
-            label('Recommended Lv {}'.format(st['level']) if unlocked
-                  else 'Locked', (cx, cy - bh * 0.36), g, small - 1, DIM)
+            if unlocked:
+                have, need, verdict = p.power_check(st['id'])
+                label('Lv {}  ·  Power {}'.format(st['level'], money(need)),
+                      (cx, cy - bh * 0.36), g, small - 1,
+                      POWER_COLORS[verdict])
+            else:
+                label('Locked', (cx, cy - bh * 0.36), g, small - 1, DIM)
 
         # ---- wallet and star rewards, top right
         px0, px1 = w * 0.67, w - 24
@@ -101,8 +133,9 @@ class WorldScreen(Screen):
             self.buttons.append(Button(g, 'Party', (px1 - 52, ptop + 8),
                                        (88, 38), g.show_party,
                                        font_size=small + 1))
-        label('Tap a hero for their card and gear', ((px0 + px1) / 2, ptop - 18),
-              g, small - 1, DIM)
+        label('Party power {}  ·  tap a hero for their card'.format(
+            money(p.party_power())), ((px0 + px1) / 2, ptop - 18),
+            g, small - 1, GOLD)
         heroes = load('heroes')
         rarities = load('rarities')
         row_h = min(120, (ptop - 50 - gbot - 36) / PARTY_SIZE)
@@ -150,3 +183,86 @@ class WorldScreen(Screen):
             label('{} hero{} resting (tap Party to swap).'.format(
                 resting, '' if resting == 1 else 'es'),
                 ((px0 + px1) / 2, gbot + 18), g, small - 1, DIM)
+        if self.panel:
+            self.stage_panel(small)
+        else:
+            tip(self, 'campaign', 'Welcome to the frontier',
+                'Tap a stage to see its foes and rewards. The power number '
+                'is what the stage asks for: green means your party is '
+                'ready, yellow close, red risky. Clear a stage with no one '
+                'falling for 3 stars; 3-star stages can be swept.')
+
+    def stage_panel(self, small):
+        """The stage's details over the map: foes, rewards, Start, Sweep."""
+        from engine.campaign import stage
+        g = self.game
+        p = g.profile
+        w, h = g.size
+        st = stage(self.panel)
+        shade = rect((w / 2, h / 2), (w, h), '#000000', g)
+        shade.alpha = 0.55
+        pw, ph = min(760, w * 0.72), h * 0.62
+        cx, cy = w / 2, h / 2 + TAB_H / 3
+        top = cy + ph / 2
+        frame((cx, cy), (pw, ph), ACCENT if st.get('boss') else GOLD, PANEL,
+              g, width=3)
+        label('{}  {}'.format(st['id'], st.get('name', '')),
+              (cx, top - 36), g, small + 10, TEXT, bold=True)
+        best = p.stars.get(st['id'], 0)
+        label(stars_text(best), (cx, top - 72), g, small + 8,
+              GOLD if best else DIM)
+        have, need, verdict = p.power_check(st['id'])
+        label('Your power {}   ·   Recommended {}   ·   {}'.format(
+            money(have), money(need), POWER_WORDS[verdict]),
+            (cx, top - 104), g, small + 1, POWER_COLORS[verdict], bold=True)
+        # foes by wave
+        enemies = load('enemies')
+        x0 = cx - pw / 2 + 30
+        y = top - 140
+        for i, wave in enumerate(st['waves'], 1):
+            names = {}
+            for eid, lvl in wave:
+                key = (enemies[eid]['name'], lvl)
+                names[key] = names.get(key, 0) + 1
+            text = ',  '.join('{}{} Lv {}'.format(
+                '{}x '.format(n) if n > 1 else '', name, lvl)
+                for (name, lvl), n in names.items())
+            label('Wave {}{}:'.format(i, ' (boss)' if st.get('boss') and
+                                      i == len(st['waves']) else ''),
+                  (x0, y), g, small, GOLD, anchor=(0, 0.5))
+            label(text, (x0 + small * 8, y), g, small, TEXT, anchor=(0, 0.5))
+            y -= small + 12
+        y -= 6
+        label('Win: {} EXP for each hero, gold, and a chance of gear'.format(
+            st['exp']), (x0, y), g, small, DIM, anchor=(0, 0.5))
+        y -= small + 10
+        if best < 3:
+            label('New stars pay gold. Clear with nobody falling for 3 stars.',
+                  (x0, y), g, small, DIM, anchor=(0, 0.5))
+        if self.swept:
+            s = self.swept
+            bits = ['+{} EXP'.format(s['exp'])]
+            if s['wallet']:
+                bits.append(cost_text(s['wallet']))
+            bits += [p.items[i]['name'] for i in s['loot'] if i in p.items]
+            if s['levels']:
+                bits.append('Level up!')
+            label('Swept!  ' + '   '.join(bits)[:110], (cx, y - small - 14),
+                  g, small, GOOD, bold=True)
+        # buttons
+        by = cy - ph / 2 + 44
+        buttons = [Button(g, 'Close', (cx - pw * 0.32, by), (150, 50),
+                          self.close_panel, font_size=small + 2),
+                   Button(g, 'Fight', (cx + pw * 0.32, by), (170, 54),
+                          lambda: g.start_stage(st['id']),
+                          font_size=small + 5, color=ACCENT)]
+        if best >= 3:
+            left = p.sweeps_left()
+            text = ('Sweep ({} free left)'.format(left) if left
+                    else 'Sweep ({})'.format(cost_text(p.sweep_cost())))
+            buttons.append(Button(g, text, (cx, by), (pw * 0.34, 50),
+                                  self.do_sweep, enabled=p.can_sweep(st['id']),
+                                  font_size=small))
+        else:
+            label('Sweep opens at 3 stars', (cx, by), g, small - 1, DIM)
+        self.buttons = buttons
