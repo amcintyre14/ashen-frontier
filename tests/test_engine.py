@@ -1386,6 +1386,13 @@ class RecorderTests(unittest.TestCase):
         self.assertTrue(any(u['boss'] for u in foes))
         self.assertIn('rewards', r)
 
+    def test_regen_healing_counts_for_the_caster(self):
+        p, b, r = self.fight()
+        units = {u['id']: u for u in r['units'] if u['side'] == 'hero'}
+        # Sable has no healing of her own: Nell's regen ticks are Nell's
+        self.assertEqual(units['sable']['healed'], 0)
+        self.assertGreater(units['nell']['healed'], 0)
+
     def test_report_text_has_the_key_numbers(self):
         from engine.recorder import report_text, overview_text
         p, b, r = self.fight()
