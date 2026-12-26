@@ -1,6 +1,7 @@
 """Heroes tab: every hero. Yours first (by rarity, then power) with level,
 stars, soul stones and power; the rest greyed out."""
 from engine.data import load
+from engine.hub import base_power
 from engine.units import ROLE_NAMES
 
 from .game import Screen
@@ -47,8 +48,9 @@ class HeroesScreen(Screen):
                 self.locked_card(hid, cx, cy, cw, ch, small)
         tip(self, 'heroes', 'Your heroes',
             'Every hero is here: yours first, strongest rarity and power '
-            'first, and greyed out the ones you have yet to meet. Tap one of '
-            'yours for their card, gear and upgrades. A red dot means they '
+            'first, and greyed out the ones you have yet to meet (tap them '
+            'for a look at their level 1 card). Tap one of yours for their '
+            'card, gear and upgrades. A red dot means they '
             'have an upgrade you can afford or better gear waiting.')
 
     def order(self):
@@ -101,12 +103,16 @@ class HeroesScreen(Screen):
             dot(g, (cx + cw / 2 - 14, cy + ch / 2 - 14), small + 4)
 
     def locked_card(self, hid, cx, cy, cw, ch, small):
-        """A hero you don't have yet: greyed out, not tappable."""
+        """A hero you don't have yet: greyed out; tap for a level 1
+        preview of their card."""
         g = self.game
         p = g.profile
         hd = load('heroes')[hid]
         cls = load('classes')[hd['class']]
         rarity = load('rarities')[hd['rarity']]
+        self.buttons.append(Button(g, '', (cx, cy), (cw, ch),
+                                   lambda hid=hid: g.show_hero(hid, 'heroes'),
+                                   color=LOCKED_FILL))
         frame((cx, cy), (cw, ch), LOCKED_BORDER, LOCKED_FILL, g, width=3)
         fig = self.figure(g, hid, (cx, cy - ch * 0.02), ch * 0.36)
         if fig is not None:
@@ -114,7 +120,9 @@ class HeroesScreen(Screen):
         label(hd['name'], (cx, cy - ch * 0.14), g, small + 2, DIM, bold=True)
         label('{} · {}'.format(cls['name'], ROLE_NAMES[cls['role']]),
               (cx, cy - ch * 0.25), g, small - 2, DIM)
-        label(rarity['name'], (cx, cy - ch * 0.31), g, small - 1, DIM)
+        label('{}  ·  Lv 1  ·  Power {}'.format(rarity['name'],
+                                               money(base_power(hid))),
+              (cx, cy - ch * 0.31), g, small - 1, DIM)
         start = load('rewards')['ascension']['start_stars'][hd['rarity']]
         label(hero_stars_text(start), (cx - cw / 2 + 12, cy + ch * 0.40), g,
               small, DIM, anchor=(0, 0.5))

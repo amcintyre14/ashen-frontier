@@ -1,11 +1,12 @@
 """The full character card: identity, bio, stats, abilities, traits."""
 from engine.campaign import exp_to_next
 from engine.data import load
+from engine.hub import base_power
 from engine.units import ROLE_NAMES, hero_stats, playable
 
 from .game import Screen
 from .sprites import hero_portrait
-from .widgets import (hero_stars_text, dot, text_size, ACCENT, DIM, GOLD, GOOD, PANEL, TEXT, Bar, Button,
+from .widgets import (money, hero_stars_text, dot, text_size, ACCENT, DIM, GOLD, GOOD, PANEL, TEXT, Bar, Button,
                       frame, label, paragraph)
 
 STAT_ROWS = [
@@ -19,6 +20,8 @@ STAT_ROWS = [
 PORTRAIT_TOP = 80        # points from the top of the screen to the portrait
 PORTRAIT_SHARE = 0.30    # portrait side as a share of the screen height
 PORTRAIT_BORDER = 4      # rarity-coloured frame around the portrait
+LOCKED_BORDER = '#3a3846'  # frame of a hero you don't have yet
+LOCKED_ALPHA = 0.3         # their figure is faded
 
 
 class HeroCardScreen(Screen):
@@ -34,26 +37,34 @@ class HeroCardScreen(Screen):
         hero = load('heroes')[hid]
         cls = load('classes')[hero['class']]
         rarity = load('rarities')[hero['rarity']]
-        state = g.profile.heroes[hid]
+        p = g.profile
+        owned = hid in p.heroes        # else: a preview at level 1
+        state = p.heroes.get(hid, {'level': 1, 'exp': 0})
         level = state['level']
+        rank = p.rank(hid) if owned else 0
+        gear = p.gear_of(hid) if owned else ()
 
-        frame((w / 2, h / 2), (w - 32, h - 32), rarity['color'], PANEL, g,
-              width=5)
+        frame((w / 2, h / 2), (w - 32, h - 32),
+              rarity['color'] if owned else LOCKED_BORDER, PANEL, g, width=5)
         self.buttons.append(Button(g, 'Back', (90, h - 50), (120, 44),
                                    g.leave_hero, font_size=small + 3))
-        n = len(g.profile.gear_of(hid))
-        self.buttons.append(Button(g, 'Gear ({}/7)'.format(n),
-                                   (250, h - 50), (170, 44),
-                                   lambda: g.show_gear(hid),
-                                   font_size=small + 3))
-        self.buttons.append(Button(g, 'Upgrades', (440, h - 50), (170, 44),
-                                   lambda: g.show_upgrades(hid),
-                                   font_size=small + 3))
-        rank = g.profile.rank(hid)
-        if g.profile.better_gear(hid):
-            dot(g, (250 + 85 - 6, h - 50 + 22 - 4), small + 4)
-        if g.profile.can_upgrade(hid):
-            dot(g, (440 + 85 - 6, h - 50 + 22 - 4), small + 4)
+        if owned:
+            n = len(gear)
+            self.buttons.append(Button(g, 'Gear ({}/7)'.format(n),
+                                       (250, h - 50), (170, 44),
+                                       lambda: g.show_gear(hid),
+                                       font_size=small + 3))
+            self.buttons.append(Button(g, 'Upgrades', (440, h - 50),
+                                       (170, 44),
+                                       lambda: g.show_upgrades(hid),
+                                       font_size=small + 3))
+            if p.better_gear(hid):
+                dot(g, (250 + 85 - 6, h - 50 + 22 - 4), small + 4)
+            if p.can_upgrade(hid):
+                dot(g, (440 + 85 - 6, h - 50 + 22 - 4), small + 4)
+        else:
+            label('Not yet met  ·  showing level 1 base stats',
+                  (180, h - 50), g, small + 1, DIM, anchor=(0, 0.5))
 
         # ---- left column: identity
         lx, lw = 40, w * 0.30
@@ -68,34 +79,42 @@ class HeroCardScreen(Screen):
         else:                       # no portrait art yet: animated figure
             for node in border:
                 node.remove_from_parent()
-            self.figure(g, hid, (mid, h - 186), 124)
+            fig = self.figure(g, hid, (mid, h - 186), 124)
+            if not owned and fig is not None:
+                fig.alpha = LOCKED_ALPHA
             y = h - 205
         label(hero['name'], (mid, y), g, small + 10, TEXT, bold=True)
         label(hero['epithet'], (mid, y - small * 2.0), g, small + 1, DIM)
         label('{} · {}'.format(cls['name'], ROLE_NAMES[cls['role']]),
               (mid, y - small * 4.1), g, small + 3, ACCENT, bold=True)
-        label(rarity['name'] + '  ·  ' + hero_stars_text(g.profile.hero_stars(hid)),
+        stars = p.hero_stars(hid) if owned else \
+            load('rewards')['ascension']['start_stars'][hero['rarity']]
+        label(rarity['name'] + '  ·  ' + hero_stars_text(stars),
               (mid, y - small * 5.9), g, small + 1, rarity['color'], bold=True)
         y = paragraph(hero['bio'], lx, y - small * 8.2, lw, g, small, TEXT)
         y = paragraph('Class: ' + cls['desc'], lx, y - 8, lw, g, small - 1,
                       DIM)
-        cap = g.profile.level_cap()
+        cap = p.level_cap()
         y -= 18
-        label('Level {}{}'.format(level, '  (max for now)' if level >= cap
-                                  else ''), (lx, y), g, small + 3, TEXT,
-              bold=True, anchor=(0, 0.5))
-        y -= 22
-        need = exp_to_next(level)
-        label('EXP {} / {}'.format(state['exp'], need) if level < cap else
-              'Clear more of the story to level further',
-              (lx, y), g, small - 1, DIM, anchor=(0, 0.5))
-        Bar(g, lx, y - 16, lw, 8, GOLD).set(
-            1 if level >= cap else state['exp'] / need)
+        power = p.hero_power(hid) if owned else base_power(hid)
+        label('Level {}{}'.format(level, '  (max for now)' if owned and
+                                  level >= cap else ''), (lx, y), g,
+              small + 3, TEXT, bold=True, anchor=(0, 0.5))
+        label('Power {}'.format(money(power)), (lx + lw, y), g, small + 3,
+              GOLD, bold=True, anchor=(1, 0.5))
+        if owned:                   # no EXP for a hero you don't have yet
+            y -= 22
+            need = exp_to_next(level)
+            label('EXP {} / {}'.format(state['exp'], need) if level < cap
+                  else 'Clear more of the story to level further',
+                  (lx, y), g, small - 1, DIM, anchor=(0, 0.5))
+            Bar(g, lx, y - 16, lw, 8, GOLD).set(
+                1 if level >= cap else state['exp'] / need)
 
         # ---- middle column: stats
         sx = w * 0.36
         base = hero_stats(hid, level)
-        stats = hero_stats(hid, level, g.profile.gear_of(hid), rank)
+        stats = hero_stats(hid, level, gear, rank)
         label('Stats', (sx, h - 110), g, small + 5, TEXT, bold=True,
               anchor=(0, 0.5))
         y = h - 142
@@ -129,7 +148,7 @@ class HeroCardScreen(Screen):
             ab = load('abilities')[ab_id]
             unlocked = level >= lv
             head = '{}  (Lv {})'.format(ab['name'], lv)
-            alv = g.profile.ability_level(hid, ab_id)
+            alv = p.ability_level(hid, ab_id) if owned else 1
             if unlocked and playable(ab_id) and alv > 1:
                 head = '{}  ·  level {}'.format(ab['name'], alv)
             cd = ab.get('cd')

@@ -963,6 +963,13 @@ class HubTests(unittest.TestCase):
         self.assertEqual(verdict, 'good')
         self.assertEqual(p.power_check('2-9')[2], 'low')
 
+    def test_base_power_matches_an_unequipped_level_1_hero(self):
+        from engine.hub import base_power
+        p = self.profile()
+        self.assertEqual(base_power('darric'), p.hero_power('darric'))
+        self.assertEqual(base_power('darric'), 567)
+        self.assertGreater(base_power('mira'), 0)      # not owned
+
     def test_sweep_needs_three_stars_and_pays_win_rewards(self):
         p = self.profile()
         self.assertIsNone(p.sweep('1-1'))

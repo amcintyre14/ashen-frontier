@@ -197,7 +197,9 @@ All numbers are in `data/rewards.json`.
 
 - Tab bar on every hub screen: Campaign, Heroes, Bag, Arena, Shop, Rewards,
   Help. The Heroes tab lists every hero: yours first (rarity, then power),
-  then the ones you have yet to meet, greyed out.
+  then the ones you have yet to meet, greyed out. Tapping one of those
+  shows their card at level 1 with base stats and power, without Gear,
+  Upgrades or the EXP bar.
   Red dots on Heroes (an upgrade or better gear waiting) and Rewards (a
   chest, goal or login reward to claim). One-time tips on the first visit
   to Campaign, Heroes, Bag and Shop (kept in the save).

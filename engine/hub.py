@@ -23,6 +23,12 @@ def stat_power(stats):
     return total
 
 
+def base_power(hero_id, level=1):
+    """Power of a hero with no gear, promotions or ability levels (for
+    heroes you don't have yet)."""
+    return int(round(stat_power(hero_stats(hero_id, level))))
+
+
 def expected_gear(hero_id, level, rarity):
     """A full set of a rarity at a level with average main stats and no
     bonus stats: what the stage's recommended power assumes."""
