@@ -154,11 +154,12 @@ All numbers are in `data/rewards.json`.
   paid for the stars they already have). The first 3-star clear of a boss
   stage gives 1 tome. Any win has an
   8% chance of a tome (doubled on boss stages).
-- Soul stones (rewards.json soul_stones): every stage drops stones for two
-  heroes, spread so each hero appears on about two stages per world (shown
-  on the stage panel). On a win each has a 60% chance of 1 stone (2 on boss
-  stages), so sweeping a stage farms its heroes. Stones for a hero you don't
-  own go to a random party hero. Star chests and login days 5 and 7 give
+- Soul stones (rewards.json soul_stones): only boss stages drop them, one
+  hero each, following your own story: 1-3 your first story recruit, 1-6
+  your second, 1-9 your starter; 2-3 Tamsin, 2-6 your first recruit, 2-9
+  the starter you recruited after 1-9. A win has a 60% chance of 1 stone
+  (never more), and only for a hero you have. The stage panel shows whose
+  stone it is; sweeping a 3-star boss farms it.
   stones for a hero you pick. The shop sells single stones for 2 of your
   heroes each day (once each), priced by the hero's rarity: Common 10,000
   gold, Uncommon 50,000 gold; Rare 100, Epic 200, Legendary 400 gems (gems
@@ -229,7 +230,8 @@ All numbers are in `data/rewards.json`.
 - Team Level is the account level, shown as the Team bar on the Campaign
   screen (tap it for details, refills and unlocks). Heroes can never be a
   higher level than the Team Level (nor past the story cap: 10 in World 1,
-  30 in World 2). New heroes always join at level 1.
+  30 in World 2). New heroes always join at level 1, and get no EXP from the battle
+  they join after.
 - Team EXP comes only from Stamina spent on campaign stages (1 per Stamina)
   and daily goals (10 per goal, 30 for all three). To the next level:
   5 x sqrt(level) (5 at 1, 15 at 9, 27 at 29); max level 70. Each Team

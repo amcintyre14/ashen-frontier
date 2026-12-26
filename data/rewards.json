@@ -51,18 +51,13 @@
               {"stones": 100, "gold": 6000}, {"stones": 150, "gold": 10000}]
   },
   "soul_stones": {
-    "_comment": "Every stage drops stones for two heroes. On a win each has drop_chance of dropping drop_amount (boss_amount on boss stages). Stones for a hero you don't have go to a random hero in your party instead. Old saves: each unspent soul crystal becomes crystal_to_stones stones for the starter.",
+    "_comment": "Soul stones drop only on boss stages, for one hero each: boss_heroes maps a stage to a role (recruit_1 and recruit_2 = your first and second story recruits, starter = the hero you started with, recruited = the starter you recruited after 1-9) or to a hero id. A win has drop_chance of dropping drop_amount (always 1). Nothing drops for a hero you don't have yet. Old saves: each unspent soul crystal becomes crystal_to_stones stones for the starter.",
     "drop_chance": 0.6,
     "drop_amount": 1,
-    "boss_amount": 2,
     "crystal_to_stones": 5,
-    "stage_heroes": {
-      "1-1": ["darric", "ysolde"], "1-2": ["fenn", "mira"],   "1-3": ["garrick", "sable"],
-      "1-4": ["nell", "darric"],   "1-5": ["ysolde", "fenn"], "1-6": ["mira", "garrick"],
-      "1-7": ["sable", "nell"],    "1-8": ["tamsin", "darric"], "1-9": ["ysolde", "mira"],
-      "2-1": ["tamsin", "fenn"],   "2-2": ["garrick", "nell"], "2-3": ["sable", "darric"],
-      "2-4": ["mira", "ysolde"],   "2-5": ["tamsin", "garrick"], "2-6": ["fenn", "nell"],
-      "2-7": ["sable", "mira"],    "2-8": ["darric", "tamsin"], "2-9": ["ysolde", "fenn"]
+    "boss_heroes": {
+      "1-3": "recruit_1", "1-6": "recruit_2", "1-9": "starter",
+      "2-3": "tamsin",    "2-6": "recruit_1", "2-9": "recruited"
     }
   },
   "enhance": {

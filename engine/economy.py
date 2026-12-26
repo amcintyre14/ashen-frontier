@@ -73,19 +73,33 @@ class EconomyMixin:
             got[hero_id] = got.get(hero_id, 0) + n
 
     def stone_heroes(self, stage_id):
-        """The two heroes whose soul stones a stage drops."""
-        return list(cfg()['soul_stones']['stage_heroes'].get(stage_id, []))
+        """The hero whose soul stones a (boss) stage drops, as a list with
+        one hero id or none. Roles follow your own story: your recruits,
+        your starter, the starter you recruited."""
+        from .campaign import starters, story_recruits
+        role = cfg()['soul_stones']['boss_heroes'].get(stage_id)
+        if role is None:
+            return []
+        recruits = story_recruits(self.starter)
+        if role == 'starter':
+            hid = self.starter
+        elif role.startswith('recruit_'):
+            n = int(role.split('_')[1]) - 1
+            hid = recruits[n] if n < len(recruits) else None
+        elif role == 'recruited':
+            hid = next((h for h in starters() if h in self.heroes
+                        and h != self.starter), None)
+        else:
+            hid = role
+        return [hid] if hid else []
 
     def drop_stones(self, st, summary, rng):
-        """A win's soul stone drops. Stones for a hero you don't own go to
-        a random party hero instead."""
+        """A win's soul stone drop: maybe one stone, only on boss stages,
+        and only for a hero you have."""
         c = cfg()['soul_stones']
-        amount = c['boss_amount'] if st.get('boss') else c['drop_amount']
         for hid in self.stone_heroes(st['id']):
-            if rng.random() < c['drop_chance']:
-                if hid not in self.heroes:
-                    hid = rng.choice(self.party)
-                self.give_stones(hid, amount, summary)
+            if hid in self.heroes and rng.random() < c['drop_chance']:
+                self.give_stones(hid, c['drop_amount'], summary)
 
     # ------------------------------------------------------------ stars
     def settle_star_gold(self, into=None):

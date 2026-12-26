@@ -12,8 +12,8 @@ SECTIONS = [
     ('Hero stars', 'Heroes start with stars by rarity: Common 1, Uncommon '
      '2, Rare 3, Epic 4, Legendary 5. They promote up to 5 with their own '
      'soul stones and gold: 20 stones for 2 stars, 50 for 3, 100 for 4 and '
-     '150 for 5. Each star from promotion adds 6% to core stats. Stages drop stones for '
-     'two heroes each (shown before the fight); chests and the login '
+     '150 for 5. Each star from promotion adds 6% to core stats. Boss stages drop '
+     'a stone for one hero each (shown before the fight); chests and the login '
      'track give stones for a hero you pick; the shop sells single stones.'),
     ('Power', 'A number for how strong a hero is, from stats, gear, stars and '
      'ability levels. Stages show your party power against the power '

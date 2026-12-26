@@ -330,16 +330,19 @@ class WorldScreen(Screen):
         label('Win: {} EXP for each hero, gold, and a chance of gear'.format(
             st['exp']), (x0, y), g, small, DIM, anchor=(0, 0.5))
         y -= small + 10
-        y -= 6
-        label('Soul stones:', (x0, y), g, small, GOLD, anchor=(0, 0.5))
-        x = x0 + small * 7
-        for hid in p.stone_heroes(st['id']):
-            first = load('heroes')[hid]['name'].split()[0]
-            owned = hid in p.heroes
-            x = stone_count(g, hid, x, y, small * 2.2,
-                            first if owned else first + ' (not yours yet)',
-                            TEXT if owned else DIM, small) + 18
-        y -= small + 14
+        stones = p.stone_heroes(st['id'])
+        if stones:
+            y -= 6
+            label('Soul stone:', (x0, y), g, small, GOLD, anchor=(0, 0.5))
+            x = x0 + small * 6.5
+            for hid in stones:
+                first = load('heroes')[hid]['name'].split()[0]
+                owned = hid in p.heroes
+                stone_count(g, hid, x, y, small * 2.2,
+                            '{} (chance of 1 per win)'.format(first) if owned
+                            else first + ' (once they join you)',
+                            TEXT if owned else DIM, small)
+            y -= small + 14
         if best < 3:
             label('New stars pay gold. Clear with nobody falling for 3 stars.',
                   (x0, y), g, small, DIM, anchor=(0, 0.5))

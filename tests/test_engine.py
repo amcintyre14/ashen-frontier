@@ -100,7 +100,8 @@ class DataTests(unittest.TestCase):
         self.assertEqual(s['joined'], 'tamsin')
         self.assertIn('tamsin', p.heroes)
         self.assertNotIn('tamsin', p.party)
-        self.assertLessEqual(p.heroes['tamsin']['level'], 2)  # joined at 1
+        self.assertEqual(p.heroes['tamsin']['level'], 1)      # joined at 1
+        self.assertEqual(p.heroes['tamsin']['exp'], 0)
         p.set_party(['darric', 'tamsin', 'nell', 'ysolde', 'fenn', 'sable'])
         self.assertIn('tamsin', p.party)
         self.assertEqual(len(p.party), 5)      # never more than five
@@ -851,18 +852,32 @@ class EconomyTests(unittest.TestCase):
         self.assertEqual(p.hero_stars('darric'), 5)
         self.assertEqual(p.stones_of('darric'), 250)
 
-    def test_wins_drop_the_stages_soul_stones(self):
+    def test_only_boss_stages_drop_one_stone_for_your_heroes(self):
         p = Profile('darric')
+        self.assertEqual(p.stone_heroes('1-1'), [])
+        self.assertEqual([p.stone_heroes(s) for s in ('1-3', '1-6', '1-9')],
+                         [['sable'], ['nell'], ['darric']])
+        self.assertEqual(Profile('mira').stone_heroes('1-6'), ['sable'])
+        self.assertEqual(p.stone_heroes('2-9'), [])     # no recruited starter
+        p.add_hero('ysolde')
+        self.assertEqual(p.stone_heroes('2-9'), ['ysolde'])
         got = {}
         for i in range(200):
+            for sid in ('1-1', '1-3'):
+                s = {'stars': 1, 'wallet': {}}
+                p.battle_rewards(stage(sid), s, 3, random.Random(i))
+                for hid, n in s.get('stones', {}).items():
+                    self.assertEqual(n, 1)
+                    got[hid] = got.get(hid, 0) + n
+        self.assertEqual(got, {})             # Sable hasn't joined yet
+        p.add_hero('sable')
+        for i in range(200):
             s = {'stars': 1, 'wallet': {}}
-            p.battle_rewards(stage('1-1'), s, 3, random.Random(i))
+            p.battle_rewards(stage('1-3'), s, 3, random.Random(i))
             for hid, n in s.get('stones', {}).items():
                 got[hid] = got.get(hid, 0) + n
-        # 1-1 drops Darric's and Ysolde's; Ysolde isn't owned, so hers go
-        # to the party (only Darric here).
-        self.assertEqual(list(got), ['darric'])
-        self.assertTrue(200 < got['darric'] < 280)   # about 0.6 x 2 x 200
+        self.assertEqual(list(got), ['sable'])
+        self.assertTrue(100 < got['sable'] < 140)    # about 0.6 x 200
 
     def test_old_saves_turn_crystals_into_stones(self):
         p = Profile('ysolde')
@@ -1183,6 +1198,15 @@ class TeamTests(unittest.TestCase):
         got = p.claim_goal(p.todays_goals()[0][0]['id'])
         self.assertEqual(got['team_exp'], 10)
         self.assertEqual(p.team_level, 2)
+
+    def test_a_hero_who_joins_gets_no_exp_from_that_battle(self):
+        p = self.profile()
+        b = finish(p.start_battle('1-1', seed=4))
+        s = p.finish_battle('1-1', b)
+        self.assertEqual(s['joined'], 'sable')
+        self.assertEqual(p.heroes['sable'], {'level': 1, 'exp': 0, 'gear': {}})
+        self.assertEqual(p.heroes['darric']['level'], 2)
+        self.assertNotIn('sable', [h for h, _, _ in s['levels']])
 
     def test_new_heroes_start_at_level_1(self):
         p = self.profile()

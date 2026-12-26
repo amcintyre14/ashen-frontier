@@ -108,8 +108,8 @@ class UpgradeScreen(Screen):
                 stone_count(g, hid, lx, y - 34, small * 2.2,
                             '{} spare'.format(have), DIM, small)
             y -= 40
-        paragraph('Soul stones belong to one hero. Each stage drops stones '
-                  'for two heroes (see the stage panel). Star chests and the '
+        paragraph('Soul stones belong to one hero. Boss stages drop them, '
+                  'one hero each (see the stage panel). Star chests and the '
                   'login track give stones for a hero you pick, and the shop '
                   'sells single stones for a few heroes each day.',
                   lx, y - 46, lw, g, small - 2, DIM)

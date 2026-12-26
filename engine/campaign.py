@@ -115,6 +115,9 @@ class Profile(EconomyMixin, HubMixin, ArenaMixin, TeamMixin):
         self.stars[stage_id] = max(best, battle.stars)
         rng = rng or random.Random()
         self.battle_rewards(st, summary, best, rng)
+        self.give_loot(st, summary, rng)
+        self.give_exp(st, summary)     # before anyone joins: a hero who
+        # joins from this battle starts at level 1 with no EXP from it
         if summary['first_clear'] and st.get('recruit') == 'story':
             hid = self.next_story_recruit()
             if hid:
@@ -129,8 +132,6 @@ class Profile(EconomyMixin, HubMixin, ArenaMixin, TeamMixin):
         elif summary['first_clear'] and st.get('recruit') == 'starter':
             self.pending_recruit = 'starter'
             summary['recruit'] = 'starter'
-        self.give_loot(st, summary, rng)
-        self.give_exp(st, summary)
         self.count('wins')
         if st.get('boss'):
             self.count('boss_wins')
