@@ -157,8 +157,9 @@ All numbers are in `data/rewards.json`.
 - Soul stones (rewards.json soul_stones): only boss stages drop them, one
   hero each, following your own story: 1-3 your first story recruit, 1-6
   your second, 1-9 your starter; 2-3 Tamsin, 2-6 your first recruit, 2-9
-  the starter you recruited after 1-9. A win has a 60% chance of 1 stone
-  (never more), and only for a hero you have. The stage panel shows whose
+  the starter you recruited after 1-9. A win has a small chance of 1 stone
+  (never more), by rarity: Common 25%, Uncommon 20%, Rare 15%, Epic 10%,
+  Legendary 5%, and only for a hero you have. The stage panel shows whose
   stone it is; sweeping a 3-star boss farms it. Star chests and login
   days 5 and 7 give stones for a hero you pick. The shop sells single stones for 2 of your
   heroes each day (once each), priced by the hero's rarity: Common 10,000

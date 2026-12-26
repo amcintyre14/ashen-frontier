@@ -98,8 +98,13 @@ class EconomyMixin:
         and only for a hero you have."""
         c = cfg()['soul_stones']
         for hid in self.stone_heroes(st['id']):
-            if hid in self.heroes and rng.random() < c['drop_chance']:
+            if hid in self.heroes and rng.random() < self.stone_chance(hid):
                 self.give_stones(hid, c['drop_amount'], summary)
+
+    def stone_chance(self, hero_id):
+        """Chance a boss win drops this hero's stone: rarer, smaller."""
+        rarity = load('heroes')[hero_id]['rarity']
+        return cfg()['soul_stones']['drop_chance'][rarity]
 
     # ------------------------------------------------------------ stars
     def settle_star_gold(self, into=None):

@@ -51,8 +51,9 @@
               {"stones": 100, "gold": 6000}, {"stones": 150, "gold": 10000}]
   },
   "soul_stones": {
-    "_comment": "Soul stones drop only on boss stages, for one hero each: boss_heroes maps a stage to a role (recruit_1 and recruit_2 = your first and second story recruits, starter = the hero you started with, recruited = the starter you recruited after 1-9) or to a hero id. A win has drop_chance of dropping drop_amount (always 1). Nothing drops for a hero you don't have yet. Old saves: each unspent soul crystal becomes crystal_to_stones stones for the starter.",
-    "drop_chance": 0.6,
+    "_comment": "Soul stones drop only on boss stages, for one hero each: boss_heroes maps a stage to a role (recruit_1 and recruit_2 = your first and second story recruits, starter = the hero you started with, recruited = the starter you recruited after 1-9) or to a hero id. A win has a small chance, by the hero's rarity (drop_chance), of dropping drop_amount (always 1). Nothing drops for a hero you don't have yet. Old saves: each unspent soul crystal becomes crystal_to_stones stones for the starter.",
+    "drop_chance": {"common": 0.25, "uncommon": 0.20, "rare": 0.15,
+                    "epic": 0.10, "legendary": 0.05},
     "drop_amount": 1,
     "crystal_to_stones": 5,
     "boss_heroes": {

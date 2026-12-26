@@ -339,7 +339,8 @@ class WorldScreen(Screen):
                 first = load('heroes')[hid]['name'].split()[0]
                 owned = hid in p.heroes
                 stone_count(g, hid, x, y, small * 2.2,
-                            '{} (chance of 1 per win)'.format(first) if owned
+                            '{} ({:.0f}% chance per win)'.format(
+                                first, 100 * p.stone_chance(hid)) if owned
                             else first + ' (once they join you)',
                             TEXT if owned else DIM, small)
             y -= small + 14

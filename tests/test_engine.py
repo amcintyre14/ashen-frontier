@@ -877,7 +877,20 @@ class EconomyTests(unittest.TestCase):
             for hid, n in s.get('stones', {}).items():
                 got[hid] = got.get(hid, 0) + n
         self.assertEqual(list(got), ['sable'])
-        self.assertTrue(100 < got['sable'] < 140)    # about 0.6 x 200
+        self.assertTrue(35 < got['sable'] < 65)      # Common: 25% of 200
+
+    def test_rarer_stones_drop_less_often(self):
+        p = Profile('darric')
+        p.add_hero('sable')
+        self.assertEqual(p.stone_chance('sable'), 0.25)    # Common
+        self.assertEqual(p.stone_chance('darric'), 0.15)   # Rare
+        wins = {'1-3': 0, '1-9': 0}
+        for i in range(600):
+            for sid in wins:
+                s = {'stars': 1, 'wallet': {}}
+                p.battle_rewards(stage(sid), s, 3, random.Random(i * 7 + 1))
+                wins[sid] += sum(s.get('stones', {}).values())
+        self.assertGreater(wins['1-3'], wins['1-9'])
 
     def test_old_saves_turn_crystals_into_stones(self):
         p = Profile('ysolde')
