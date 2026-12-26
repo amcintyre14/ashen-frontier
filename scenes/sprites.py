@@ -310,11 +310,35 @@ def stone_badge(parent, hero_id, center, size):
     return outer
 
 
+ANY_STONE = '#c9c3dd'      # a soul stone for a hero you pick
+
+
+def any_stone_badge(parent, center, size):
+    """A soul stone that will go to a hero you pick when you claim it: a
+    plain gem with a question mark."""
+    import math
+    from .widgets import label
+    side = size / math.sqrt(2)
+    outer = SpriteNode(color=ANY_STONE, size=(side, side), position=center,
+                       parent=parent)
+    outer.rotation = math.pi / 4
+    inner_side = side * (1 - 2 * STONE_BORDER)
+    inner = SpriteNode(color=STONE_FILL, size=(inner_side, inner_side),
+                       position=center, parent=parent)
+    inner.rotation = math.pi / 4
+    label('?', center, parent, max(9, int(inner_side * 0.7)), ANY_STONE,
+          bold=True)
+    return outer
+
+
 def stone_count(parent, hero_id, left, y, size, text, color, font):
     """A stone badge with text after it (e.g. '15 / 50'), starting at x =
     left. Returns the x where it ends."""
     from .widgets import label
-    stone_badge(parent, hero_id, (left + size / 2, y), size)
+    if hero_id is None:             # a stone for a hero you pick
+        any_stone_badge(parent, (left + size / 2, y), size)
+    else:
+        stone_badge(parent, hero_id, (left + size / 2, y), size)
     label(text, (left + size + 6, y), parent, font, color, anchor=(0, 0.5))
     return left + size + 6 + len(text) * font * 0.55
 

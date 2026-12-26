@@ -4,6 +4,7 @@ from engine.data import load
 
 from .game import Screen
 from .hub import TAB_H, hero_picker, tab_bar, tip
+from .sprites import stone_count
 from .widgets import (text_size, ACCENT, BTN, BTN_OFF, DIM, GOLD, GOOD, PANEL, TEXT,
                       Button, cost_text, frame, label, wallet_bar)
 
@@ -25,11 +26,17 @@ class StarRewardsScreen(Screen):
         self.result = None
         self.game.rebuild()
 
-    def daily_claim(self, action, what):
+    def daily_claim(self, action, what, hero_id=None):
         got = action()
         if got is not None:
             self.game.save()
-            self.result = ('{} claimed!'.format(what), [cost_text(got)])
+            lines = [cost_text(got)]
+            if got.get('stones') and hero_id:
+                lines.append('{} soul stones for {}'.format(
+                    got['stones'], load('heroes')[hero_id]['name']))
+            if got.get('team_exp'):
+                lines[0] += '   +{} Team EXP'.format(got['team_exp'])
+            self.result = ('{} claimed!'.format(what), lines)
         self.game.rebuild()
 
     def claim(self, key, needs_hero):
@@ -115,10 +122,14 @@ class StarRewardsScreen(Screen):
                 if m.get('chest'):
                     text += '   +  {} gear set (7 pieces)'.format(
                         rar[m['chest']]['name'])
+                color = TEXT if not done else DIM
+                label(text, (x0 + 120, cy), g, small + 1, color,
+                      anchor=(0, 0.5))
                 if m.get('stones'):
-                    text += '  (stones for a hero you pick)'
-                label(text, (x0 + 120, cy), g, small + 1,
-                      TEXT if not done else DIM, anchor=(0, 0.5))
+                    sx = x0 + 120 + len(text) * (small + 1) * 0.56 + 18
+                    stone_count(g, None, sx, cy, small * 2.2,
+                                '{} soul stones (your pick)'.format(
+                                    m['stones']), color, small + 1)
                 if done:
                     label('Claimed', (x1 - 80, cy), g, small + 1, GOOD,
                           bold=True)
@@ -162,7 +173,7 @@ class StarRewardsScreen(Screen):
     def pick_login(self, hero_id):
         self.choosing = None
         self.daily_claim(lambda: self.game.profile.claim_login(hero_id),
-                         'Login reward')
+                         'Login reward', hero_id)
 
     def claim_login(self):
         if self.game.profile.login_reward().get('stones'):
@@ -237,10 +248,22 @@ class StarRewardsScreen(Screen):
                   BTN_OFF), BTN if now else PANEL, g, width=3 if now else 2)
             label('Day {}'.format(i), (cx, cy + ch * 0.30), g, small,
                   TEXT if now else DIM, bold=now)
-            parts = cost_text(reward).split('   ')
+            parts = [t for t in cost_text(reward).split('   ') if t]
+            if reward.get('stones'):
+                parts.append(None)          # the stone line, drawn below
+            step = small + 4
+            first = cy + ch * 0.06 + (step * 0.5 if len(parts) > 2 else 0)
             for j, part in enumerate(parts[:3]):
-                label(part, (cx, cy + ch * 0.04 - j * (small + 4)), g,
-                      small - 2, DIM if past else TEXT)
+                py = first - j * step
+                if part is None:
+                    text = str(reward['stones'])
+                    bs = small * 1.4
+                    width = bs + 6 + len(text) * (small - 2) * 0.56
+                    stone_count(g, None, cx - width / 2, py, bs, text,
+                                DIM if past else TEXT, small - 2)
+                else:
+                    label(part, (cx, py), g, small - 2,
+                          DIM if past else TEXT)
             if past:
                 label('✓', (cx, cy - ch * 0.34), g, small + 4, GOOD,
                       bold=True)
@@ -251,7 +274,9 @@ class StarRewardsScreen(Screen):
                     font_size=small - 1, color=ACCENT))
         if self.result:
             title, lines = self.result
-            label(title, (w / 2, bar + 70), g, small + 6, GOOD, bold=True)
-            label(lines[0], (w / 2, bar + 40), g, small, TEXT)
+            label(title, (w / 2, bar + 76), g, small + 6, GOOD, bold=True)
+            for i, line in enumerate(lines[:2]):
+                label(line, (w / 2, bar + 46 - i * (small + 8)), g, small,
+                      TEXT)
         if self.choosing:
             self.picker()

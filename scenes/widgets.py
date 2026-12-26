@@ -141,10 +141,12 @@ def money(n):
 
 
 def cost_text(cost):
-    """'🔮 6  🪙 1,200' for a cost or reward dict of currencies."""
+    """'🪙 1,200   💎 6' for a cost or reward dict of currencies. Soul
+    stones are left out: they belong to a hero, so screens draw them with
+    a stone badge instead."""
     from engine.data import load
     r = load('rewards')
-    keys = r['currency_order'] + ['stones', 'arena']
+    keys = r['currency_order'] + ['arena']
     return '   '.join('{} {}'.format(r['currencies'][k]['icon'], money(cost[k]))
                       for k in keys if cost.get(k))
 

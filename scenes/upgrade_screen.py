@@ -94,8 +94,9 @@ class UpgradeScreen(Screen):
                       (lx + col * lw / 2, y - row * 24), g, small, GOOD,
                       anchor=(0, 0.5))
             y -= 24 * 3 + 16
-            label('Cost: ' + cost_text(cost), (lx, y), g, small + 1, TEXT,
-                  anchor=(0, 0.5))
+            label('Cost: {}  +  {} of {}\'s soul stones'.format(
+                cost_text(cost), cost['stones'], hero['name'].split()[0]),
+                (lx, y), g, small + 1, TEXT, anchor=(0, 0.5))
             y -= 44
             ok = p.can_ascend(hid)
             self.buttons.append(Button(

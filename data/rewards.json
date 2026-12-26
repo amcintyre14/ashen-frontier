@@ -5,7 +5,7 @@
     "gold":     {"name": "Gold",          "icon": "🪙"},
     "gems":     {"name": "Gems",          "icon": "💎", "note": "Saved for summoning heroes (coming later)."},
     "tomes":    {"name": "Ability Tomes", "icon": "📘", "note": "Level up abilities."},
-    "stones":   {"name": "Soul Stones",   "icon": "🔮", "note": "One hero's own stones: promote that hero to more stars."},
+    "stones":   {"name": "Soul Stones",   "icon": "", "note": "One hero's own stones: promote that hero to more stars. Drawn as a stone badge with the hero's picture (or a ? for a hero you pick), never as an icon."},
     "arena":    {"name": "Arena Points",  "icon": "🏅", "note": "Won in the Arena; spent in the Arena shop."}
   },
   "_comment_stones": "Soul stones belong to one hero (Profile.stones). In a reward dict, 'stones' goes to the hero the player picks. They are not in currency_order: they show on each hero, not in the wallet.",
